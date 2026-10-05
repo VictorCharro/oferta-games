@@ -35,6 +35,7 @@ import { mensagemMeta } from '../../services/mensagem-monitoramento';
 import { MudancaOferta, compararOfertas } from './comparar-ofertas';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
+import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
 
 @Component({
   selector: 'app-game-detail',
@@ -280,13 +281,10 @@ export class GameDetail implements OnInit, OnDestroy {
       this.game = data;
       this.loading = false;
       if (data) {
-        const melhorPreco = this.bestPrice(data.offers);
-        const descricao = melhorPreco != null
-          ? `Compare o preço de ${data.title} nas melhores lojas. Menor preço encontrado: ${this.formatPrice(melhorPreco)}.`
-          : `Compare o preço de ${data.title} nas melhores lojas de jogos.`;
+        // Titulo com preco e desconto e descricao com loja e preco antigo: ver seo-jogo.ts.
         this.seo.set({
-          title: data.title,
-          description: descricao,
+          title: tituloSeoJogo(data.title, data.offers),
+          description: descricaoSeoJogo(data.title, data.offers),
           image: data.coverUrl,
           path: `/jogo/${data.slug}`,
         });
@@ -942,15 +940,20 @@ export class GameDetail implements OnInit, OnDestroy {
 
   /**
    * Dados estruturados (schema.org) da pagina do jogo: nome, capa e a faixa de preco entre as lojas.
-   * E o que permite o Google mostrar "R$ 34,97 – R$ 210,32" direto no resultado da busca. Sem oferta,
-   * vai so o jogo (AggregateOffer sem preco e invalido).
+   * E o que permite o Google mostrar o preco direto no resultado da busca. Sem oferta, vai so o jogo
+   * (AggregateOffer sem preco e invalido).
+   *
+   * <p>Tipo duplo de proposito (05/10/2026): o trecho de preco do Google so existe pra `Product`; com
+   * `VideoGame` sozinho o resultado saia sem preco nenhum. `VideoGame` fica pra dizer o que o
+   * produto e.
    */
   private jsonLdJogo(jogo: GameDetailModel): object {
     const precos = jogo.offers.map(o => o.price).filter(p => p != null && p >= 0);
     return {
       '@context': 'https://schema.org',
-      '@type': 'VideoGame',
+      '@type': ['Product', 'VideoGame'],
       name: jogo.title,
+      description: descricaoSeoJogo(jogo.title, jogo.offers),
       url: `${SITE_URL}/jogo/${jogo.slug}`,
       ...(jogo.coverUrl ? { image: jogo.coverUrl } : {}),
       ...(precos.length ? {
