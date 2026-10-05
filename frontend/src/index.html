@@ -49,13 +49,18 @@
     DE 48 px (48, 96, 144...); antes so existiam 32 e 512, entao ele nao pegava nenhum e mostrava o
     globo generico. O /favicon.ico existe porque o crawler de favicon do Google tambem tenta essa
     URL padrao. Os icones de 32 e 512 ficam pro navegador e pra aba.
+
+    Fundo escuro (05/10/2026): o controle tinha fundo transparente, e o Google desenha o icone num
+    circulo BRANCO, entao o resultado mostrava o controle colorido "solto" no branco. Todos os
+    tamanhos agora tem o fundo do tema escuro (#080D18, --bg-primary). O "?v=2" so forca o
+    navegador a largar o icone antigo em cache; trocar o numero se os arquivos mudarem de novo.
   -->
-  <link rel="icon" href="/favicon.ico" sizes="48x48">
-  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
-  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="favicon.png">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=2">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=2">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 
   <!--
     Aplica o tema salvo ANTES do primeiro paint.

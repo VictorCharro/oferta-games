@@ -70,6 +70,19 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+// Fora da vista, mas lido por leitor de tela e pelos buscadores (ex.: o h1 da Home).
+.visualmente-oculto {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 // MENOS MOVIMENTO (prefers-reduced-motion; no Windows, "Efeitos de animacao" desligado), 28/09/2026.
 // Boa pratica de acessibilidade, nao "desligar tudo": quem liga a opcao costuma ter enjoo com coisa
 // se DESLOCANDO na tela, nao com cor ou opacidade mudando. Regra do site:

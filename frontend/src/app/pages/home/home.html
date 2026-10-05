@@ -1,5 +1,9 @@
 <app-load-error *ngIf="falhasSecoes.length" message="Algumas ofertas não puderam ser carregadas." (retry)="carregarSecoes()"></app-load-error>
 <div class="page-content">
+  <!-- Unico h1 da Home, com o nome do site (05/10/2026). Antes os h1 eram os nomes dos jogos do
+       banner ("Portal", "Portal 2"...): o Google usa o h1 da Home como um dos sinais do nome do
+       site, e a pagina dizia que se chamava "Portal". Escondido so da vista (leitor de tela le). -->
+  <h1 class="visualmente-oculto">Oferta Games</h1>
 
   <app-load-error
     *ngIf="error"
@@ -19,7 +23,7 @@
           <img class="banner-cover" [src]="f.coverUrl || 'no-cover.svg'" [alt]="f.title" [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'" decoding="async" (error)="capaIndisponivel($event)" />
           <div class="banner-info">
             <span class="banner-tag">Melhor oferta</span>
-            <h1>{{ f.title }}</h1>
+            <h2 class="banner-titulo">{{ f.title }}</h2>
             <div class="banner-price">
               <span class="badge-discount">-{{ f.discountPct }}%</span>
               <span class="price-current">{{ formatPrice(f.price) }}</span>
