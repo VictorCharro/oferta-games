@@ -25,6 +25,8 @@ app:
   contato:
     anexos-dir: ${CONTATO_ANEXOS_DIR:${java.io.tmpdir}/oferta-games-anexos}
   frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  # Chave publica do IndexNow (ver ServicoIndexNow): a mesma do arquivo frontend/public/<chave>.txt.
+  indexnow-key: ${INDEXNOW_KEY:7d006fdae74b09391af1a8bebdc012ca}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
   sync:

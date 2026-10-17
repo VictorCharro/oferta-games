@@ -40,13 +40,14 @@ class ServicoCatalogoTest {
   @Mock private ServicoSteam steam;
   @Mock private RepositorioNotificacoes notificacoes;
   @Mock private ServicoInstantGaming instantGaming;
+  @Mock private com.ofertagames.backend.sitemap.ServicoIndexNow indexNow;
 
   private ServicoCatalogo servico;
 
   @BeforeEach
   void configurar() {
     MockitoAnnotations.openMocks(this);
-    servico = new ServicoCatalogo(jogos, itad, steam, notificacoes, instantGaming);
+    servico = new ServicoCatalogo(jogos, itad, steam, notificacoes, instantGaming, indexNow);
   }
 
   private static JogoParaAtualizar jogo(long id, String itadId, Instant ultimoRefreshManual) {
@@ -372,5 +373,29 @@ class ServicoCatalogoTest {
     verify(jogos).substituirOfertasItadEmLote(org.mockito.ArgumentMatchers.argThat(mapa -> mapa.get(1L).stream()
         .allMatch(oferta -> "USD".equals(oferta.moeda()) && oferta.regiao() == Regiao.US)), eq(Regiao.US));
     verify(notificacoes).registrarQuedas(any(), any(), eq(Regiao.US));
+  }
+
+  // 17/10/2026: so jogo cujo menor preco mudou vira aviso pro IndexNow.
+  @Test
+  void loteAvisaOIndexNowSoDosJogosCujoPrecoMudou() {
+    var lote = List.of(
+        new RepositorioJogos.JogoParaSincronizar(1L, "itad-1"),
+        new RepositorioJogos.JogoParaSincronizar(2L, "itad-2"));
+    when(itad.buscarPrecos(anyList(), eq(Regiao.BR))).thenReturn(List.of(ofertaItad("itad-1", BigDecimal.TEN), ofertaItad("itad-2", BigDecimal.ONE)));
+    when(jogos.precosMinimos(anyList(), eq(Regiao.BR))).thenReturn(
+        java.util.Map.of(1L, new BigDecimal("20.00"), 2L, new BigDecimal("1.0")),
+        java.util.Map.of(1L, new BigDecimal("10.00"), 2L, new BigDecimal("1.00")));
+
+    servico.atualizarPrecosEmLote(lote);
+
+    verify(indexNow).avisarJogos(java.util.Set.of(1L));
+  }
+
+  @Test
+  void mesmoPrecoComparaPorValor() {
+    assertEquals(true, ServicoCatalogo.mesmoPreco(new BigDecimal("10.0"), new BigDecimal("10.00")));
+    assertEquals(true, ServicoCatalogo.mesmoPreco(null, null));
+    assertEquals(false, ServicoCatalogo.mesmoPreco(null, BigDecimal.ONE));
+    assertEquals(false, ServicoCatalogo.mesmoPreco(BigDecimal.ONE, BigDecimal.TEN));
   }
 }

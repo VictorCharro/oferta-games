@@ -546,6 +546,15 @@ public class RepositorioJogos {
   /** @param atualizadoEm quando o preco mudou pela ultima vez; {@code null} quando nao se sabe */
   public record JogoParaSitemap(String slug, java.time.Instant atualizadoEm) {}
 
+  /** Slugs dos jogos informados que estao no sitemap (mesmo filtro), pro aviso do IndexNow. */
+  public List<String> listarSlugsIndexaveis(java.util.Collection<Long> jogoIds) {
+    if (jogoIds.isEmpty()) return List.of();
+    return jdbc.sql("SELECT g.slug FROM games g " + filtroSitemap() + " AND g.id IN (:ids)")
+        .param("ids", List.copyOf(jogoIds))
+        .query(String.class)
+        .list();
+  }
+
   public Optional<Long> buscarIdPorSlug(String slug) {
     return jdbc.sql("SELECT id FROM games WHERE slug = :slug "
         + ConteudosNaoJogos.filtroSql("games")

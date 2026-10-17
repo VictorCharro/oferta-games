@@ -77,13 +77,16 @@ public class ServicoCatalogo {
   private final ServicoSteam steam;
   private final RepositorioNotificacoes notificacoes;
   private final ServicoInstantGaming instantGaming;
+  private final com.ofertagames.backend.sitemap.ServicoIndexNow indexNow;
 
-  ServicoCatalogo(RepositorioJogos jogos, ClienteItad itad, ServicoSteam steam, RepositorioNotificacoes notificacoes, ServicoInstantGaming instantGaming) {
+  ServicoCatalogo(RepositorioJogos jogos, ClienteItad itad, ServicoSteam steam, RepositorioNotificacoes notificacoes, ServicoInstantGaming instantGaming,
+      com.ofertagames.backend.sitemap.ServicoIndexNow indexNow) {
     this.jogos = jogos;
     this.itad = itad;
     this.steam = steam;
     this.notificacoes = notificacoes;
     this.instantGaming = instantGaming;
+    this.indexNow = indexNow;
   }
 
   /**
@@ -266,12 +269,14 @@ public class ServicoCatalogo {
     if (jogosParaAtualizar == null || jogosParaAtualizar.isEmpty()) {
       return new ResultadoAtualizacaoLote(0, 0);
     }
-    ResultadoAtualizacaoLote brasil = atualizarPrecosEmLote(jogosParaAtualizar, Regiao.BR);
+    // Jogos cujo menor preco mudou (em qualquer regiao): a pagina deles mudou, os buscadores sao avisados.
+    java.util.Set<Long> precoMudou = new java.util.HashSet<>();
+    ResultadoAtualizacaoLote brasil = atualizarPrecosEmLote(jogosParaAtualizar, Regiao.BR, precoMudou);
     // EUA isolado (17/10/2026): falha aqui vira aviso no log e nunca derruba o lote do Brasil, que
     // ja foi gravado. Sem isso uma falha so da regiao nova (ou a janela entre o deploy e a migration
     // 004, quando a chave antiga ainda barra a oferta dos EUA) re-tentaria o lote inteiro 3x.
     try {
-      atualizarPrecosEmLote(jogosParaAtualizar, Regiao.US);
+      atualizarPrecosEmLote(jogosParaAtualizar, Regiao.US, precoMudou);
     } catch (RuntimeException erro) {
       logger.warn("Precos dos EUA nao atualizados neste lote ({} jogos); Brasil seguiu normal",
           jogosParaAtualizar.size(), erro);
@@ -280,10 +285,12 @@ public class ServicoCatalogo {
     jogos.marcarPrecosSincronizados(jogosParaAtualizar.stream()
         .filter(jogo -> jogo.itadId() != null && !jogo.itadId().isBlank())
         .map(RepositorioJogos.JogoParaSincronizar::id).distinct().toList());
+    indexNow.avisarJogos(precoMudou);
     return brasil;
   }
 
-  private ResultadoAtualizacaoLote atualizarPrecosEmLote(List<RepositorioJogos.JogoParaSincronizar> jogosParaAtualizar, Regiao regiao) {
+  private ResultadoAtualizacaoLote atualizarPrecosEmLote(List<RepositorioJogos.JogoParaSincronizar> jogosParaAtualizar, Regiao regiao,
+      java.util.Set<Long> precoMudou) {
 
     Map<String, Long> jogosPorIdItad = new LinkedHashMap<>();
     for (RepositorioJogos.JogoParaSincronizar jogo : jogosParaAtualizar) {
@@ -318,6 +325,9 @@ public class ServicoCatalogo {
       ofertasAtualizadas = jogos.substituirOfertasItadEmLote(ofertasPorJogo, regiao);
       Map<Long, java.math.BigDecimal> precosAtuais = jogos.precosMinimos(jogosIds, regiao);
       notificacoes.registrarQuedas(precosAnteriores, precosAtuais, regiao);
+      for (Long jogoId : jogosIds) {
+        if (!mesmoPreco(precosAnteriores.get(jogoId), precosAtuais.get(jogoId))) precoMudou.add(jogoId);
+      }
     }
 
     int semPreco = jogosPorIdItad.size() - ofertasPorJogo.size();
@@ -326,6 +336,12 @@ public class ServicoCatalogo {
           regiao, semPreco, jogosPorIdItad.size());
     }
     return new ResultadoAtualizacaoLote(ofertasPorJogo.size(), ofertasAtualizadas);
+  }
+
+  /** Compara por valor (10.0 == 10.00); os dois nulos tambem contam como iguais. */
+  static boolean mesmoPreco(java.math.BigDecimal antes, java.math.BigDecimal depois) {
+    if (antes == null || depois == null) return antes == depois;
+    return antes.compareTo(depois) == 0;
   }
 
   /**

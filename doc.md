@@ -721,6 +721,12 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **OpenXBL:** o endereco de retorno do "Conectar Xbox" e cadastrado no painel deles; ate ser trocado, o antigo chega no mesmo lugar pelo 301.
 - **API em `api.ofertagames.com`** (17/10/2026): registro A `api` -> `163.176.220.243` na Hostinger; o `Caddyfile` atende o endereco novo e o antigo `api.163.176.220.243.sslip.io` (fixos no arquivo; `API_DOMAIN` do `.env` deixou de ser lido), com certificado Let's Encrypt automatico. `PUBLIC_BACKEND_URL` (retorno do login da Steam e indice do sitemap) e `URL_API` do frontend, CSP, rewrites do sitemap, workflows e `scripts/deploy-oracle.ps1` usam o novo. **Pendente:** tirar o `sslip.io` do `Caddyfile` algumas semanas depois, quando nao houver mais aba aberta de antes da troca.
 
+### IndexNow e Bing Webmaster (17/10/2026)
+
+- **Bing Webmaster Tools:** cadastro feito importando do Google Search Console (o Bing alimenta tambem DuckDuckGo e Yahoo); o sitemap vem junto na importacao.
+- **IndexNow** (`sitemap/ServicoIndexNow`): a cada rodada da coleta de precos, os jogos cujo **menor preco mudou** (em qualquer regiao, comparacao por valor em `ServicoCatalogo.mesmoPreco`) sao avisados em `https://api.indexnow.org/indexnow`, nas paginas `/jogo/{slug}` e `/en/jogo/{slug}`. So jogos que estao no sitemap (`listarSlugsIndexaveis`, mesmo `filtroSitemap`). Freios: o mesmo jogo nao e reenviado por 12 h (preco que oscila a cada rodada) e teto de 20 mil URLs por dia. Liga sozinho so com `FRONTEND_URL` em HTTPS (producao). Falha vira aviso no log e nunca derruba a coleta. O Google nao usa IndexNow; pra ele vale o sitemap.
+- **Chave:** publica por definicao do protocolo, em `frontend/public/7d006fdae74b09391af1a8bebdc012ca.txt` (servido em `https://ofertagames.com/<chave>.txt`) e em `app.indexnow-key` (`application.yml`, sobrescrevivel por `INDEXNOW_KEY`). Trocar as duas juntas.
+
 ### Idiomas: portugues e ingles (16/10/2026)
 
 Design completo em `docs/superpowers/specs/2026-10-16-internacionalizacao-design.md`. Resumo do que existe:
