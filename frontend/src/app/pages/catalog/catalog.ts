@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, HostListener, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, ChangeDetectorRef, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, skip } from 'rxjs/operators';
@@ -6,6 +6,8 @@ import { GameService, GameSummary } from '../../services/game';
 import { SearchService } from '../../services/search';
 import { PreferencesService } from '../../services/preferences';
 import { SeoService } from '../../services/seo';
+import { Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 /** Catalogo paginado; so confirma o cursor depois de receber a pagina com sucesso. */
 @Component({
@@ -15,6 +17,8 @@ import { SeoService } from '../../services/seo';
   styleUrl: './catalog.scss',
 })
 export class Catalog implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
+  protected readonly moeda = inject(Moeda);
   games: GameSummary[] = [];
   loading = true;
   error = false;
@@ -52,35 +56,35 @@ export class Catalog implements OnInit, OnDestroy {
   private requestVersion = 0;
 
   readonly sortOptions = [
-    { value: 'rank', label: 'Mais relevantes' },
-    { value: 'popularity', label: 'Mais famosos' },
-    { value: 'discount', label: 'Maior desconto' },
-    { value: 'price_asc', label: 'Menor preço' },
-    { value: 'price_desc', label: 'Maior preço' },
+    { value: 'rank', label: this.i18n.t('Mais relevantes') },
+    { value: 'popularity', label: this.i18n.t('Mais famosos') },
+    { value: 'discount', label: this.i18n.t('Maior desconto') },
+    { value: 'price_asc', label: this.i18n.t('Menor preço') },
+    { value: 'price_desc', label: this.i18n.t('Maior preço') },
   ];
 
   readonly typeOptions = [
-    { value: 'all', label: 'Todos' },
-    { value: 'game', label: 'Jogos' },
-    { value: 'dlc', label: 'DLCs' },
+    { value: 'all', label: this.i18n.t('Todos') },
+    { value: 'game', label: this.i18n.t('Jogos') },
+    { value: 'dlc', label: this.i18n.t('DLCs') },
   ];
 
   readonly platformOptions = [
-    { value: 'all', label: 'Todas' },
+    { value: 'all', label: this.i18n.t('Todas') },
     { value: 'pc', label: 'PC' },
     { value: 'xbox', label: 'Xbox' },
   ];
 
   get selectedSortLabel(): string {
-    return this.sortOptions.find(option => option.value === this.sort)?.label ?? 'Mais relevantes';
+    return this.sortOptions.find(option => option.value === this.sort)?.label ?? this.i18n.t('Mais relevantes');
   }
 
   get selectedTypeLabel(): string {
-    return this.typeOptions.find(option => option.value === this.type)?.label ?? 'Todos';
+    return this.typeOptions.find(option => option.value === this.type)?.label ?? this.i18n.t('Todos');
   }
 
   get selectedPlatformLabel(): string {
-    return this.platformOptions.find(option => option.value === this.platform)?.label ?? 'Todas';
+    return this.platformOptions.find(option => option.value === this.platform)?.label ?? this.i18n.t('Todas');
   }
 
   private scrollTicking = false;
@@ -96,8 +100,8 @@ export class Catalog implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.seo.set({
-      title: 'Catálogo de jogos',
-      description: 'Veja todos os jogos com o menor preço entre as principais lojas, com filtros de tipo, plataforma e desconto.',
+      title: this.i18n.t('Catálogo de jogos'),
+      description: this.i18n.t('Veja todos os jogos com o menor preço entre as principais lojas, com filtros de tipo, plataforma e desconto.'),
       path: '/catalogo',
     });
     const params = this.route.snapshot.queryParamMap;

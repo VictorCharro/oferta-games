@@ -1,9 +1,10 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { SeoService } from '../../services/seo';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
 
 type ModoLogin = 'login' | 'register' | 'recuperar';
 
@@ -19,11 +20,12 @@ export function destinoSeguro(valor: string | null | undefined): string {
 
 @Component({
   selector: 'app-login',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
 export class Login implements OnInit {
+  private readonly i18n = inject(Traducao);
   email = '';
   password = '';
   name = '';
@@ -56,8 +58,8 @@ export class Login implements OnInit {
       if (this.auth.isLoggedIn) { this.router.navigateByUrl(this.destino); return; }
       if (p.get('mode') === 'register') this.mode = 'register';
       this.seo.set({
-        title: this.mode === 'register' ? 'Criar conta' : 'Entrar',
-        description: 'Entre ou crie sua conta no Oferta Games para monitorar preços e montar seu perfil gamer.',
+        title: this.mode === 'register' ? this.i18n.t('Criar conta') : this.i18n.t('Entrar'),
+        description: this.i18n.t('Entre ou crie sua conta no Oferta Games para monitorar preços e montar seu perfil gamer.'),
         noindex: true,
       });
     });
@@ -88,8 +90,8 @@ export class Login implements OnInit {
     this.error = '';
     this.success = '';
     if (this.mode === 'recuperar') return this.recuperar();
-    if (!this.email || !this.password) { this.falhar('Preencha todos os campos.'); return; }
-    if (this.mode === 'register' && !this.name) { this.falhar('Informe seu nome.'); return; }
+    if (!this.email || !this.password) { this.falhar(this.i18n.t('Preencha todos os campos.')); return; }
+    if (this.mode === 'register' && !this.name) { this.falhar(this.i18n.t('Informe seu nome.')); return; }
 
     this.loading = true;
     this.cdr.detectChanges();
@@ -108,7 +110,7 @@ export class Login implements OnInit {
     } else {
       const err = await this.auth.register(this.email, this.password, this.name);
       if (err) { this.falhar(this.translateError(err)); this.loading = false; this.cdr.detectChanges(); return; }
-      this.success = 'Conta criada! Enviamos um link de confirmação para o seu e-mail.';
+      this.success = this.i18n.t('Conta criada! Enviamos um link de confirmação para o seu e-mail.');
       this.aguardandoConfirmacao = true;
       this.loading = false;
       this.cdr.detectChanges();
@@ -116,7 +118,7 @@ export class Login implements OnInit {
   }
 
   private async recuperar() {
-    if (!this.email) { this.falhar('Informe o e-mail da sua conta.'); return; }
+    if (!this.email) { this.falhar(this.i18n.t('Informe o e-mail da sua conta.')); return; }
     this.loading = true;
     this.cdr.detectChanges();
     const err = await this.auth.solicitarRedefinicaoSenha(this.email);
@@ -124,7 +126,7 @@ export class Login implements OnInit {
     // Mesmo texto pra e-mail cadastrado ou nao: a tela nao pode confirmar quem tem conta. So erro
     // de limite/formato aparece, porque ai a pessoa precisa fazer algo diferente.
     if (err && !err.includes('User not found')) this.falhar(this.translateError(err));
-    else this.success = 'Se existir uma conta com esse e-mail, você vai receber um link para criar uma nova senha em alguns minutos.';
+    else this.success = this.i18n.t('Se existir uma conta com esse e-mail, você vai receber um link para criar uma nova senha em alguns minutos.');
     this.cdr.detectChanges();
   }
 
@@ -135,23 +137,23 @@ export class Login implements OnInit {
     const err = await this.auth.reenviarConfirmacao(this.email);
     this.loading = false;
     if (err) this.falhar(this.translateError(err));
-    else this.success = 'Enviamos o link de confirmação de novo. Confira também a caixa de spam.';
+    else this.success = this.i18n.t('Enviamos o link de confirmação de novo. Confira também a caixa de spam.');
     this.cdr.detectChanges();
   }
 
   private translateError(msg: string): string {
-    if (msg.includes('Invalid login')) return 'E-mail ou senha incorretos.';
-    if (msg.includes('Email not confirmed')) return 'Confirme seu e-mail antes de entrar.';
-    if (msg.includes('already registered')) return 'Este e-mail já está cadastrado.';
-    if (msg.includes('Password should')) return 'A senha deve ter pelo menos 6 caracteres.';
-    if (msg.includes('valid email') || msg.includes('invalid format')) return 'Informe um e-mail válido.';
+    if (msg.includes('Invalid login')) return this.i18n.t('E-mail ou senha incorretos.');
+    if (msg.includes('Email not confirmed')) return this.i18n.t('Confirme seu e-mail antes de entrar.');
+    if (msg.includes('already registered')) return this.i18n.t('Este e-mail já está cadastrado.');
+    if (msg.includes('Password should')) return this.i18n.t('A senha deve ter pelo menos 6 caracteres.');
+    if (msg.includes('valid email') || msg.includes('invalid format')) return this.i18n.t('Informe um e-mail válido.');
     if (msg.includes('rate limit') || msg.includes('only request this after') || msg.includes('Too many')) {
-      return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
+      return this.i18n.t('Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.');
     }
     if (msg.includes('weak') || msg.includes('pwned') || msg.includes('leaked')) {
-      return 'Essa senha é fraca ou já apareceu em vazamentos. Escolha outra.';
+      return this.i18n.t('Essa senha é fraca ou já apareceu em vazamentos. Escolha outra.');
     }
     // Mensagem crua do Supabase vem em ingles e sem contexto pro usuario: genérico em pt-BR.
-    return 'Não foi possível concluir agora. Tente novamente em instantes.';
+    return this.i18n.t('Não foi possível concluir agora. Tente novamente em instantes.');
   }
 }

@@ -1,4 +1,5 @@
 import type { Offer } from '../../services/game';
+import { Tradutor, semTraducao } from '../../i18n/traducao';
 
 /**
  * Titulo e descricao da pagina do jogo no resultado do Google (05/10/2026).
@@ -7,7 +8,7 @@ import type { Offer } from '../../services/game';
  * descricao era generica ("Compare o preco de X nas melhores lojas..."): nada no resultado dizia
  * por que clicar. Agora o titulo ja traz o preco e o desconto, que e o que quem pesquisa um jogo
  * quer saber, e a descricao diz em qual loja esta, quanto custava e o que o site faz a mais
- * (comparar lojas, historico, alerta). Precos em pt-BR, igual ao resto do site.
+ * (comparar lojas, historico, alerta). Precos na moeda escolhida (ver i18n/moeda.ts).
  *
  * <p>O SeoService poe o " | Oferta Games" no fim; o titulo daqui fica curto o bastante pra o preco
  * caber nos ~60 caracteres que o Google mostra.
@@ -34,29 +35,35 @@ export function resumoPreco(ofertas: Offer[]): ResumoPreco | null {
   return { melhor, desconto, lojas: new Set(validas.map(o => o.storeName)).size };
 }
 
+/** Formato padrao (testes e chamadas antigas): real. A pagina passa o da moeda escolhida. */
 function reais(valor: number): string {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-export function tituloSeoJogo(titulo: string, ofertas: Offer[]): string {
+export function tituloSeoJogo(titulo: string, ofertas: Offer[], t: Tradutor = semTraducao, formatar: (valor: number) => string = reais): string {
   const resumo = resumoPreco(ofertas);
-  if (!resumo) return `${titulo}: preços e promoções`;
-  if (resumo.melhor.price === 0) return `${titulo} grátis`;
-  const desconto = resumo.desconto >= DESCONTO_MINIMO_NO_TITULO ? ` (-${resumo.desconto}%)` : '';
-  return `${titulo} a partir de ${reais(resumo.melhor.price)}${desconto}`;
+  if (!resumo) return t('{titulo}: preços e promoções', { titulo });
+  if (resumo.melhor.price === 0) return t('{titulo} grátis', { titulo });
+  const preco = formatar(resumo.melhor.price);
+  return resumo.desconto >= DESCONTO_MINIMO_NO_TITULO
+    ? t('{titulo} a partir de {preco} (-{desconto}%)', { titulo, preco, desconto: resumo.desconto })
+    : t('{titulo} a partir de {preco}', { titulo, preco });
 }
 
-export function descricaoSeoJogo(titulo: string, ofertas: Offer[]): string {
+export function descricaoSeoJogo(titulo: string, ofertas: Offer[], t: Tradutor = semTraducao, formatar: (valor: number) => string = reais): string {
   const resumo = resumoPreco(ofertas);
   if (!resumo) {
-    return `Compare o preço de ${titulo} nas principais lojas, veja o histórico e seja avisado quando entrar em promoção.`;
+    return t('Compare o preço de {titulo} nas principais lojas, veja o histórico e seja avisado quando entrar em promoção.', { titulo });
   }
   const { melhor, desconto, lojas } = resumo;
-  const loja = melhor.storeName ? ` na ${melhor.storeName}` : '';
+  // Pedacos montados ja traduzidos: cada um e uma chave propria (a ordem da frase muda entre idiomas).
+  const loja = melhor.storeName ? ' ' + t('na {loja}', { loja: melhor.storeName }) : '';
   if (melhor.price === 0) {
-    return `${titulo} está de graça${loja}. Veja o histórico de preço e seja avisado das próximas promoções.`;
+    return t('{titulo} está de graça{loja}. Veja o histórico de preço e seja avisado das próximas promoções.', { titulo, loja });
   }
-  const antes = desconto > 0 ? ` (de ${reais(melhor.regularPrice)}, -${desconto}%)` : '';
-  const comparar = lojas > 1 ? `Compare ${lojas} lojas, veja` : 'Veja';
-  return `${titulo} por ${reais(melhor.price)}${loja}${antes}. ${comparar} o histórico de preço e seja avisado quando baixar.`;
+  const antes = desconto > 0 ? ' ' + t('(de {preco}, -{desconto}%)', { preco: formatar(melhor.regularPrice), desconto }) : '';
+  const fim = lojas > 1
+    ? t('Compare {n} lojas, veja o histórico de preço e seja avisado quando baixar.', { n: lojas })
+    : t('Veja o histórico de preço e seja avisado quando baixar.');
+  return t('{titulo} por {preco}{loja}{antes}.', { titulo, preco: formatar(melhor.price), loja, antes }) + ' ' + fim;
 }

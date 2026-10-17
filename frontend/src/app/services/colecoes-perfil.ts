@@ -4,17 +4,18 @@ import { firstValueFrom } from 'rxjs';
 import { ColecaoPerfil } from './perfis';
 import { supabase } from './supabase';
 import { URL_API } from '../configuracao/url-api';
+import { Moeda } from '../i18n/moeda';
 
 @Injectable({ providedIn: 'root' })
 export class ColecoesPerfilService {
   private readonly api = `${URL_API}/profile-collections`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private moeda: Moeda) {}
 
   async listar(): Promise<ColecaoPerfil[]> {
     const headers = await this.authHeaders();
     if (!headers) return [];
-    return firstValueFrom(this.http.get<ColecaoPerfil[]>(this.api, { headers }));
+    return firstValueFrom(this.http.get<ColecaoPerfil[]>(this.moeda.naUrl(this.api), { headers }));
   }
 
   async criar(nome: string): Promise<void> {

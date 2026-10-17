@@ -1,26 +1,26 @@
 <div class="page-content">
   <div class="page-header">
-    <h1>Gratuitos Agora</h1>
-    <p>Jogos disponíveis gratuitamente nas principais lojas neste momento</p>
+    <h1>{{ 'Gratuitos Agora' | t }}</h1>
+    <p>{{ 'Jogos disponíveis gratuitamente nas principais lojas neste momento' | t }}</p>
   </div>
 
   <div class="free-grid" *ngIf="!loading && games.length">
     <a *ngFor="let game of games" class="free-card" [routerLink]="['/jogo', game.slug]">
       <div class="free-cover">
         <img appFadeImagem [src]="game.coverUrl || 'no-cover.svg'" [alt]="game.title" loading="lazy" />
-        <span class="free-badge">GRÁTIS</span>
+        <span class="free-badge">{{ 'GRÁTIS' | t }}</span>
       </div>
       <div class="free-info">
         <p class="free-title">{{ game.title }}</p>
         <div class="free-prices">
           <span class="price-original">{{ formatPrice(game.regularPrice) }}</span>
-          <span class="free-tag">Grátis</span>
+          <span class="free-tag">{{ 'Grátis' | t }}</span>
         </div>
         <span class="free-store">
           <img class="store-logo" [src]="storeLogo(game.storeName)" [alt]="game.storeName" />
           <span>{{ game.storeName }}</span>
         </span>
-        <div class="platform-list" aria-label="Plataformas">
+        <div class="platform-list" [attr.aria-label]="'Plataformas' | t">
           <span *ngFor="let platform of platforms(game.storeName, game.url)" class="platform-chip" [title]="platform.name">
             <img [src]="platform.logo" [alt]="platform.name" />
             <span>{{ platform.name }}</span>
@@ -36,13 +36,13 @@
 
   <div class="empty-state" *ngIf="!loading && !games.length && !error">
     <div class="empty-icon">🎮</div>
-    <h3>Nenhum jogo gratuito no momento</h3>
-    <p>Volte mais tarde ou confira as <a routerLink="/promocoes">melhores promoções</a>.</p>
+    <h3>{{ 'Nenhum jogo gratuito no momento' | t }}</h3>
+    <p>{{ 'Volte mais tarde ou confira as' | t }} <a routerLink="/promocoes">{{ 'melhores promoções' | t }}</a>.</p>
   </div>
 
   <app-load-error
     *ngIf="!loading && error"
-    message="Não foi possível carregar os jogos gratuitos."
+    [message]="'Não foi possível carregar os jogos gratuitos.' | t"
     (retry)="load()"
   ></app-load-error>
 </div>

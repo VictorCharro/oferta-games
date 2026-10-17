@@ -4,6 +4,7 @@ import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { GameSummary } from './game';
 import { supabase } from './supabase';
 import { URL_API } from '../configuracao/url-api';
+import { Moeda } from '../i18n/moeda';
 
 export interface FavoriteProfileGame {
   slug: string | null;
@@ -27,7 +28,7 @@ export class ProfileFavoritesService {
   private readonly steamAppIdsSubject = new BehaviorSubject<Set<number>>(new Set());
   readonly slugs$ = this.slugsSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private moeda: Moeda) {}
 
   isFavorite(slug: string): boolean { return this.slugsSubject.value.has(slug); }
   isSteamFavorite(appId: number): boolean { return this.steamAppIdsSubject.value.has(appId); }
@@ -35,7 +36,7 @@ export class ProfileFavoritesService {
   async load(): Promise<FavoriteProfileGame[]> {
     const headers = await this.authHeaders();
     if (!headers) { this.slugsSubject.next(new Set()); this.steamAppIdsSubject.next(new Set()); return []; }
-    const favorites = await firstValueFrom(this.http.get<FavoriteProfileGame[]>(this.api, { headers }));
+    const favorites = await firstValueFrom(this.http.get<FavoriteProfileGame[]>(this.moeda.naUrl(this.api), { headers }));
     this.slugsSubject.next(new Set(favorites.flatMap(game => game.slug ? [game.slug] : [])));
     this.steamAppIdsSubject.next(new Set(favorites.flatMap(game => game.steamAppId != null ? [game.steamAppId] : [])));
     return favorites;

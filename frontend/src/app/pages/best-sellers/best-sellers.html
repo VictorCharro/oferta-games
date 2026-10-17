@@ -1,7 +1,7 @@
 <div class="page-content">
   <div class="page-header">
-    <h1>Mais Vendidos</h1>
-    <p>Os jogos mais populares com os melhores preços</p>
+    <h1>{{ 'Mais Vendidos' | t }}</h1>
+    <p>{{ 'Os jogos mais populares com os melhores preços' | t }}</p>
   </div>
 
   <div class="rank-list" *ngIf="!loading && !error">
@@ -10,7 +10,7 @@
       <img [src]="game.coverUrl || 'no-cover.svg'" [alt]="game.title" class="rank-cover" />
       <span class="rank-title">{{ game.title }}</span>
       <span class="rank-price price-current" *ngIf="game.minPrice != null">
-        {{ (+game.minPrice).toLocaleString('pt-BR', {style:'currency',currency:'BRL'}) }}
+        {{ formatPrice(game.minPrice) }}
       </span>
       <span class="rank-price text-muted" *ngIf="game.minPrice == null">—</span>
     </a>
@@ -22,7 +22,7 @@
 
   <app-load-error
     *ngIf="!loading && error"
-    message="Não foi possível carregar os mais vendidos."
+    [message]="'Não foi possível carregar os mais vendidos.' | t"
     (retry)="load()"
   ></app-load-error>
 </div>

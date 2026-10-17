@@ -27,7 +27,7 @@ import { ColecaoPerfil } from '../../services/perfis';
 import { GameReviewsService, RespostaAvaliacoes } from '../../services/game-reviews';
 import { AuthService } from '../../services/auth';
 import { PlatformBrand, storeBrand, storePlatforms } from '../../services/store-brand';
-import { SITE_URL, SeoService } from '../../services/seo';
+import { SeoService, urlNoIdioma } from '../../services/seo';
 import { StatusResposta } from '../../services/status-resposta';
 import { irParaLogin } from '../../services/ir-para-login';
 import { AvisosService } from '../../services/avisos';
@@ -36,14 +36,18 @@ import { MudancaOferta, compararOfertas } from './comparar-ofertas';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 @Component({
   selector: 'app-game-detail',
-  imports: [CommonModule, FormsModule, RouterModule, GameCard, PriceHistoryChart, AbasDeslizantes, EntradaAnimada],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterModule, GameCard, PriceHistoryChart, AbasDeslizantes, EntradaAnimada],
   templateUrl: './game-detail.html',
   styleUrl: './game-detail.scss',
 })
 export class GameDetail implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
+  protected readonly moeda = inject(Moeda);
   /**
    * O conteudo da aba so entra com fade DEPOIS da primeira renderizacao no navegador. Sem isto o
    * conteudo que ja veio pronto do servidor sumia e reaparecia a cada carregamento de pagina. Toda
@@ -283,15 +287,15 @@ export class GameDetail implements OnInit, OnDestroy {
       if (data) {
         // Titulo com preco e desconto e descricao com loja e preco antigo: ver seo-jogo.ts.
         this.seo.set({
-          title: tituloSeoJogo(data.title, data.offers),
-          description: descricaoSeoJogo(data.title, data.offers),
+          title: tituloSeoJogo(data.title, data.offers, this.i18n.t, this.formatarValor),
+          description: descricaoSeoJogo(data.title, data.offers, this.i18n.t, this.formatarValor),
           image: data.coverUrl,
           path: `/jogo/${data.slug}`,
         });
         this.seo.dadosEstruturados(this.jsonLdJogo(data));
       } else if (this.falhaCarregamento) {
         this.statusResposta.indisponivel();
-        this.seo.set({ title: 'Jogo indisponível', description: 'Não foi possível carregar este jogo agora.', noindex: true });
+        this.seo.set({ title: this.i18n.t('Jogo indisponível'), description: this.i18n.t('Não foi possível carregar este jogo agora.'), noindex: true });
       } else {
         this.statusResposta.naoEncontrado();
         this.seo.naoEncontrado();
@@ -402,10 +406,12 @@ export class GameDetail implements OnInit, OnDestroy {
     const categorias = (this.detalhes?.categorias ?? []).map(c => c.toLowerCase());
     if (!categorias.length) return null;
     const multiplayer = categorias.some(c => c.includes('multi') || c.includes('co-op') || c.includes('coop') || c.includes('mmo') || c.includes('pvp'));
-    const umJogador = categorias.some(c => c.includes('single'));
-    if (multiplayer && umJogador) return 'Um jogador e multiplayer';
-    if (multiplayer) return 'Multiplayer';
-    if (umJogador) return 'Um jogador';
+    // "single" e o ingles (site em /en); "um jogador" e o portugues da Steam, que antes de
+    // 17/10/2026 nao era reconhecido e escondia o modo de jogo de ~77 mil jogos.
+    const umJogador = categorias.some(c => c.includes('single') || c.includes('um jogador'));
+    if (multiplayer && umJogador) return this.i18n.t('Um jogador e multiplayer');
+    if (multiplayer) return this.i18n.t('Multiplayer');
+    if (umJogador) return this.i18n.t('Um jogador');
     return null;
   }
 
@@ -514,10 +520,12 @@ export class GameDetail implements OnInit, OnDestroy {
   }
 
   horasReviewSteam(minutos: number | null): string {
-    if (!minutos) return 'Sem tempo de jogo público';
+    if (!minutos) return this.i18n.t('Sem tempo de jogo público');
     const horas = Math.floor(minutos / 60);
     const resto = minutos % 60;
-    return resto ? `${horas}h ${resto}min jogadas` : `${horas}h jogadas`;
+    return resto
+      ? this.i18n.t('{horas}h {min}min jogadas', { horas, min: resto })
+      : this.i18n.t('{horas}h jogadas', { horas });
   }
 
   perfilAutorSteam(steamId: string | null): string | null {
@@ -565,14 +573,14 @@ export class GameDetail implements OnInit, OnDestroy {
   private carregarAvaliacoesSteam(slug: string) {
     this.gameService.getSteamReviews(slug, {
       ordenacao: this.ordenacaoAvaliacoesSteam,
-      idioma: 'brazilian',
+      idioma: this.gameService.idiomaAvaliacoes,
     }).pipe(
       catchError(() => of({
         steamAppId: null,
         avaliacoes: [],
         proximoCursor: null,
         temMais: false,
-        idiomaConsulta: 'brazilian' as const,
+        idiomaConsulta: this.gameService.idiomaAvaliacoes,
         ordenacao: this.ordenacaoAvaliacoesSteam,
       }))
     ).subscribe(avaliacoes => {
@@ -596,15 +604,15 @@ export class GameDetail implements OnInit, OnDestroy {
   reviewDescricaoSteam(): string {
     const descricao = this.detalhes?.notaReviews?.trim().toLowerCase();
     const traducoes: Record<string, string> = {
-      'overwhelmingly positive': 'Extremamente positivas',
-      'very positive': 'Muito positivas',
-      'mostly positive': 'Majoritariamente positivas',
-      'positive': 'Positivas',
-      'mixed': 'Neutras',
-      'mostly negative': 'Majoritariamente negativas',
-      'negative': 'Negativas',
-      'very negative': 'Muito negativas',
-      'overwhelmingly negative': 'Extremamente negativas',
+      'overwhelmingly positive': this.i18n.t('Extremamente positivas'),
+      'very positive': this.i18n.t('Muito positivas'),
+      'mostly positive': this.i18n.t('Majoritariamente positivas'),
+      'positive': this.i18n.t('Positivas'),
+      'mixed': this.i18n.t('Neutras'),
+      'mostly negative': this.i18n.t('Majoritariamente negativas'),
+      'negative': this.i18n.t('Negativas'),
+      'very negative': this.i18n.t('Muito negativas'),
+      'overwhelmingly negative': this.i18n.t('Extremamente negativas'),
     };
     return descricao ? (traducoes[descricao] ?? this.detalhes?.notaReviews ?? '') : '';
   }
@@ -628,12 +636,12 @@ export class GameDetail implements OnInit, OnDestroy {
   }
 
   definirEstrela(nota: number) {
-    if (!this.auth.isLoggedIn) { irParaLogin(this.router, 'avaliar este jogo'); return; }
+    if (!this.auth.isLoggedIn) { irParaLogin(this.router, this.i18n.t('avaliar este jogo')); return; }
     this.minhaNota = nota;
   }
 
   async enviarAvaliacao() {
-    if (!this.auth.isLoggedIn) { irParaLogin(this.router, 'avaliar este jogo'); return; }
+    if (!this.auth.isLoggedIn) { irParaLogin(this.router, this.i18n.t('avaliar este jogo')); return; }
     if (!this.game || !this.minhaNota || this.enviandoAvaliacao) return;
     this.enviandoAvaliacao = true;
     this.cdr.detectChanges();
@@ -658,19 +666,20 @@ export class GameDetail implements OnInit, OnDestroy {
   relativeTime(value: string): string {
     const elapsed = Math.max(0, Date.now() - new Date(value).getTime());
     const minutos = Math.floor(elapsed / 60000);
-    if (minutos < 1) return 'agora mesmo';
-    if (minutos < 60) return `há ${minutos} min`;
+    const t = this.i18n.t;
+    if (minutos < 1) return t('agora mesmo');
+    if (minutos < 60) return t('há {n} min', { n: minutos });
     const horas = Math.floor(minutos / 60);
-    if (horas < 24) return `há ${horas} ${horas === 1 ? 'hora' : 'horas'}`;
+    if (horas < 24) return t(horas === 1 ? 'há {n} hora' : 'há {n} horas', { n: horas });
     const dias = Math.floor(horas / 24);
-    if (dias < 30) return `há ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+    if (dias < 30) return t(dias === 1 ? 'há {n} dia' : 'há {n} dias', { n: dias });
     const meses = Math.floor(dias / 30);
-    return `há ${meses} ${meses === 1 ? 'mês' : 'meses'}`;
+    return t(meses === 1 ? 'há {n} mês' : 'há {n} meses', { n: meses });
   }
 
   async votarUtil(reviewId: number, util: boolean) {
     if (!this.game) return;
-    if (!this.auth.isLoggedIn) { irParaLogin(this.router, 'votar nas avaliações'); return; }
+    if (!this.auth.isLoggedIn) { irParaLogin(this.router, this.i18n.t('votar nas avaliações')); return; }
     try {
       await this.reviewsService.votar(this.game.slug, reviewId, util);
       this.avaliacoes = await this.reviewsService.listar(this.game.slug);
@@ -689,7 +698,7 @@ export class GameDetail implements OnInit, OnDestroy {
     event.stopPropagation();
     if (!this.game) return;
     if (!this.auth.isLoggedIn) {
-      irParaLogin(this.router, 'monitorar o preço deste jogo');
+      irParaLogin(this.router, this.i18n.t('monitorar o preço deste jogo'));
       return;
     }
     const atual = this.favoritesService.getFavorite(this.game.slug)?.targetPrice;
@@ -714,9 +723,9 @@ export class GameDetail implements OnInit, OnDestroy {
     try {
       await this.favoritesService.add(this.game.slug, targetPrice);
       this.fecharMenuMeta();
-      this.avisos.sucesso(mensagemMeta(titulo, jaMonitorava, targetPrice));
+      this.avisos.sucesso(mensagemMeta(titulo, jaMonitorava, targetPrice, this.i18n.t, this.formatarValor));
     } catch {
-      this.avisos.erro('Não foi possível salvar o monitoramento. Tente novamente.');
+      this.avisos.erro(this.i18n.t('Não foi possível salvar o monitoramento. Tente novamente.'));
     } finally {
       this.salvandoMeta = false;
       this.cdr.detectChanges();
@@ -729,9 +738,9 @@ export class GameDetail implements OnInit, OnDestroy {
     try {
       await this.favoritesService.remove(this.game.slug);
       this.fecharMenuMeta();
-      this.avisos.info(`${this.game.title} não está mais sendo monitorado.`);
+      this.avisos.info(this.i18n.t('{titulo} não está mais sendo monitorado.', { titulo: this.game.title }));
     } catch {
-      this.avisos.erro('Não foi possível remover o monitoramento. Tente novamente.');
+      this.avisos.erro(this.i18n.t('Não foi possível remover o monitoramento. Tente novamente.'));
     } finally {
       this.salvandoMeta = false;
       this.cdr.detectChanges();
@@ -746,7 +755,7 @@ export class GameDetail implements OnInit, OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     if (!this.game) return;
-    if (!this.auth.isLoggedIn) { irParaLogin(this.router, 'favoritar este jogo'); return; }
+    if (!this.auth.isLoggedIn) { irParaLogin(this.router, this.i18n.t('favoritar este jogo')); return; }
     await this.profileFavoritesService.toggle(this.gameSummary(this.game));
     this.cdr.detectChanges();
   }
@@ -754,7 +763,7 @@ export class GameDetail implements OnInit, OnDestroy {
   async toggleMenuColecoes(event: Event) {
     event.preventDefault();
     event.stopPropagation();
-    if (!this.auth.isLoggedIn) { irParaLogin(this.router, 'adicionar este jogo a uma lista'); return; }
+    if (!this.auth.isLoggedIn) { irParaLogin(this.router, this.i18n.t('adicionar este jogo a uma lista')); return; }
     this.menuColecoesAberto = !this.menuColecoesAberto;
     if (this.menuColecoesAberto) await this.carregarColecoes();
     this.cdr.detectChanges();
@@ -861,7 +870,7 @@ export class GameDetail implements OnInit, OnDestroy {
         this.iniciarCooldown(GameDetail.COOLDOWN_PADRAO_SEGUNDOS);
         this.gameService.getGame(slug).subscribe({
           next: (d) => {
-            const comparacao = compararOfertas(antes, d.offers);
+            const comparacao = compararOfertas(antes, d.offers, this.i18n.t);
             this.game = d;
             this.refreshing = false;
             this.mostrarMudancas(comparacao.porLoja, comparacao.melhorPrecoCaiu);
@@ -872,7 +881,7 @@ export class GameDetail implements OnInit, OnDestroy {
           error: () => {
             // O backend atualizou, so a releitura falhou: nao da pra mostrar o que mudou.
             this.refreshing = false;
-            this.avisos.info('Preços atualizados. Recarregue a página pra ver os valores novos.');
+            this.avisos.info(this.i18n.t('Preços atualizados. Recarregue a página pra ver os valores novos.'));
             this.cdr.detectChanges();
           },
         });
@@ -884,7 +893,7 @@ export class GameDetail implements OnInit, OnDestroy {
           // O proprio botao mostra a contagem regressiva; aviso aqui seria redundante.
           this.iniciarCooldown(erro.error?.segundosRestantes ?? GameDetail.COOLDOWN_PADRAO_SEGUNDOS);
         } else {
-          this.avisos.erro('Não foi possível atualizar os preços. Tente novamente.');
+          this.avisos.erro(this.i18n.t('Não foi possível atualizar os preços. Tente novamente.'));
         }
         this.cdr.detectChanges();
       }
@@ -929,13 +938,13 @@ export class GameDetail implements OnInit, OnDestroy {
   }
 
   get rotuloBotaoRefresh(): string {
-    if (this.refreshing) return 'Atualizando...';
+    if (this.refreshing) return this.i18n.t('Atualizando...');
     if (this.cooldownSegundos > 0) {
       const minutos = Math.floor(this.cooldownSegundos / 60);
       const segundos = this.cooldownSegundos % 60;
-      return `Aguarde ${minutos}:${segundos.toString().padStart(2, '0')}`;
+      return this.i18n.t('Aguarde {tempo}', { tempo: `${minutos}:${segundos.toString().padStart(2, '0')}` });
     }
-    return 'Atualizar preços';
+    return this.i18n.t('Atualizar preços');
   }
 
   /**
@@ -953,13 +962,13 @@ export class GameDetail implements OnInit, OnDestroy {
       '@context': 'https://schema.org',
       '@type': ['Product', 'VideoGame'],
       name: jogo.title,
-      description: descricaoSeoJogo(jogo.title, jogo.offers),
-      url: `${SITE_URL}/jogo/${jogo.slug}`,
+      description: descricaoSeoJogo(jogo.title, jogo.offers, this.i18n.t, this.formatarValor),
+      url: urlNoIdioma(`/jogo/${jogo.slug}`, this.i18n.idioma),
       ...(jogo.coverUrl ? { image: jogo.coverUrl } : {}),
       ...(precos.length ? {
         offers: {
           '@type': 'AggregateOffer',
-          priceCurrency: 'BRL',
+          priceCurrency: this.moeda.codigo,
           lowPrice: Math.min(...precos).toFixed(2),
           highPrice: Math.max(...precos).toFixed(2),
           offerCount: precos.length,
@@ -988,10 +997,13 @@ export class GameDetail implements OnInit, OnDestroy {
     return Math.round((1 - offer.price / offer.regularPrice) * 100);
   }
 
+  /** Arrow pra passar como funcao (SEO, aviso de meta) sem perder o this. */
+  private readonly formatarValor = (valor: number) => this.moeda.formatar(valor);
+
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.moeda.formatar(n);
   }
 
   storeLogo(storeName?: string | null): string {

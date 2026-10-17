@@ -1,18 +1,18 @@
 <div class="page-content">
   <div class="search-results" *ngIf="searched && !loading && !error">
-    <p class="results-count" *ngIf="results.length">{{ results.length }} resultado(s) para "{{ query }}"</p>
+    <p class="results-count" *ngIf="results.length">{{ '{n} resultado(s) para "{busca}"' | t: { n: results.length, busca: query } }}</p>
     <div class="games-grid" *ngIf="results.length">
       <app-game-card *ngFor="let game of results" [game]="game"></app-game-card>
     </div>
     <div class="no-results" *ngIf="!results.length">
-      <p>Nenhum resultado para "{{ query }}"</p>
-      <span>Tente outro nome ou verifique a ortografia.</span>
+      <p>{{ 'Nenhum resultado para "{busca}"' | t: { busca: query } }}</p>
+      <span>{{ 'Tente outro nome ou verifique a ortografia.' | t }}</span>
     </div>
   </div>
 
   <app-load-error
     *ngIf="searched && !loading && error"
-    message="Não foi possível buscar. Tente novamente."
+    [message]="'Não foi possível buscar. Tente novamente.' | t"
     (retry)="doSearch()"
   ></app-load-error>
 

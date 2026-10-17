@@ -1,4 +1,5 @@
 import { Offer } from '../../services/game';
+import { Tradutor, semTraducao } from '../../i18n/traducao';
 
 export type MudancaOferta = 'caiu' | 'subiu' | 'nova';
 
@@ -20,7 +21,7 @@ export interface ResultadoComparacao {
  * A oferta nao tem id no front: a chave e a loja, que e unica por jogo na tabela.
  * Diferenca menor que 1 centavo e ruido de arredondamento, nao mudanca.
  */
-export function compararOfertas(antes: Offer[], depois: Offer[]): ResultadoComparacao {
+export function compararOfertas(antes: Offer[], depois: Offer[], t: Tradutor = semTraducao): ResultadoComparacao {
   const precoAntes = new Map(antes.map(o => [o.storeName, Number(o.price)]));
   const lojasDepois = new Set(depois.map(o => o.storeName));
   const porLoja = new Map<string, MudancaOferta>();
@@ -38,11 +39,14 @@ export function compararOfertas(antes: Offer[], depois: Offer[]): ResultadoCompa
   const menor = (ofertas: Offer[]) => ofertas.length ? Math.min(...ofertas.map(o => Number(o.price))) : Infinity;
   const melhorPrecoCaiu = menor(depois) < menor(antes) - 0.009;
 
+  // Singular/plural escolhido aqui e so entao traduzido: cada forma e uma chave propria.
+  const contar = (n: number, singular: string, plural: string) =>
+    n === 0 ? null : t(n === 1 ? singular : plural, { n });
   const partes = [
-    contar(caiu, 'loja baixou', 'lojas baixaram'),
-    contar(subiu, 'loja subiu', 'lojas subiram'),
-    contar(nova, 'loja nova', 'lojas novas'),
-    contar(saiu, 'oferta saiu', 'ofertas saíram'),
+    contar(caiu, '{n} loja baixou', '{n} lojas baixaram'),
+    contar(subiu, '{n} loja subiu', '{n} lojas subiram'),
+    contar(nova, '{n} loja nova', '{n} lojas novas'),
+    contar(saiu, '{n} oferta saiu', '{n} ofertas saíram'),
   ].filter(Boolean);
   const houveMudanca = partes.length > 0;
 
@@ -51,16 +55,11 @@ export function compararOfertas(antes: Offer[], depois: Offer[]): ResultadoCompa
     houveMudanca,
     melhorPrecoCaiu,
     resumo: houveMudanca
-      ? `Preços atualizados: ${juntar(partes as string[])}.`
-      : 'Preços conferidos agora. Nenhuma loja mudou de preço.',
+      ? t('Preços atualizados: {lista}.', { lista: juntar(partes as string[], t('e')) })
+      : t('Preços conferidos agora. Nenhuma loja mudou de preço.'),
   };
 }
 
-function contar(n: number, singular: string, plural: string): string | null {
-  if (n === 0) return null;
-  return `${n} ${n === 1 ? singular : plural}`;
-}
-
-function juntar(partes: string[]): string {
-  return partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`;
+function juntar(partes: string[], e: string): string {
+  return partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} ${e} ${partes[partes.length - 1]}`;
 }

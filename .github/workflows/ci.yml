@@ -45,6 +45,11 @@ jobs:
         working-directory: frontend
         run: npm test -- --watch=false
 
+      # Todo texto do app com | t / t('...') precisa ter traducao em src/app/i18n/en.ts.
+      - name: Verificar traducoes (ingles)
+        working-directory: frontend
+        run: npm run i18n:verificar
+
       - name: Verificar build
         working-directory: frontend
         run: npm run build

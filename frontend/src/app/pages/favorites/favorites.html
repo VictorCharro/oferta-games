@@ -1,7 +1,7 @@
 <div class="page-content">
   <div class="page-header">
-    <h1>Jogos Monitorados</h1>
-    <p>Jogos que você marcou para acompanhar preços</p>
+    <h1>{{ 'Jogos Monitorados' | t }}</h1>
+    <p>{{ 'Jogos que você marcou para acompanhar preços' | t }}</p>
   </div>
 
   <div class="games-grid" *ngIf="!loading && games.length">
@@ -27,7 +27,7 @@
 
   <div class="empty-state" *ngIf="!loading && !games.length">
     <img src="jogos-monitorados-modo-escuro.png" class="empty-icon" alt="" />
-    <h3>Nenhum jogo monitorado ainda</h3>
-    <p>Clique no coração dos jogos no <a routerLink="/catalogo">catálogo</a> para acompanhá-los aqui.</p>
+    <h3>{{ 'Nenhum jogo monitorado ainda' | t }}</h3>
+    <p>{{ 'Clique no coração dos jogos no' | t }} <a routerLink="/catalogo">{{ 'catálogo' | t }}</a> {{ 'para acompanhá-los aqui.' | t }}</p>
   </div>
 </div>

@@ -9,12 +9,12 @@
         <div class="hero-info">
           <h1>{{ game.title }}</h1>
           <div class="hero-best" *ngIf="game.offers.length">
-            <span class="label">Melhor preço<ng-container *ngIf="bestOffer(game.offers)?.storeName as loja"> · {{ loja }}</ng-container></span>
+            <span class="label">{{ 'Melhor preço' | t }}<ng-container *ngIf="bestOffer(game.offers)?.storeName as loja"> · {{ loja }}</ng-container></span>
             <span class="hero-best-price-row">
               <span class="price-current large" [class.preco-caiu]="melhorPrecoCaiu">{{ formatPrice(bestPrice(game.offers)!) }}</span>
               <span class="price-original" *ngIf="precoAnteriorDaMelhor(game.offers) as regular">{{ formatPrice(regular) }}</span>
             </span>
-            <span class="voucher-badge" *ngIf="bestOffer(game.offers)?.voucherCode as codigo" [title]="'Use o cupom ' + codigo + ' no carrinho da loja pra garantir esse preço'">Cupom {{ codigo }}</span>
+            <span class="voucher-badge" *ngIf="bestOffer(game.offers)?.voucherCode as codigo" [title]="'Use o cupom {codigo} no carrinho da loja pra garantir esse preço' | t: { codigo: codigo }">{{ 'Cupom {codigo}' | t: { codigo: codigo } }}</span>
           </div>
           <!-- So aparece em mobile (ver @media em game-detail.scss) — em desktop a tabela de ofertas
                logo abaixo ja cumpre esse papel; no card empilhado de mobile ela fica mais longe do
@@ -25,7 +25,7 @@
             target="_blank"
             rel="noopener"
             class="hero-cta-oferta"
-          >Ver oferta<ng-container *ngIf="bestOffer(game.offers)?.storeName as loja"> na {{ loja }}</ng-container></a>
+          >{{ 'Ver oferta' | t }}<ng-container *ngIf="bestOffer(game.offers)?.storeName as loja"> {{ 'na {loja}' | t: { loja: loja } }}</ng-container></a>
           <div class="hero-actions">
             <div class="refresh-group">
               <button class="btn-outline refresh-btn" (click)="refresh()" [disabled]="refreshing || cooldownSegundos > 0" [class.cooldown]="cooldownSegundos > 0" [class.atualizando]="refreshing" [attr.aria-busy]="refreshing">
@@ -38,29 +38,29 @@
                 type="button"
                 (click)="abrirMenuMeta($event)"
                 [class.active]="monitoring"
-                [title]="monitoring ? 'Editar meta de preço' : 'Adicionar aos jogos monitorados'"
-                [attr.aria-label]="monitoring ? 'Editar meta de preço' : 'Adicionar aos jogos monitorados'"
+                [title]="monitoring ? ('Editar meta de preço' | t) : ('Adicionar aos jogos monitorados' | t)"
+                [attr.aria-label]="monitoring ? ('Editar meta de preço' | t) : ('Adicionar aos jogos monitorados' | t)"
               >
                 <img src="jogos-monitorados-modo-escuro.png" alt="" />
-                <span class="btn-label-text">Monitorar</span>
+                <span class="btn-label-text">{{ 'Monitorar' | t }}</span>
               </button>
               <div class="detail-meta-menu" *ngIf="menuMetaAberto" (click)="$event.stopPropagation()">
-                <p class="detail-meta-title">{{ monitoring ? 'Editar meta de preço' : 'Monitorar preço' }}</p>
-                <p class="detail-meta-hint">Avisamos quando o preço chegar nesse valor.</p>
+                <p class="detail-meta-title">{{ monitoring ? ('Editar meta de preço' | t) : ('Monitorar preço' | t) }}</p>
+                <p class="detail-meta-hint">{{ 'Avisamos quando o preço chegar nesse valor.' | t }}</p>
                 <div class="detail-meta-field">
-                  <span>R$</span>
+                  <span>{{ moeda.simbolo }}</span>
                   <input
                     type="text"
                     inputmode="decimal"
                     [(ngModel)]="metaPrecoInput"
-                    placeholder="Ex: 49,90"
-                    aria-label="Meta de preço"
+                    [placeholder]="'Ex: 49,90' | t"
+                    [attr.aria-label]="'Meta de preço' | t"
                     (keyup.enter)="salvarMeta()"
                   />
                 </div>
                 <div class="detail-meta-actions">
-                  <button type="button" class="detail-meta-remove" *ngIf="monitoring" (click)="removerMonitoramento()" [disabled]="salvandoMeta">Remover monitoramento</button>
-                  <button type="button" class="detail-meta-save" (click)="salvarMeta()" [disabled]="salvandoMeta">{{ monitoring ? 'Salvar' : 'Monitorar' }}</button>
+                  <button type="button" class="detail-meta-remove" *ngIf="monitoring" (click)="removerMonitoramento()" [disabled]="salvandoMeta">{{ 'Remover monitoramento' | t }}</button>
+                  <button type="button" class="detail-meta-save" (click)="salvarMeta()" [disabled]="salvandoMeta">{{ monitoring ? ('Salvar' | t) : ('Monitorar' | t) }}</button>
                 </div>
               </div>
             </div>
@@ -69,11 +69,11 @@
               type="button"
               (click)="togglePersonalFavorite($event)"
               [class.active]="personalFavorite"
-              [title]="personalFavorite ? 'Remover dos jogos favoritos' : 'Adicionar aos jogos favoritos'"
-              [attr.aria-label]="personalFavorite ? 'Remover dos jogos favoritos' : 'Adicionar aos jogos favoritos'"
+              [title]="personalFavorite ? ('Remover dos jogos favoritos' | t) : ('Adicionar aos jogos favoritos' | t)"
+              [attr.aria-label]="personalFavorite ? ('Remover dos jogos favoritos' | t) : ('Adicionar aos jogos favoritos' | t)"
             >
               <img src="jogos-favoritos.png" alt="" />
-              <span class="btn-label-text">Favoritar</span>
+              <span class="btn-label-text">{{ 'Favoritar' | t }}</span>
             </button>
             <div class="detail-collections">
               <button
@@ -81,24 +81,24 @@
                 type="button"
                 (click)="toggleMenuColecoes($event)"
                 [class.active]="menuColecoesAberto"
-                title="Adicionar a uma lista"
-                aria-label="Adicionar a uma lista"
+                [title]="'Adicionar a uma lista' | t"
+                [attr.aria-label]="'Adicionar a uma lista' | t"
               >
-                <span class="btn-icon-glyph" aria-hidden="true"><span aria-hidden="true">≡</span>+</span><span class="btn-label-text">Lista</span>
+                <span class="btn-icon-glyph" aria-hidden="true"><span aria-hidden="true">≡</span>+</span><span class="btn-label-text">{{ 'Lista' | t }}</span>
               </button>
               <div class="detail-collections-menu" *ngIf="menuColecoesAberto" (click)="$event.stopPropagation()">
                 <div class="detail-collections-create">
                   <input
                     [(ngModel)]="novaListaNome"
                     maxlength="40"
-                    placeholder="Criar nova lista"
-                    aria-label="Nome da nova lista"
+                    [placeholder]="'Criar nova lista' | t"
+                    [attr.aria-label]="'Nome da nova lista' | t"
                     (keyup.enter)="criarListaComJogo()"
                   />
                   <button type="button" (click)="criarListaComJogo()" [disabled]="!novaListaNome.trim() || criandoLista">+</button>
                 </div>
-                <p *ngIf="carregandoColecoes" class="detail-collections-hint">Carregando...</p>
-                <p *ngIf="!carregandoColecoes && !colecoes.length" class="detail-collections-hint">Você ainda não tem listas.</p>
+                <p *ngIf="carregandoColecoes" class="detail-collections-hint">{{ 'Carregando...' | t }}</p>
+                <p *ngIf="!carregandoColecoes && !colecoes.length" class="detail-collections-hint">{{ 'Você ainda não tem listas.' | t }}</p>
                 <button
                   *ngFor="let colecao of colecoes"
                   type="button"
@@ -116,47 +116,47 @@
 
         <div class="hero-facts" #factsRef *ngIf="temFichaTecnica">
           <div class="hero-fact" *ngIf="detalhes?.dataLancamento">
-            <span class="hero-fact-label">Lançamento</span>
+            <span class="hero-fact-label">{{ 'Lançamento' | t }}</span>
             <span class="hero-fact-value">{{ detalhes!.dataLancamento }}</span>
           </div>
           <div class="hero-fact" *ngIf="detalhes?.desenvolvedores?.length">
-            <span class="hero-fact-label">Desenvolvedora</span>
+            <span class="hero-fact-label">{{ 'Desenvolvedora' | t }}</span>
             <span class="hero-fact-value clamp" [title]="detalhes!.desenvolvedores.join(', ')">{{ detalhes!.desenvolvedores.join(', ') }}</span>
           </div>
           <div class="hero-fact" *ngIf="detalhes?.publicadoras?.length">
-            <span class="hero-fact-label">Distribuidora</span>
+            <span class="hero-fact-label">{{ 'Distribuidora' | t }}</span>
             <span class="hero-fact-value clamp" [title]="detalhes!.publicadoras.join(', ')">{{ detalhes!.publicadoras.join(', ') }}</span>
           </div>
           <div class="hero-fact" *ngIf="detalhes?.generos?.length">
-            <span class="hero-fact-label">Gênero</span>
+            <span class="hero-fact-label">{{ 'Gênero' | t }}</span>
             <span class="hero-fact-value clamp" [title]="detalhes!.generos.join(', ')">{{ detalhes!.generos.join(', ') }}</span>
           </div>
           <div class="hero-fact" *ngIf="modoJogo">
-            <span class="hero-fact-label">Modo</span>
+            <span class="hero-fact-label">{{ 'Modo' | t }}</span>
             <span class="hero-fact-value">{{ modoJogo }}</span>
           </div>
-          <a *ngIf="linkSteam as url" [href]="url" target="_blank" rel="noopener" class="hero-fact-steam-link">Ver na Steam ↗</a>
+          <a *ngIf="linkSteam as url" [href]="url" target="_blank" rel="noopener" class="hero-fact-steam-link">{{ 'Ver na Steam ↗' | t }}</a>
         </div>
       </div>
     </div>
   </div>
 
   <section class="detail-tabs" appAbasDeslizantes>
-    <button type="button" [class.active]="activeTab === 'precos'" (click)="activeTab = 'precos'">Preços</button>
-    <button type="button" *ngIf="temSobre" [class.active]="activeTab === 'sobre'" (click)="activeTab = 'sobre'">Sobre</button>
-    <button type="button" *ngIf="temReview" [class.active]="activeTab === 'review'" (click)="activeTab = 'review'">Review</button>
-    <button type="button" *ngIf="temConquistas" [class.active]="activeTab === 'conquistas'" (click)="activeTab = 'conquistas'">Conquistas</button>
+    <button type="button" [class.active]="activeTab === 'precos'" (click)="activeTab = 'precos'">{{ 'Preços' | t }}</button>
+    <button type="button" *ngIf="temSobre" [class.active]="activeTab === 'sobre'" (click)="activeTab = 'sobre'">{{ 'Sobre' | t }}</button>
+    <button type="button" *ngIf="temReview" [class.active]="activeTab === 'review'" (click)="activeTab = 'review'">{{ 'Review' | t }}</button>
+    <button type="button" *ngIf="temConquistas" [class.active]="activeTab === 'conquistas'" (click)="activeTab = 'conquistas'">{{ 'Conquistas' | t }}</button>
   </section>
 
   <div class="offers-section" *ngIf="activeTab === 'precos'" [appEntradaAnimada]="animarTrocaDeAba">
     <div class="precos-split" [class.com-grafico]="game.offers.length">
       <div class="offers-table" *ngIf="game.offers.length; else noOffers">
         <div class="offer-header">
-          <span>Loja</span>
-          <span>Plataforma</span>
-          <span>Desconto</span>
-          <span>Preço Regular</span>
-          <span>Preço Atual</span>
+          <span>{{ 'Loja' | t }}</span>
+          <span>{{ 'Plataforma' | t }}</span>
+          <span>{{ 'Desconto' | t }}</span>
+          <span>{{ 'Preço Regular' | t }}</span>
+          <span>{{ 'Preço Atual' | t }}</span>
           <span></span>
         </div>
         <a *ngFor="let offer of game.offers" class="offer-row" [href]="offer.url" target="_blank" rel="noopener"
@@ -179,7 +179,7 @@
                  dentro de outro elemento). -->
             <!-- So o codigo (sem o prefixo "Cupom") — pedido do usuario, fica mais compacto
                  embaixo do nome da loja; o title (tooltip) continua explicando o que e. -->
-            <span class="voucher-badge offer-store-voucher" *ngIf="offer.voucherCode" [title]="'Use o cupom ' + offer.voucherCode + ' no carrinho da loja pra garantir esse preço'">{{ offer.voucherCode }}</span>
+            <span class="voucher-badge offer-store-voucher" *ngIf="offer.voucherCode" [title]="('Use o cupom ' | t) + offer.voucherCode + (' no carrinho da loja pra garantir esse preço' | t)">{{ offer.voucherCode }}</span>
           </span>
           <span class="offer-platforms">
             <span *ngFor="let platform of platforms(offer.storeName, offer.url)" class="platform-chip" [title]="platform.name">
@@ -190,40 +190,40 @@
           <span class="offer-discount" *ngIf="discount(offer) > 0">-{{ discount(offer) }}%</span>
           <span class="offer-discount none" *ngIf="discount(offer) === 0">—</span>
           <span class="price-original" [class.sem-desconto]="discount(offer) <= 0">{{ offer.regularPrice ? formatPrice(offer.regularPrice) : '—' }}</span>
-          <span class="price-current">{{ formatPrice(offer.price) }}<span class="voucher-badge" *ngIf="offer.voucherCode" [title]="'Use o cupom ' + offer.voucherCode + ' no carrinho da loja pra garantir esse preço'">Cupom {{ offer.voucherCode }}</span></span>
-          <span class="offer-cta">Ver oferta →</span>
+          <span class="price-current">{{ formatPrice(offer.price) }}<span class="voucher-badge" *ngIf="offer.voucherCode" [title]="'Use o cupom {codigo} no carrinho da loja pra garantir esse preço' | t: { codigo: offer.voucherCode }">{{ 'Cupom {codigo}' | t: { codigo: offer.voucherCode } }}</span></span>
+          <span class="offer-cta">{{ 'Ver oferta →' | t }}</span>
         </a>
       </div>
       <ng-template #noOffers>
         <div class="no-offers">
-          <p>Nenhuma oferta encontrada. Clique em "Atualizar preços" para buscar.</p>
+          <p>{{ 'Nenhuma oferta encontrada. Clique em "Atualizar preços" para buscar.' | t }}</p>
         </div>
       </ng-template>
 
       <div class="price-chart-card" *ngIf="temHistoricoSuficiente">
         <div class="price-chart-header">
-          <span>Histórico de preço (90 dias)</span>
+          <span>{{ 'Histórico de preço (90 dias)' | t }}</span>
           <span class="price-chart-current" *ngIf="historicoUltimoPreco != null">{{ formatPrice(historicoUltimoPreco) }}</span>
         </div>
         <app-price-history-chart [pontos]="priceHistory"></app-price-history-chart>
         <div class="price-chart-note" *ngIf="historicoMenorPreco != null">
-          <span aria-hidden="true">↘</span> Menor preço dos últimos 90 dias: {{ formatPrice(historicoMenorPreco) }}<ng-container *ngIf="historicoMenorPrecoLoja as loja"> na {{ loja }}</ng-container>
+          <span aria-hidden="true">↘</span> {{ 'Menor preço dos últimos 90 dias: {valor}' | t: { valor: formatPrice(historicoMenorPreco) } }}<ng-container *ngIf="historicoMenorPrecoLoja as loja"> {{ 'na {loja}' | t: { loja: loja } }}</ng-container>
         </div>
       </div>
       <div class="price-chart-card price-chart-empty" *ngIf="!temHistoricoSuficiente && game.offers.length">
-        <span>Ainda estamos acompanhando o histórico de preço deste jogo — volte em alguns dias para ver a evolução.</span>
+        <span>{{ 'Ainda estamos acompanhando o histórico de preço deste jogo — volte em alguns dias para ver a evolução.' | t }}</span>
       </div>
     </div>
 
     <div class="dlc-section" *ngIf="game.jogosBase.length">
-      <h2>Jogo base</h2>
+      <h2>{{ 'Jogo base' | t }}</h2>
       <div class="dlc-grid">
         <app-game-card *ngFor="let jogoBase of game.jogosBase" [game]="jogoBase"></app-game-card>
       </div>
     </div>
 
     <div class="dlc-section" *ngIf="game.dlcs.length">
-      <h2>DLCs disponíveis</h2>
+      <h2>{{ 'DLCs disponíveis' | t }}</h2>
       <div class="dlc-grid">
         <app-game-card *ngFor="let dlc of game.dlcs" [game]="dlc"></app-game-card>
       </div>
@@ -237,14 +237,14 @@
           <ng-container *ngIf="midia.tipo === 'trailer'">
             <video #trailerVideo *ngIf="trailerTocando" class="about-media-video" controls playsinline autoplay></video>
             <button *ngIf="!trailerTocando" type="button" class="about-media-trailer" (click)="tocarTrailer()">
-              <img [src]="midia.thumb" alt="Trailer" />
+              <img [src]="midia.thumb" [alt]="'Trailer' | t" />
               <span class="about-media-play" aria-hidden="true">▶</span>
             </button>
           </ng-container>
           <img *ngIf="midia.tipo === 'imagem'" [src]="midia.url" [alt]="game.title" />
         </ng-container>
-        <button type="button" class="about-media-nav prev" (click)="midiaAnterior()" *ngIf="midias.length > 1" aria-label="Mídia anterior">‹</button>
-        <button type="button" class="about-media-nav next" (click)="proximaMidia()" *ngIf="midias.length > 1" aria-label="Próxima mídia">›</button>
+        <button type="button" class="about-media-nav prev" (click)="midiaAnterior()" *ngIf="midias.length > 1" [attr.aria-label]="'Mídia anterior' | t">‹</button>
+        <button type="button" class="about-media-nav next" (click)="proximaMidia()" *ngIf="midias.length > 1" [attr.aria-label]="'Próxima mídia' | t">›</button>
       </div>
       <div class="about-media-thumbs" *ngIf="midias.length > 1">
         <button
@@ -261,7 +261,7 @@
     </div>
 
     <div class="about-info">
-      <h2>Sobre o jogo</h2>
+      <h2>{{ 'Sobre o jogo' | t }}</h2>
       <p class="about-text">{{ detalhes.sobreCompleto || detalhes.descricao }}</p>
 
       <div class="about-highlights" *ngIf="detalhes.destaques.length">
@@ -279,21 +279,21 @@
       </div>
 
       <div class="about-meta">
-        <div *ngIf="detalhes.generos.length"><strong>Gêneros</strong><span>{{ detalhes.generos.join(', ') }}</span></div>
-        <div *ngIf="detalhes.desenvolvedores.length"><strong>Desenvolvedora</strong><span>{{ detalhes.desenvolvedores.join(', ') }}</span></div>
-        <div *ngIf="detalhes.publicadoras.length"><strong>Publicadora</strong><span>{{ detalhes.publicadoras.join(', ') }}</span></div>
-        <div *ngIf="detalhes.dataLancamento"><strong>Lançamento</strong><span>{{ detalhes.dataLancamento }}</span></div>
+        <div *ngIf="detalhes.generos.length"><strong>{{ 'Gêneros' | t }}</strong><span>{{ detalhes.generos.join(', ') }}</span></div>
+        <div *ngIf="detalhes.desenvolvedores.length"><strong>{{ 'Desenvolvedora' | t }}</strong><span>{{ detalhes.desenvolvedores.join(', ') }}</span></div>
+        <div *ngIf="detalhes.publicadoras.length"><strong>{{ 'Publicadora' | t }}</strong><span>{{ detalhes.publicadoras.join(', ') }}</span></div>
+        <div *ngIf="detalhes.dataLancamento"><strong>{{ 'Lançamento' | t }}</strong><span>{{ detalhes.dataLancamento }}</span></div>
       </div>
 
       <div class="about-requirements" *ngIf="detalhes.requisitosMinimos || detalhes.requisitosRecomendados">
-        <h3>Requisitos de sistema</h3>
+        <h3>{{ 'Requisitos de sistema' | t }}</h3>
         <div class="about-requirements-grid">
           <div *ngIf="detalhes.requisitosMinimos">
-            <strong>Mínimo</strong>
+            <strong>{{ 'Mínimo' | t }}</strong>
             <p *ngFor="let linha of detalhes.requisitosMinimos.split('\n')">{{ linha }}</p>
           </div>
           <div *ngIf="detalhes.requisitosRecomendados">
-            <strong>Recomendado</strong>
+            <strong>{{ 'Recomendado' | t }}</strong>
             <p *ngFor="let linha of detalhes.requisitosRecomendados.split('\n')">{{ linha }}</p>
           </div>
         </div>
@@ -303,24 +303,24 @@
 
   <div class="review-section" *ngIf="activeTab === 'review'" [appEntradaAnimada]="animarTrocaDeAba">
     <div class="review-subtabs">
-      <button type="button" [class.active]="subTabReview === 'steam'" (click)="trocarSubTabReview('steam')">Steam</button>
-      <button type="button" [class.active]="subTabReview === 'ofertagames'" (click)="trocarSubTabReview('ofertagames')">Oferta Games</button>
+      <button type="button" [class.active]="subTabReview === 'steam'" (click)="trocarSubTabReview('steam')">{{ 'Steam' | t }}</button>
+      <button type="button" [class.active]="subTabReview === 'ofertagames'" (click)="trocarSubTabReview('ofertagames')">{{ 'Oferta Games' | t }}</button>
     </div>
 
     <div class="review-steam-layout" *ngIf="subTabReview === 'steam' && detalhes && reviewPositividade() !== null">
       <section class="review-card review-steam-overview">
-        <h3>Avaliação dos jogadores</h3>
+        <h3>{{ 'Avaliação dos jogadores' | t }}</h3>
         <div class="review-steam-overview-body">
           <span class="review-steam-score-icon" aria-hidden="true">✓</span>
           <div class="review-score">
             <strong>{{ reviewPositividade() }}%</strong>
             <span>{{ reviewDescricaoSteam() }}</span>
-            <small>Baseado em {{ totalReviewsSteam() | number: '1.0-0' }} avaliações</small>
+            <small>{{ 'Baseado em {n} avaliações' | t: { n: (totalReviewsSteam() | number: '1.0-0') } }}</small>
           </div>
           <div class="review-steam-distribution">
             <div class="review-steam-distribution-labels">
-              <span><strong>{{ detalhes.reviewsPositivas | number: '1.0-0' }}</strong> positivas</span>
-              <span><strong>{{ detalhes.reviewsNegativas | number: '1.0-0' }}</strong> negativas</span>
+              <span><strong>{{ detalhes.reviewsPositivas | number: '1.0-0' }}</strong> {{ 'positivas' | t }}</span>
+              <span><strong>{{ detalhes.reviewsNegativas | number: '1.0-0' }}</strong> {{ 'negativas' | t }}</span>
             </div>
             <div class="review-steam-distribution-track" aria-hidden="true">
               <span class="positive" [style.width.%]="reviewPositividade()"></span>
@@ -331,33 +331,33 @@
       </section>
 
       <aside class="review-card review-steam-highlights">
-        <h3>Destaques das reviews</h3>
+        <h3>{{ 'Destaques das reviews' | t }}</h3>
         <div class="review-steam-highlight positive">
           <span class="review-steam-highlight-icon" aria-hidden="true">✓</span>
           <div>
-            <strong>{{ reviewPositividade() }}% recomendam</strong>
-            <span>avaliação geral dos jogadores</span>
+            <strong>{{ '{pct}% recomendam' | t: { pct: reviewPositividade() } }}</strong>
+            <span>{{ 'avaliação geral dos jogadores' | t }}</span>
           </div>
         </div>
         <div class="review-steam-highlight positive">
           <span class="review-steam-highlight-icon" aria-hidden="true">+</span>
           <div>
-            <strong>{{ detalhes.reviewsPositivas | number: '1.0-0' }} positivas</strong>
-            <span>avaliações favoráveis na Steam</span>
+            <strong>{{ '{n} positivas' | t: { n: (detalhes.reviewsPositivas | number: '1.0-0') } }}</strong>
+            <span>{{ 'avaliações favoráveis na Steam' | t }}</span>
           </div>
         </div>
         <div class="review-steam-highlight negative">
           <span class="review-steam-highlight-icon" aria-hidden="true">−</span>
           <div>
-            <strong>{{ detalhes.reviewsNegativas | number: '1.0-0' }} negativas</strong>
-            <span>avaliações desfavoráveis na Steam</span>
+            <strong>{{ '{n} negativas' | t: { n: (detalhes.reviewsNegativas | number: '1.0-0') } }}</strong>
+            <span>{{ 'avaliações desfavoráveis na Steam' | t }}</span>
           </div>
         </div>
         <div class="review-steam-highlight neutral">
           <span class="review-steam-highlight-icon" aria-hidden="true">⌁</span>
           <div>
-            <strong>{{ avaliacoesSteam?.avaliacoes?.length || 0 }} recentes</strong>
-            <span>reviews disponíveis nesta consulta</span>
+            <strong>{{ '{n} recentes' | t: { n: avaliacoesSteam?.avaliacoes?.length || 0 } }}</strong>
+            <span>{{ 'reviews disponíveis nesta consulta' | t }}</span>
           </div>
         </div>
       </aside>
@@ -365,19 +365,19 @@
       <section class="review-list-col review-steam-list">
         <div class="review-list-header">
           <div>
-            <h3>Reviews dos jogadores</h3>
-            <span>Priorizamos avaliações em português quando disponíveis.</span>
+            <h3>{{ 'Reviews dos jogadores' | t }}</h3>
+            <span>{{ 'Priorizamos avaliações em português quando disponíveis.' | t }}</span>
           </div>
           <div class="review-steam-list-actions">
             <label class="review-steam-order">
-              <span class="sr-only">Ordenar avaliações</span>
+              <span class="sr-only">{{ 'Ordenar avaliações' | t }}</span>
               <select
                 [(ngModel)]="ordenacaoAvaliacoesSteam"
                 (ngModelChange)="alterarOrdenacaoAvaliacoesSteam()"
                 [disabled]="carregandoAvaliacoesSteam"
               >
-                <option value="recent">Mais recentes</option>
-                <option value="all">Mais votadas</option>
+                <option value="recent">{{ 'Mais recentes' | t }}</option>
+                <option value="all">{{ 'Mais votadas' | t }}</option>
               </select>
               <span class="review-steam-order-chevron" aria-hidden="true">⌄</span>
             </label>
@@ -411,7 +411,7 @@
                 [class.recomenda]="avaliacao.recomenda"
                 [class.nao-recomenda]="!avaliacao.recomenda"
               >
-                {{ avaliacao.recomenda ? 'Recomenda' : 'Não recomenda' }}
+                {{ avaliacao.recomenda ? ('Recomenda' | t) : ('Não recomenda' | t) }}
               </span>
             </div>
             <p *ngIf="avaliacao.texto">{{ avaliacao.texto }}</p>
@@ -423,23 +423,23 @@
             *ngIf="temMaisAvaliacoesSteam"
             [disabled]="carregandoMaisAvaliacoesSteam"
             (click)="mostrarMaisAvaliacoesSteam()"
-          >{{ carregandoMaisAvaliacoesSteam ? 'Carregando...' : 'Ver mais' }}</button>
+          >{{ carregandoMaisAvaliacoesSteam ? ('Carregando...' | t) : ('Ver mais' | t) }}</button>
         </div>
 
         <p class="review-empty" *ngIf="!carregandoAvaliacoesSteam && !avaliacoesSteam?.avaliacoes?.length">
-          A Steam não retornou avaliações recentes para este jogo.
+          {{ 'A Steam não retornou avaliações recentes para este jogo.' | t }}
         </p>
-        <p class="review-empty" *ngIf="carregandoAvaliacoesSteam">Carregando avaliações da Steam...</p>
+        <p class="review-empty" *ngIf="carregandoAvaliacoesSteam">{{ 'Carregando avaliações da Steam...' | t }}</p>
       </section>
     </div>
     <p class="review-empty" *ngIf="subTabReview === 'steam' && (!detalhes || reviewPositividade() === null)">
-      Sem dados de avaliação da Steam para este jogo.
+      {{ 'Sem dados de avaliação da Steam para este jogo.' | t }}
     </p>
 
     <div class="review-ofertagames" *ngIf="subTabReview === 'ofertagames' && avaliacoes">
       <div class="review-summary-row">
         <div class="review-card review-card-avaliacao">
-          <h3>Avaliação dos jogadores</h3>
+          <h3>{{ 'Avaliação dos jogadores' | t }}</h3>
           <div class="review-avaliacao-body">
             <div class="review-avaliacao-nota">
               <span class="review-avaliacao-star" aria-hidden="true">★</span>
@@ -454,21 +454,21 @@
               </div>
             </div>
           </div>
-          <span class="review-card-footer">Baseado em {{ avaliacoes.resumo.total }} avaliações</span>
+          <span class="review-card-footer">{{ 'Baseado em {n} avaliações' | t: { n: avaliacoes.resumo.total } }}</span>
         </div>
 
         <div class="review-card review-card-recomendacao">
-          <h3>Recomendação</h3>
+          <h3>{{ 'Recomendação' | t }}</h3>
           <div class="review-recomendacao-ring">
             <strong>{{ avaliacoes.resumo.percentualRecomenda != null ? avaliacoes.resumo.percentualRecomenda + '%' : '—' }}</strong>
           </div>
           <span class="review-card-footer">
-            {{ avaliacoes.resumo.percentualRecomenda != null ? 'dos jogadores recomendam este jogo' : 'Ainda sem recomendações' }}
+            {{ avaliacoes.resumo.percentualRecomenda != null ? 'dos jogadores recomendam este jogo' : ('Ainda sem recomendações' | t) }}
           </span>
         </div>
 
         <div class="review-form-col">
-          <h3>Avaliar este jogo</h3>
+          <h3>{{ 'Avaliar este jogo' | t }}</h3>
           <div class="review-form-estrelas">
             <button
               type="button"
@@ -480,22 +480,22 @@
               (click)="definirEstrela(estrela)"
             >★</button>
           </div>
-          <textarea [(ngModel)]="meuComentario" maxlength="2000" placeholder="Escreva sua avaliação..."></textarea>
+          <textarea [(ngModel)]="meuComentario" maxlength="2000" [placeholder]="'Escreva sua avaliação...' | t"></textarea>
           <span class="review-comment-counter">{{ meuComentario.length }}/2000</span>
           <div class="review-form-actions">
             <button type="button" class="btn-primary" [disabled]="!minhaNota || enviandoAvaliacao" (click)="enviarAvaliacao()">
-              {{ enviandoAvaliacao ? 'Enviando...' : 'Publicar avaliação' }}
+              {{ enviandoAvaliacao ? ('Enviando...' | t) : ('Publicar avaliação' | t) }}
             </button>
-            <button type="button" class="btn-outline" *ngIf="avaliacoes.minha" (click)="excluirAvaliacao()">Excluir minha avaliação</button>
+            <button type="button" class="btn-outline" *ngIf="avaliacoes.minha" (click)="excluirAvaliacao()">{{ 'Excluir minha avaliação' | t }}</button>
           </div>
         </div>
       </div>
 
       <div class="review-list-col">
         <div class="review-list-header">
-          <h3>Avaliações dos jogadores</h3>
-          <select aria-label="Ordenar avaliações">
-            <option>Mais recentes</option>
+          <h3>{{ 'Avaliações dos jogadores' | t }}</h3>
+          <select [attr.aria-label]="'Ordenar avaliações' | t">
+            <option>{{ 'Mais recentes' | t }}</option>
           </select>
         </div>
 
@@ -504,21 +504,21 @@
             <div class="review-item-header">
               <img [src]="avaliacao.usuarioAvatarUrl || 'no-cover.svg'" alt="" class="review-avatar" />
               <div>
-                <strong>{{ avaliacao.usuarioNome || 'Usuário' }}</strong>
+                <strong>{{ avaliacao.usuarioNome || ('Usuário' | t) }}</strong>
                 <div class="review-item-estrelas">
                   <span *ngFor="let estrela of estrelas" [class.active]="avaliacao.nota >= estrela">★</span>
                   <small>{{ relativeTime(avaliacao.criadoEm) }}</small>
                 </div>
               </div>
-              <span class="review-tag" [class.recomenda]="avaliacao.recomenda">{{ avaliacao.recomenda ? 'Recomenda' : 'Não recomenda' }}</span>
+              <span class="review-tag" [class.recomenda]="avaliacao.recomenda">{{ avaliacao.recomenda ? ('Recomenda' | t) : ('Não recomenda' | t) }}</span>
             </div>
             <p *ngIf="avaliacao.comentario">{{ avaliacao.comentario }}</p>
             <div class="review-item-votos">
-              <button type="button" [class.active]="avaliacao.meuVoto === true" (click)="votarUtil(avaliacao.id, true)">Útil ({{ avaliacao.util }})</button>
-              <button type="button" [class.active]="avaliacao.meuVoto === false" (click)="votarUtil(avaliacao.id, false)">Não útil ({{ avaliacao.naoUtil }})</button>
+              <button type="button" [class.active]="avaliacao.meuVoto === true" (click)="votarUtil(avaliacao.id, true)">{{ 'Útil ({n})' | t: { n: avaliacao.util } }}</button>
+              <button type="button" [class.active]="avaliacao.meuVoto === false" (click)="votarUtil(avaliacao.id, false)">{{ 'Não útil ({n})' | t: { n: avaliacao.naoUtil } }}</button>
             </div>
           </article>
-          <p class="review-empty" *ngIf="!avaliacoes.avaliacoes.length">Nenhuma avaliação ainda. Seja o primeiro a avaliar.</p>
+          <p class="review-empty" *ngIf="!avaliacoes.avaliacoes.length">{{ 'Nenhuma avaliação ainda. Seja o primeiro a avaliar.' | t }}</p>
         </div>
       </div>
     </div>
@@ -527,7 +527,7 @@
   <div class="achievements-section" *ngIf="activeTab === 'conquistas' && conquistas" [appEntradaAnimada]="animarTrocaDeAba">
     <div class="achievements-summary">
       <section class="review-card achievements-progress-card">
-        <h3>Progresso de conquistas</h3>
+        <h3>{{ 'Progresso de conquistas' | t }}</h3>
         <div class="achievements-progress-body">
           <div class="achievements-progress-ring" [style.background]="'conic-gradient(var(--color-green) ' + (conquistas.percentualConcluido * 3.6) + 'deg, var(--bg-card-hover) 0)'">
             <div class="achievements-progress-ring-inner">
@@ -537,7 +537,7 @@
           <div class="achievements-progress-stat">
             <span class="achievements-progress-stat-icon" aria-hidden="true"><img src="trofeu.png" alt="" /></span>
             <div>
-              <span>Conquistas desbloqueadas</span>
+              <span>{{ 'Conquistas desbloqueadas' | t }}</span>
               <strong>{{ conquistas.desbloqueadas }} / {{ conquistas.total }}</strong>
             </div>
           </div>
@@ -545,36 +545,36 @@
       </section>
 
       <section class="review-card achievements-next-card" *ngIf="conquistas.proxima">
-        <h3>Próxima conquista</h3>
+        <h3>{{ 'Próxima conquista' | t }}</h3>
         <div class="achievements-next-body">
           <img *ngIf="conquistas.proxima.iconeUrl" [src]="conquistas.proxima.iconeUrl" alt="" />
           <div>
             <h4>{{ conquistas.proxima.nome }}</h4>
             <p *ngIf="conquistas.proxima.descricao">{{ conquistas.proxima.descricao }}</p>
-            <small *ngIf="conquistas.proxima.percentualGlobal != null">{{ conquistas.proxima.percentualGlobal }}% dos jogadores desbloquearam</small>
+            <small *ngIf="conquistas.proxima.percentualGlobal != null">{{ '{pct}% dos jogadores desbloquearam' | t: { pct: conquistas.proxima.percentualGlobal } }}</small>
           </div>
         </div>
       </section>
     </div>
 
     <div class="achievements-toolbar">
-      <h3 class="achievements-heading">Todas as conquistas</h3>
+      <h3 class="achievements-heading">{{ 'Todas as conquistas' | t }}</h3>
       <div class="achievements-filtros">
         <button type="button" [class.active]="filtroConquistas === 'todas'" (click)="definirFiltroConquistas('todas')">
           <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 5c-6.5 0-10 6.5-10 6.5s3.5 6.5 10 6.5 10-6.5 10-6.5-3.5-6.5-10-6.5zm0 11a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
-          <span>Todas</span>
+          <span>{{ 'Todas' | t }}</span>
         </button>
         <button type="button" [class.active]="filtroConquistas === 'desbloqueadas'" (click)="definirFiltroConquistas('desbloqueadas')">
           <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 8V6a5 5 0 0 0-9.9-1h2.1a3 3 0 0 1 5.8 1v2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1zm-5 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
-          <span>Desbloqueadas</span>
+          <span>{{ 'Desbloqueadas' | t }}</span>
         </button>
         <button type="button" [class.active]="filtroConquistas === 'bloqueadas'" (click)="definirFiltroConquistas('bloqueadas')">
           <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9V7zm3 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>
-          <span>Bloqueadas</span>
+          <span>{{ 'Bloqueadas' | t }}</span>
         </button>
       </div>
-      <select aria-label="Ordenar conquistas">
-        <option>Ordem padrão</option>
+      <select [attr.aria-label]="'Ordenar conquistas' | t">
+        <option>{{ 'Ordem padrão' | t }}</option>
       </select>
     </div>
 
@@ -589,13 +589,13 @@
         <div class="achievement-info">
           <h3>{{ conquista.nome }}</h3>
           <p *ngIf="conquista.descricao">{{ conquista.descricao }}</p>
-          <small class="achievement-data" *ngIf="conquista.desbloqueada && conquista.desbloqueadaEm">Desbloqueada em {{ conquista.desbloqueadaEm | date: 'dd/MM/yyyy HH:mm' }}</small>
+          <small class="achievement-data" *ngIf="conquista.desbloqueada && conquista.desbloqueadaEm">{{ 'Desbloqueada em {data}' | t: { data: (conquista.desbloqueadaEm | date: 'dd/MM/yyyy HH:mm') } }}</small>
         </div>
         <span class="achievement-raridade" [class]="raridade(conquista.percentualGlobal) | lowercase">
-          <span class="achievement-raridade-dot" aria-hidden="true"></span>{{ raridade(conquista.percentualGlobal) }}
+          <span class="achievement-raridade-dot" aria-hidden="true"></span>{{ raridade(conquista.percentualGlobal) | t }}
         </span>
       </div>
-      <p class="review-empty" *ngIf="!conquistasFiltradas.length">Nenhuma conquista nesse filtro.</p>
+      <p class="review-empty" *ngIf="!conquistasFiltradas.length">{{ 'Nenhuma conquista nesse filtro.' | t }}</p>
     </div>
   </div>
 </div>
@@ -616,6 +616,6 @@
 </div>
 
 <div class="page-content error-state" *ngIf="!loading && !game">
-  <p>{{ falhaCarregamento ? 'Não foi possível carregar este jogo agora. Tente novamente em instantes.' : 'Jogo não encontrado.' }}</p>
-  <a routerLink="/catalogo" class="btn-primary" style="display:inline-block;margin-top:16px">Ver catálogo</a>
+  <p>{{ falhaCarregamento ? ('Não foi possível carregar este jogo agora. Tente novamente em instantes.' | t) : ('Jogo não encontrado.' | t) }}</p>
+  <a routerLink="/catalogo" class="btn-primary" style="display:inline-block;margin-top:16px">{{ 'Ver catálogo' | t }}</a>
 </div>

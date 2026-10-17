@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { supabase } from './supabase';
 import { URL_API } from '../configuracao/url-api';
+import { Moeda } from '../i18n/moeda';
 
 export interface PerfilProprio { handle: string | null; nomeExibicao: string; bio: string | null; avatarUrl: string | null; publico: boolean; mostrarHoras: boolean; mostrarConquistas: boolean; mostrarBiblioteca: boolean; mostrarFavoritos: boolean; mostrarAtividades: boolean; mostrarColecoes: boolean; avatarZoom: number; avatarPosicaoX: number; avatarPosicaoY: number; bannerUrl: string | null; bannerZoom: number; bannerPosicaoX: number; bannerPosicaoY: number; }
 export type EntradaPerfil = Pick<PerfilProprio, 'handle' | 'nomeExibicao' | 'publico' | 'mostrarHoras' | 'mostrarConquistas' | 'mostrarBiblioteca' | 'mostrarFavoritos' | 'mostrarAtividades' | 'mostrarColecoes'> & { bio: string };
@@ -25,7 +26,7 @@ export interface ConquistaRecente { appId: number; titulo: string; tituloJogo: s
 @Injectable({ providedIn: 'root' })
 export class PerfisService {
   private readonly api = `${URL_API}/perfis`;
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private moeda: Moeda) {}
   async proprio(): Promise<PerfilProprio | null> { return firstValueFrom(this.http.get<PerfilProprio | null>(`${this.api}/me`, { headers: await this.headers() })); }
   async salvar(perfil: EntradaPerfil): Promise<void> { await firstValueFrom(this.http.put(`${this.api}/me`, perfil, { headers: await this.headers() })); }
   async atualizarAvatar(avatarUrl: string, zoom: number, posicaoX: number, posicaoY: number): Promise<void> { await firstValueFrom(this.http.put(`${this.api}/me/avatar`, { avatarUrl, zoom, posicaoX, posicaoY }, { headers: await this.headers() })); }
@@ -36,7 +37,7 @@ export class PerfisService {
   // apagar de vez o bloco que o dono so quis esconder.
   async meusBlocos(): Promise<PerfilBloco[]> { return firstValueFrom(this.http.get<PerfilBloco[]>(`${this.api}/me/blocos`, { headers: await this.headers() })); }
   async salvarBlocos(blocos: PerfilBloco[]): Promise<void> { await firstValueFrom(this.http.put(`${this.api}/me/blocos`, blocos, { headers: await this.headers() })); }
-  async publico(handle: string): Promise<PerfilPublico> { return firstValueFrom(this.http.get<PerfilPublico>(`${this.api}/${encodeURIComponent(handle)}`, { headers: await this.optionalHeaders() })); }
+  async publico(handle: string): Promise<PerfilPublico> { return firstValueFrom(this.http.get<PerfilPublico>(this.moeda.naUrl(`${this.api}/${encodeURIComponent(handle)}`), { headers: await this.optionalHeaders() })); }
   async atualizarPublico(handle: string): Promise<{ status: 'agendada' | 'aguarde' | 'sem_conexao' }> { return firstValueFrom(this.http.post<{ status: 'agendada' | 'aguarde' | 'sem_conexao' }>(`${this.api}/${encodeURIComponent(handle)}/atualizar`, {}, { headers: await this.optionalHeaders() })); }
   async denunciar(handle: string, motivo: string): Promise<void> { await firstValueFrom(this.http.post(`${this.api}/${encodeURIComponent(handle)}/denunciar`, { motivo }, { headers: await this.headers() })); }
   private async headers(): Promise<{ Authorization: string }> { const { data } = await supabase.auth.getSession(); if (!data.session?.access_token) throw new Error('Sessão não encontrada'); return { Authorization: `Bearer ${data.session.access_token}` }; }

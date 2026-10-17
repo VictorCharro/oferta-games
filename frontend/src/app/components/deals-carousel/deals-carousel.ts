@@ -1,4 +1,5 @@
-import { Component, Input, ElementRef, ViewChild, AfterViewInit, OnChanges, OnDestroy, HostListener } from '@angular/core';
+import { Component, Input, ElementRef, ViewChild, AfterViewInit, OnChanges, OnDestroy, HostListener, inject } from '@angular/core';
+import { Moeda } from '../../i18n/moeda';
 import { DealCardView } from '../../pages/home/home';
 import { resolveDlc } from '../../services/filters';
 import { PlatformBrand, storeBrand, storePlatforms } from '../../services/store-brand';
@@ -119,10 +120,12 @@ export class DealsCarousel implements AfterViewInit, OnChanges, OnDestroy {
     return deal.regularPrice != null && Number(deal.regularPrice) > Number(deal.price);
   }
 
+  private readonly moeda = inject(Moeda);
+
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.moeda.formatar(n);
   }
   storeLogo(storeName?: string | null): string {
     return storeBrand(storeName).logo;

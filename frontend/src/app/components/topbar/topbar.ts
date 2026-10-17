@@ -1,8 +1,7 @@
-import { Component, ElementRef, HostListener, ChangeDetectorRef, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, ChangeDetectorRef, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { Subject, Subscription, catchError, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
-import { ThemeService } from '../../services/theme';
 import { MenuMobileService } from '../../services/menu-mobile';
 import { AuthService } from '../../services/auth';
 import { GameService, GameSummary } from '../../services/game';
@@ -10,6 +9,8 @@ import { SearchService } from '../../services/search';
 import { PerfisService } from '../../services/perfis';
 import { MinhaMensagem, NotificationsService, PriceNotification } from '../../services/notifications';
 import { AcessoAdminService } from '../../services/acesso-admin';
+import { Traducao } from '../../i18n/traducao';
+import { Moeda, formatarPreco } from '../../i18n/moeda';
 
 /** Navegacao global e sugestoes; falhas de uma consulta nao encerram a entrada de busca. */
 @Component({
@@ -19,6 +20,8 @@ import { AcessoAdminService } from '../../services/acesso-admin';
   styleUrl: './topbar.scss',
 })
 export class Topbar implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
+  private readonly moeda = inject(Moeda);
   searchQuery = '';
   dropdownOpen = false;
   notificationsOpen = false;
@@ -40,7 +43,6 @@ export class Topbar implements OnInit, OnDestroy {
   private searchInput$ = new Subject<string>();
 
   constructor(
-    public theme: ThemeService,
     public auth: AuthService,
     public menuMobile: MenuMobileService,
     private router: Router,
@@ -164,7 +166,7 @@ export class Topbar implements OnInit, OnDestroy {
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.moeda.formatar(n);
   }
 
   /**
@@ -194,11 +196,12 @@ export class Topbar implements OnInit, OnDestroy {
     this.router.navigate(['/contato'], { fragment: 'minhas' });
   }
 
-  formatNotificationPrice(price: number): string { return Number(price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+  // Alerta na moeda em que o jogo e monitorado, que pode nao ser a escolhida agora.
+  formatNotificationPrice(price: number, moeda?: string): string { return formatarPreco(Number(price), moeda, this.i18n.locale); }
 
   relativeNotificationTime(value: string): string {
     const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
-    if (minutes < 1) return 'agora';
+    if (minutes < 1) return this.i18n.t('agora');
     if (minutes < 60) return `${minutes} min`;
     const hours = Math.floor(minutes / 60);
     if (hours < 24) return `${hours} h`;

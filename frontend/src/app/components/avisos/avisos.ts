@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { AsyncPipe, NgClass, NgFor } from '@angular/common';
 import { Aviso, AvisosService } from '../../services/avisos';
+import { TraduzirPipe } from '../../i18n/traducao';
 
 /**
  * Area fixa onde os avisos de {@link AvisosService} aparecem. Fica no {@code app.html}, fora do
@@ -13,7 +14,7 @@ import { Aviso, AvisosService } from '../../services/avisos';
 @Component({
   selector: 'app-avisos',
   standalone: true,
-  imports: [AsyncPipe, NgClass, NgFor],
+  imports: [TraduzirPipe, AsyncPipe, NgClass, NgFor],
   templateUrl: './avisos.html',
   styleUrl: './avisos.scss',
 })

@@ -16,6 +16,8 @@ export interface PriceNotification {
   tipo: 'queda' | 'meta_atingida';
   lida: boolean;
   criadaEm: string;
+  /** Moeda dos precos do alerta: a da regiao em que o jogo e monitorado ("BRL", "USD"). */
+  moeda?: string;
 }
 
 /** Mensagem do Fale conosco enviada pelo usuario logado, com a resposta do admin quando houver. */

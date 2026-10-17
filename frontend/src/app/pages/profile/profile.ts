@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, OnDestroy, OnInit } from '@angular/core';
+import { Component, ChangeDetectorRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -9,14 +9,18 @@ import { FavoriteGame, FavoritesService } from '../../services/favorites';
 import { Subscription } from 'rxjs';
 import { ConexoesSteamService, JogoBibliotecaSteam, StatusSteam } from '../../services/conexoes-steam';
 import { PerfisService } from '../../services/perfis';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterModule],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
 export class Profile implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
+  private readonly moeda = inject(Moeda);
   name = '';
   email = '';
   bio = '';
@@ -102,9 +106,9 @@ export class Profile implements OnInit, OnDestroy {
     if (!this.publicProfileUrl) return;
     try {
       await navigator.clipboard.writeText(this.publicProfileUrl);
-      this.success = 'Link do perfil copiado.';
+      this.success = this.i18n.t('Link do perfil copiado.');
     } catch {
-      this.error = 'Não foi possível copiar o link.';
+      this.error = this.i18n.t('Não foi possível copiar o link.');
     }
     this.cdr.detectChanges();
   }
@@ -122,7 +126,7 @@ export class Profile implements OnInit, OnDestroy {
   }
 
   get bioLabel(): string {
-    return this.bio || 'Adicionar uma bio';
+    return this.bio || this.i18n.t('Adicionar uma bio');
   }
 
   get latestMonitoredGames(): FavoriteGame[] {
@@ -136,8 +140,8 @@ export class Profile implements OnInit, OnDestroy {
   get activityItems(): Array<{ icon: string; title: string; time: string; tone: string }> {
     const items = this.latestMonitoredGames.map((game, index) => ({
       icon: 'jogos-monitorados-modo-escuro.png',
-      title: `Adicionou ${game.title} aos jogos monitorados`,
-      time: index === 0 ? 'recentemente' : 'monitorado',
+      title: this.i18n.t('Adicionou {jogo} aos jogos monitorados', { jogo: game.title }),
+      time: index === 0 ? this.i18n.t('recentemente') : this.i18n.t('monitorado'),
       tone: 'favorite',
     }));
 
@@ -146,8 +150,8 @@ export class Profile implements OnInit, OnDestroy {
     return [
       {
         icon: 'jogos-monitorados-modo-escuro.png',
-        title: 'Seus jogos monitorados aparecerão aqui',
-        time: 'comece pelo catálogo',
+        title: this.i18n.t('Seus jogos monitorados aparecerão aqui'),
+        time: this.i18n.t('comece pelo catálogo'),
         tone: 'muted',
       },
     ];
@@ -157,8 +161,8 @@ export class Profile implements OnInit, OnDestroy {
     this.saving = true; this.success = ''; this.error = '';
     const { error } = await supabase.auth.updateUser({ data: { name: this.name } });
     this.saving = false;
-    if (error) { this.error = 'Erro ao salvar. Tente novamente.'; }
-    else { this.success = 'Perfil atualizado com sucesso!'; }
+    if (error) { this.error = this.i18n.t('Erro ao salvar. Tente novamente.'); }
+    else { this.success = this.i18n.t('Perfil atualizado com sucesso!'); }
     this.cdr.detectChanges();
   }
 
@@ -185,12 +189,12 @@ export class Profile implements OnInit, OnDestroy {
 
     this.savingBio = false;
     if (error) {
-      this.error = 'Erro ao salvar a bio. Tente novamente.';
+      this.error = this.i18n.t('Erro ao salvar a bio. Tente novamente.');
     } else {
       this.bio = nextBio;
       this.bioDraft = nextBio;
       this.editingBio = false;
-      this.success = 'Bio atualizada com sucesso!';
+      this.success = this.i18n.t('Bio atualizada com sucesso!');
     }
     this.cdr.detectChanges();
   }
@@ -201,7 +205,7 @@ export class Profile implements OnInit, OnDestroy {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      this.error = 'Selecione um arquivo de imagem.';
+      this.error = this.i18n.t('Selecione um arquivo de imagem.');
       input.value = '';
       return;
     }
@@ -220,7 +224,7 @@ export class Profile implements OnInit, OnDestroy {
 
   formatPrice(price: number | string | null | undefined): string {
     const n = Number(price);
-    if (price == null || isNaN(n)) return 'Preço indisponível';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    if (price == null || isNaN(n)) return this.i18n.t('Preço indisponível');
+    return this.moeda.formatar(n);
   }
 }

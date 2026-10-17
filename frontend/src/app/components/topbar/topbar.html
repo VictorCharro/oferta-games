@@ -1,21 +1,21 @@
 <header class="topbar" [class.busca-mobile-aberta]="buscaMobileAberta">
-  <button type="button" class="hamburger-btn" (click)="menuMobile.toggle()" aria-label="Abrir menu">☰</button>
+  <button type="button" class="hamburger-btn" (click)="menuMobile.toggle()" [attr.aria-label]="'Abrir menu' | t">☰</button>
 
   <!-- So visivel em mobile (ver @media) — em desktop a marca fica so na sidebar, que ali e sempre
        visivel. Em mobile a sidebar vira drawer escondido, entao sem isto nao sobra nenhuma marca
        "Oferta Games" na tela por padrao. -->
   <a class="topbar-logo-mobile" routerLink="/">
-    <img src="logo.png" alt="Oferta Games" />
+    <img src="logo.png" [alt]="'Oferta Games' | t" />
   </a>
 
   <!-- So visivel em mobile: abre a busca em vez de ocupar espaco fixo na topbar o tempo todo (era
        o que espremia o campo a ponto do placeholder truncar pra uma letra so). -->
-  <button type="button" class="search-toggle-btn" (click)="abrirBuscaMobile()" aria-label="Pesquisar">
+  <button type="button" class="search-toggle-btn" (click)="abrirBuscaMobile()" [attr.aria-label]="'Pesquisar' | t">
     <img src="pesquisar.png" alt="" />
   </button>
 
   <div class="search-wrapper">
-    <img class="search-icon" src="pesquisar.png" alt="Pesquisar" />
+    <img class="search-icon" src="pesquisar.png" [alt]="'Pesquisar' | t" />
     <input
       type="search"
       name="topbarSearch"
@@ -23,14 +23,14 @@
       readonly
       #searchInput
       (focus)="searchInput.removeAttribute('readonly'); onSearchFocus()"
-      placeholder="Pesquisar jogos, lojas, categorias..."
+      [placeholder]="'Pesquisar jogos, lojas, categorias...' | t"
       [(ngModel)]="searchQuery"
       (ngModelChange)="onSearchInput($event)"
       (keydown)="onSearch($event)"
       class="search-input"
     />
     <!-- So visivel em mobile, com a busca aberta — fecha e volta a mostrar hamburguer/logo/acoes. -->
-    <button type="button" class="search-close-btn" (click)="fecharBuscaMobile()" aria-label="Fechar busca">✕</button>
+    <button type="button" class="search-close-btn" (click)="fecharBuscaMobile()" [attr.aria-label]="'Fechar busca' | t">✕</button>
     <div class="search-suggestions" *ngIf="showSuggestions" animate.enter="menu-entrar" animate.leave="menu-sair">
       <a *ngFor="let g of suggestions" class="suggestion-item" [routerLink]="['/jogo', g.slug]" (click)="closeSuggestions()">
         <img [src]="g.coverUrl || 'no-cover.svg'" [alt]="g.title" />
@@ -43,12 +43,11 @@
   </div>
 
   <div class="topbar-actions">
-    <button class="action-btn theme-btn" (click)="theme.toggle()" [title]="theme.isDark() ? 'Modo claro' : 'Modo escuro'">
-      <img [src]="theme.isDark() ? 'sol-tema-claro.png' : 'lua-tema-escuro.png'" style="width:20px;height:20px;object-fit:contain;" />
-    </button>
+    <!-- Bandeirinha de idioma/moeda, no lugar do antigo botao de tema (16/10/2026). -->
+    <app-seletor-regiao></app-seletor-regiao>
 
     <div class="notifications-menu" *ngIf="auth.sessaoResolvida && auth.isLoggedIn">
-      <button type="button" class="action-btn notification-btn" (click)="toggleNotifications()" title="Notificações" aria-label="Notificações">
+      <button type="button" class="action-btn notification-btn" (click)="toggleNotifications()" [title]="'Notificações' | t" [attr.aria-label]="'Notificações' | t">
         <img src="notificacao.png" alt="" />
         <span class="notification-badge" *ngIf="unreadNotifications">{{ unreadNotifications > 9 ? '9+' : unreadNotifications }}</span>
       </button>
@@ -57,14 +56,14 @@
            entao o clique de fora do document nao o ve: fecha pelo proprio (click). -->
       <div class="notifications-fundo" *ngIf="notificationsOpen" (click)="notificationsOpen = false" aria-hidden="true"></div>
       <div class="notifications-panel" *ngIf="notificationsOpen" animate.enter="menu-entrar" animate.leave="menu-sair">
-        <div class="notifications-heading"><strong>Notificações</strong><button type="button" *ngIf="unreadNotifications" (click)="markAllNotificationsRead()">Marcar todas como lidas</button></div>
+        <div class="notifications-heading"><strong>{{ 'Notificações' | t }}</strong><button type="button" *ngIf="unreadNotifications" (click)="markAllNotificationsRead()">{{ 'Marcar todas como lidas' | t }}</button></div>
         <div class="notification-list" *ngIf="notifications.length || respostasNaoLidas.length; else noNotifications">
           <!-- Respostas do Fale conosco: somem daqui depois de lidas (continuam em /contato). -->
           <a *ngFor="let r of respostasNaoLidas" routerLink="/contato" fragment="minhas" (click)="notificationsOpen = false" class="notification-item unread resposta">
             <span class="notification-icone" aria-hidden="true">✉</span>
             <span>
-              <span class="notification-tag resposta-tag">Resposta</span>
-              <b>Respondemos sua mensagem</b>
+              <span class="notification-tag resposta-tag">{{ 'Resposta' | t }}</span>
+              <b>{{ 'Respondemos sua mensagem' | t }}</b>
               <span class="resposta-previa">{{ r.resposta }}</span>
               <small>{{ r.respondidaEm ? relativeNotificationTime(r.respondidaEm) : '' }}</small>
             </span>
@@ -73,16 +72,16 @@
           <a *ngFor="let notification of notifications" [routerLink]="['/jogo', notification.slug]" (click)="markNotificationRead(notification)" [class.unread]="!notification.lida" [class.meta-atingida]="notification.tipo === 'meta_atingida'" class="notification-item">
             <img src="jogos-monitorados-modo-escuro.png" alt="" />
             <span *ngIf="notification.tipo === 'meta_atingida'; else quedaComum">
-              <span class="notification-tag">Meta atingida</span>
-              <b>{{ notification.titulo }}</b> chegou a <strong>{{ formatNotificationPrice(notification.precoAtual) }}</strong><small>{{ notification.loja || 'Melhor oferta' }} · {{ relativeNotificationTime(notification.criadaEm) }}</small>
+              <span class="notification-tag">{{ 'Meta atingida' | t }}</span>
+              <b>{{ notification.titulo }}</b> {{ 'chegou a' | t }} <strong>{{ formatNotificationPrice(notification.precoAtual, notification.moeda) }}</strong><small>{{ notification.loja || ('Melhor oferta' | t) }} · {{ relativeNotificationTime(notification.criadaEm) }}</small>
             </span>
             <ng-template #quedaComum>
-              <span><b>{{ notification.titulo }}</b> caiu de {{ formatNotificationPrice(notification.precoAnterior) }} para <strong>{{ formatNotificationPrice(notification.precoAtual) }}</strong><small>{{ notification.loja || 'Melhor oferta' }} · {{ relativeNotificationTime(notification.criadaEm) }}</small></span>
+              <span><b>{{ notification.titulo }}</b> {{ 'caiu de {antes} para' | t: { antes: formatNotificationPrice(notification.precoAnterior, notification.moeda) } }} <strong>{{ formatNotificationPrice(notification.precoAtual, notification.moeda) }}</strong><small>{{ notification.loja || ('Melhor oferta' | t) }} · {{ relativeNotificationTime(notification.criadaEm) }}</small></span>
             </ng-template>
-            <button type="button" (click)="removeNotification($event, notification.id)" title="Remover notificação" aria-label="Remover notificação">×</button>
+            <button type="button" (click)="removeNotification($event, notification.id)" [title]="'Remover notificação' | t" [attr.aria-label]="'Remover notificação' | t">{{ '×' | t }}</button>
           </a>
         </div>
-        <ng-template #noNotifications><p class="notifications-empty">Nenhuma notificação por enquanto.</p></ng-template>
+        <ng-template #noNotifications><p class="notifications-empty">{{ 'Nenhuma notificação por enquanto.' | t }}</p></ng-template>
       </div>
     </div>
 
@@ -90,7 +89,7 @@
     <div class="user-menu" *ngIf="auth.sessaoResolvida && auth.isLoggedIn">
       <div class="avatar" (click)="toggleDropdown()">
         <div class="avatar-circle">
-          <img *ngIf="auth.avatarUrl; else avatarInitial" [src]="auth.avatarUrl" alt="Foto de perfil" />
+          <img *ngIf="auth.avatarUrl; else avatarInitial" [src]="auth.avatarUrl" [alt]="'Foto de perfil' | t" />
           <ng-template #avatarInitial>{{ auth.displayName.charAt(0).toUpperCase() }}</ng-template>
         </div>
         <div class="avatar-info">
@@ -99,25 +98,25 @@
       </div>
       <div class="dropdown" *ngIf="dropdownOpen" animate.enter="menu-entrar" animate.leave="menu-sair">
         <button type="button" class="dropdown-item" (click)="abrirPerfil()">
-          <img src="perfil.png" /> Perfil
+          <img src="perfil.png" /> {{ 'Perfil' | t }}
         </button>
         <a routerLink="/configuracoes" class="dropdown-item" (click)="dropdownOpen = false">
-          <img src="configuracoes.png" /> Configurações
+          <img src="configuracoes.png" /> {{ 'Configurações' | t }}
         </a>
         <a *ngIf="ehAdmin" routerLink="/admin/coleta" class="dropdown-item" (click)="dropdownOpen = false">
-          <img src="configuracoes.png" /> Administração
+          <img src="configuracoes.png" /> {{ 'Administração' | t }}
         </a>
         <div class="dropdown-divider"></div>
         <button class="dropdown-item danger" (click)="logout()">
-          <img src="logout.png" /> Sair
+          <img src="logout.png" /> {{ 'Sair' | t }}
         </button>
       </div>
     </div>
 
     <!-- Não logado: botões de login/cadastro -->
     <div class="auth-buttons" *ngIf="auth.sessaoResolvida && !auth.isLoggedIn">
-      <a routerLink="/login" class="btn-outline btn-sm">Entrar</a>
-      <a routerLink="/login" [queryParams]="{mode: 'register'}" class="btn-primary btn-sm">Criar conta</a>
+      <a routerLink="/login" class="btn-outline btn-sm">{{ 'Entrar' | t }}</a>
+      <a routerLink="/login" [queryParams]="{mode: 'register'}" class="btn-primary btn-sm">{{ 'Criar conta' | t }}</a>
     </div>
   </div>
 </header>

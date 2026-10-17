@@ -2,6 +2,7 @@ import { Directive, ElementRef, Input, OnChanges, OnDestroy, PLATFORM_ID, inject
 import { isPlatformBrowser } from '@angular/common';
 import { PrimeiraPintura } from '../services/primeira-pintura';
 import { prefereMenosMovimento } from '../services/movimento';
+import { Traducao } from '../i18n/traducao';
 
 /** Duracao da contagem. Curta de proposito: e um enfeite, o numero nao pode demorar a ser lido. */
 const DURACAO_MS = 900;
@@ -24,6 +25,7 @@ export class ContarNumero implements OnChanges, OnDestroy {
   private readonly el: HTMLElement = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly noNavegador = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly pintura = inject(PrimeiraPintura);
+  private readonly i18n = inject(Traducao);
   private jaApareceu = false;
   private quadro?: number;
 
@@ -58,6 +60,7 @@ export class ContarNumero implements OnChanges, OnDestroy {
   }
 
   private escrever(n: number) {
-    this.el.textContent = n.toLocaleString('pt-BR') + this.sufixo;
+    // Separador de milhar do idioma da pagina: 1.234 em portugues, 1,234 em ingles.
+    this.el.textContent = n.toLocaleString(this.i18n.locale) + this.sufixo;
   }
 }

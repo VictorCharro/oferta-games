@@ -2,7 +2,7 @@
   <div class="card-image">
     <img appFadeImagem [src]="game.coverUrl || 'no-cover.svg'" [alt]="game.title" loading="lazy" decoding="async" (error)="capaIndisponivel($event)" />
     <span *ngIf="discount > 0" class="badge-discount">-{{ discount }}%</span>
-    <span *ngIf="isDlcGame" class="badge-dlc">DLC</span>
+    <span *ngIf="isDlcGame" class="badge-dlc">{{ 'DLC' | t }}</span>
     <button
       class="btn-monitor"
       (click)="toggleMonitoring($event)"
@@ -10,8 +10,8 @@
       [class.salvando]="salvandoMonitoramento"
       [class.confirmado]="confirmado"
       [attr.aria-busy]="salvandoMonitoramento"
-      [title]="monitoring ? 'Remover dos jogos monitorados' : 'Adicionar aos jogos monitorados'"
-      [attr.aria-label]="monitoring ? 'Remover dos jogos monitorados' : 'Adicionar aos jogos monitorados'"
+      [title]="monitoring ? ('Remover dos jogos monitorados' | t) : ('Adicionar aos jogos monitorados' | t)"
+      [attr.aria-label]="monitoring ? ('Remover dos jogos monitorados' | t) : ('Adicionar aos jogos monitorados' | t)"
     >
       <span class="monitor-bg"></span>
       <img class="monitor-icon" src="jogos-monitorados-modo-escuro.png" alt="" />
@@ -27,7 +27,7 @@
       <img class="store-logo" [src]="storeLogo(loja)" [alt]="loja" />
       <span>{{ loja }}</span>
     </div>
-    <div *ngIf="displayStoreName as loja" class="platform-list" aria-label="Plataformas">
+    <div *ngIf="displayStoreName as loja" class="platform-list" [attr.aria-label]="'Plataformas' | t">
       <span *ngFor="let platform of platforms(loja)" class="platform-chip" [title]="platform.name">
         <img [src]="platform.logo" [alt]="platform.name" />
         <span>{{ platform.name }}</span>

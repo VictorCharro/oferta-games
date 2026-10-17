@@ -11,6 +11,8 @@ import { SeoService } from '../../services/seo';
 import { temHistoricoParaGrafico } from '../../components/price-history-chart/price-history-chart';
 import { trocarPorCapaPadrao } from '../../services/capa';
 import { prefereMenosMovimento } from '../../services/movimento';
+import { Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 /** Piso de desconto da secao de promocoes dos mais populares e do banner. */
 const DESCONTO_MINIMO_DESTAQUE = 20;
@@ -35,6 +37,8 @@ export interface DealCardView {
   styleUrl: './home.scss',
 })
 export class Home implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
+  private readonly moeda = inject(Moeda);
   private readonly estado = inject(TransferState);
   private readonly navegador = isPlatformBrowser(inject(PLATFORM_ID));
   falhasSecoes: string[] = [];
@@ -76,7 +80,7 @@ export class Home implements OnInit, OnDestroy {
     this.seo.set({
       title: 'Oferta Games',
       tituloCompleto: true,
-      description: 'Compare preços de jogos na Steam, Epic, Nuuvem, Instant Gaming e outras lojas. Veja o menor preço, o histórico e seja avisado quando o jogo baixar.',
+      description: this.i18n.t('Compare preços de jogos na Steam, Epic, Nuuvem, Instant Gaming e outras lojas. Veja o menor preço, o histórico e seja avisado quando o jogo baixar.'),
       path: '/',
     });
     this.seo.dadosDoSite();
@@ -313,7 +317,7 @@ export class Home implements OnInit, OnDestroy {
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.moeda.formatar(n);
   }
 
   storeLogo(storeName?: string | null): string {

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FavoriteGame, FavoritesService } from '../../services/favorites';
 import { AuthService } from '../../services/auth';
@@ -7,6 +7,8 @@ import { irParaLogin } from '../../services/ir-para-login';
 import { trocarPorCapaPadrao } from '../../services/capa';
 import { AvisosService } from '../../services/avisos';
 import { mensagemMeta } from '../../services/mensagem-monitoramento';
+import { Traducao } from '../../i18n/traducao';
+import { Moeda, formatarPreco } from '../../i18n/moeda';
 
 /** Card monitorado com edicao de meta; mantem o formulario aberto quando a escrita falha. */
 @Component({
@@ -16,6 +18,9 @@ import { mensagemMeta } from '../../services/mensagem-monitoramento';
   styleUrl: './monitored-game-card.scss',
 })
 export class MonitoredGameCard implements OnDestroy {
+  private readonly i18n = inject(Traducao);
+  /** Salvar a meta passa o monitoramento pra moeda escolhida agora (o backend grava a regiao junto). */
+  protected readonly moedaAtual = inject(Moeda);
   /** Capa que nao carregou vira a imagem padrao (ver services/capa). */
   readonly capaIndisponivel = trocarPorCapaPadrao;
 
@@ -49,7 +54,7 @@ export class MonitoredGameCard implements OnDestroy {
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return formatarPreco(n, this.game.moeda, this.i18n.locale);
   }
 
   storeLogo(storeName?: string | null): string {
@@ -92,7 +97,7 @@ export class MonitoredGameCard implements OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     if (!this.auth.isLoggedIn) {
-      irParaLogin(this.router, 'definir uma meta de preço');
+      irParaLogin(this.router, this.i18n.t('definir uma meta de preço'));
       return;
     }
     // Ancora sempre no elemento clicado (o icone ou o link "definir meta"), colado na borda
@@ -166,9 +171,9 @@ export class MonitoredGameCard implements OnDestroy {
       await this.favoritesService.add(this.game.slug, targetPrice);
       this.fecharMenuMeta();
       // Este card so existe pra jogo ja monitorado: salvar aqui e sempre edicao de meta.
-      this.avisos.sucesso(mensagemMeta(this.game.title, true, targetPrice));
+      this.avisos.sucesso(mensagemMeta(this.game.title, true, targetPrice, this.i18n.t, valor => this.moedaAtual.formatar(valor)));
     } catch {
-      this.avisos.erro('Não foi possível salvar a meta. Tente novamente.');
+      this.avisos.erro(this.i18n.t('Não foi possível salvar a meta. Tente novamente.'));
     } finally {
       this.salvandoMeta = false;
       this.cdr.detectChanges();
@@ -185,9 +190,9 @@ export class MonitoredGameCard implements OnDestroy {
       const titulo = this.game.title;
       await this.favoritesService.remove(this.game.slug);
       this.fecharMenuMeta();
-      this.avisos.info(`${titulo} não está mais sendo monitorado.`);
+      this.avisos.info(this.i18n.t('{titulo} não está mais sendo monitorado.', { titulo }));
     } catch {
-      this.avisos.erro('Não foi possível remover o monitoramento. Tente novamente.');
+      this.avisos.erro(this.i18n.t('Não foi possível remover o monitoramento. Tente novamente.'));
     } finally {
       this.salvandoMeta = false;
       this.cdr.detectChanges();

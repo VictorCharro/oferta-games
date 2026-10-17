@@ -1,4 +1,5 @@
 import { GameDetail } from './game-detail';
+import { semTraducao } from '../../i18n/traducao';
 
 // Object.create(prototype) evita passar pelo construtor (que precisa de ~9 dependencias via DI);
 // so testa a logica pura do rotulo do botao de refresh (cooldown adicionado em 10/08/2026).
@@ -6,6 +7,8 @@ function criarInstanciaParcial(refreshing: boolean, cooldownSegundos: number): G
   const instancia = Object.create(GameDetail.prototype) as GameDetail;
   instancia.refreshing = refreshing;
   instancia.cooldownSegundos = cooldownSegundos;
+  // Campo pulado pelo Object.create: traducao em portugues (a padrao).
+  Object.assign(instancia, { i18n: { t: semTraducao } });
   return instancia;
 }
 
@@ -29,5 +32,20 @@ describe('GameDetail.rotuloBotaoRefresh', () => {
   it('prioriza "Atualizando..." mesmo se por algum motivo houver cooldown residual', () => {
     const gd = criarInstanciaParcial(true, 120);
     expect(gd.rotuloBotaoRefresh).toBe('Atualizando...');
+  });
+});
+
+describe('GameDetail.modoJogo', () => {
+  const comCategorias = (categorias: string[]) => {
+    const instancia = criarInstanciaParcial(false, 0);
+    Object.assign(instancia, { detalhes: { categorias } });
+    return instancia.modoJogo;
+  };
+
+  it('reconhece as categorias da Steam em portugues e em ingles', () => {
+    expect(comCategorias(['Um jogador', 'Conquistas Steam'])).toBe('Um jogador');
+    expect(comCategorias(['Single-player', 'Online PvP'])).toBe('Um jogador e multiplayer');
+    expect(comCategorias(['Multijogador', 'Cooperativo'])).toBe('Multiplayer');
+    expect(comCategorias(['Nuvem Steam'])).toBeNull();
   });
 });

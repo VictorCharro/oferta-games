@@ -8,9 +8,9 @@
       type="button"
       class="edit-banner"
       (click)="bannerInput.click()"
-      title="Trocar banner"
+      [title]="'Trocar banner' | t"
     >
-      Trocar banner
+      {{ 'Trocar banner' | t }}
     </button>
     <input
       #bannerInput
@@ -21,8 +21,8 @@
     />
     <div *ngIf="bannerEditing" class="block-image-crop-backdrop" (click)="cancelBannerEdit()">
       <div class="block-image-crop-editor" (click)="$event.stopPropagation()">
-        <h3>Ajustar banner do perfil</h3>
-        <small class="block-image-crop-hint">Tamanho recomendado: 1600 × 400px (proporção larga, tipo capa de perfil).</small>
+        <h3>{{ 'Ajustar banner do perfil' | t }}</h3>
+        <small class="block-image-crop-hint">{{ 'Tamanho recomendado: 1600 × 400px (proporção larga, tipo capa de perfil).' | t }}</small>
         <div
           class="block-image-crop-preview banner-crop-preview"
           #bannerCropFrame
@@ -32,12 +32,12 @@
           (pointercancel)="onBannerPointerEnd($event)"
           (wheel)="onBannerWheel($event)"
         >
-          <img [src]="bannerPreview" alt="Previa do banner" [ngStyle]="bannerEditStyle()" draggable="false" />
+          <img [src]="bannerPreview" [alt]="'Previa do banner' | t" [ngStyle]="bannerEditStyle()" draggable="false" />
         </div>
-        <small class="block-image-crop-hint">Arraste para posicionar e use o scroll (ou pinça) para dar zoom.</small>
+        <small class="block-image-crop-hint">{{ 'Arraste para posicionar e use o scroll (ou pinça) para dar zoom.' | t }}</small>
         <div class="block-image-crop-actions">
-          <button type="button" class="ghost-btn" (click)="cancelBannerEdit()">Cancelar</button>
-          <button type="button" class="save-btn" (click)="saveBannerEdit()">Usar banner</button>
+          <button type="button" class="ghost-btn" (click)="cancelBannerEdit()">{{ 'Cancelar' | t }}</button>
+          <button type="button" class="save-btn" (click)="saveBannerEdit()">{{ 'Usar banner' | t }}</button>
         </div>
       </div>
     </div>
@@ -46,43 +46,43 @@
            biblioteca de blocos, previa) e a edicao na pagina mostra o resultado ao vivo. Em vez
            de eleger um e esconder o outro, o botao abre as duas opcoes. -->
       <div *ngIf="isOwner && !editingLayout" class="hero-menu-wrap">
-        <button type="button" class="hero-btn" (click)="toggleMenuEdicao($event)" [attr.aria-expanded]="menuEdicaoAberto" title="Editar perfil">
-          <span aria-hidden="true">✎</span> Editar perfil
+        <button type="button" class="hero-btn" (click)="toggleMenuEdicao($event)" [attr.aria-expanded]="menuEdicaoAberto" [title]="'Editar perfil' | t">
+          <span aria-hidden="true">✎</span> {{ 'Editar perfil' | t }}
           <span class="hero-chevron" aria-hidden="true"></span>
         </button>
         <div *ngIf="menuEdicaoAberto" class="hero-menu" (click)="$event.stopPropagation()">
           <a class="hero-menu-opcao" routerLink="/perfil/blocos" (click)="menuEdicaoAberto = false">
-            <strong>Organizar blocos</strong>
-            <small>lista com arrastar, biblioteca de blocos e prévia</small>
+            <strong>{{ 'Organizar blocos' | t }}</strong>
+            <small>{{ 'lista com arrastar, biblioteca de blocos e prévia' | t }}</small>
           </a>
           <button type="button" class="hero-menu-opcao" (click)="editarNaPagina()">
-            <strong>Editar na página</strong>
-            <small>mexe direto no perfil e vê o resultado na hora</small>
+            <strong>{{ 'Editar na página' | t }}</strong>
+            <small>{{ 'mexe direto no perfil e vê o resultado na hora' | t }}</small>
           </button>
         </div>
       </div>
-      <button *ngIf="isOwner && editingLayout" type="button" class="hero-btn" (click)="cancelLayoutEdit()" title="Sair do modo de edição">
-        <span aria-hidden="true">✕</span> Sair da edição
+      <button *ngIf="isOwner && editingLayout" type="button" class="hero-btn" (click)="cancelLayoutEdit()" [title]="'Sair do modo de edição' | t">
+        <span aria-hidden="true">✕</span> {{ 'Sair da edição' | t }}
       </button>
       <!-- Denuncia (issue #25): so pra quem nao e o dono, e fora do preview do editor. -->
       <div *ngIf="!isOwner && !previewHandle" class="hero-menu-wrap">
-        <button type="button" class="hero-btn icon-only" (click)="abrirDenuncia($event)" aria-label="Denunciar perfil" title="Denunciar perfil">
+        <button type="button" class="hero-btn icon-only" (click)="abrirDenuncia($event)" [attr.aria-label]="'Denunciar perfil' | t" [title]="'Denunciar perfil' | t">
           <span aria-hidden="true">⚑</span>
         </button>
         <div *ngIf="denunciaAberta" class="hero-menu denuncia-menu" (click)="$event.stopPropagation()">
           <ng-container *ngIf="!denunciaEnviada; else denunciaOk">
-            <strong>Denunciar perfil</strong>
-            <small>Conte o que há de errado (conteúdo impróprio, golpe, se passando por alguém...). A denúncia é anônima para o dono do perfil.</small>
-            <textarea [(ngModel)]="motivoDenuncia" rows="3" maxlength="500" placeholder="Motivo"></textarea>
+            <strong>{{ 'Denunciar perfil' | t }}</strong>
+            <small>{{ 'Conte o que há de errado (conteúdo impróprio, golpe, se passando por alguém...). A denúncia é anônima para o dono do perfil.' | t }}</small>
+            <textarea [(ngModel)]="motivoDenuncia" rows="3" maxlength="500" [placeholder]="'Motivo' | t"></textarea>
             <p *ngIf="erroDenuncia" class="denuncia-erro">{{ erroDenuncia }}</p>
             <div class="denuncia-acoes">
-              <button type="button" class="hero-btn" (click)="denunciaAberta = false">Cancelar</button>
+              <button type="button" class="hero-btn" (click)="denunciaAberta = false">{{ 'Cancelar' | t }}</button>
               <button type="button" class="hero-btn" (click)="enviarDenuncia()" [disabled]="enviandoDenuncia || motivoDenuncia.trim().length < 3">
-                {{ enviandoDenuncia ? 'Enviando...' : 'Enviar' }}
+                {{ enviandoDenuncia ? ('Enviando...' | t) : ('Enviar' | t) }}
               </button>
             </div>
           </ng-container>
-          <ng-template #denunciaOk><strong>Denúncia enviada.</strong><small>Obrigado. Vamos analisar.</small></ng-template>
+          <ng-template #denunciaOk><strong>{{ 'Denúncia enviada.' | t }}</strong><small>{{ 'Obrigado. Vamos analisar.' | t }}</small></ng-template>
         </div>
       </div>
       <!-- Sem atalho de Configuracoes aqui: o acesso e so pelo dropdown do usuario na topbar, pra
@@ -92,8 +92,8 @@
         class="hero-btn icon-only"
         (click)="refreshProfile()"
         [disabled]="refreshing"
-        [attr.aria-label]="refreshing ? 'Atualizando dados do perfil' : 'Atualizar dados do perfil'"
-        [title]="refreshing ? 'Atualizando dados...' : 'Atualizar dados do perfil'"
+        [attr.aria-label]="refreshing ? ('Atualizando dados do perfil' | t) : ('Atualizar dados do perfil' | t)"
+        [title]="refreshing ? ('Atualizando dados...' | t) : ('Atualizar dados do perfil' | t)"
       >
         <span class="girando" aria-hidden="true">↻</span>
       </button>
@@ -104,14 +104,14 @@
           <img
             *ngIf="ownerAvatar || profile.avatarUrl"
             [src]="ownerAvatar || profile.avatarUrl"
-            alt="Foto de perfil"
+            [alt]="'Foto de perfil' | t"
             [ngStyle]="avatarDisplayStyle()"
           />
           <span *ngIf="!ownerAvatar && !profile.avatarUrl">{{
             profile.nomeExibicao.charAt(0)
           }}</span>
         </div>
-        <label *ngIf="isOwner && editingLayout" class="avatar-action" for="public-avatar-input">Trocar foto</label>
+        <label *ngIf="isOwner && editingLayout" class="avatar-action" for="public-avatar-input">{{ 'Trocar foto' | t }}</label>
         <input
           *ngIf="isOwner"
           id="public-avatar-input"
@@ -121,7 +121,7 @@
         />
         <div *ngIf="avatarEditing" class="block-image-crop-backdrop" (click)="cancelAvatarEdit()">
           <div class="block-image-crop-editor" (click)="$event.stopPropagation()">
-            <h3>Ajustar foto de perfil</h3>
+            <h3>{{ 'Ajustar foto de perfil' | t }}</h3>
             <div
               class="block-image-crop-preview avatar-crop-preview"
               #avatarCropFrame
@@ -131,12 +131,12 @@
               (pointercancel)="onAvatarPointerEnd($event)"
               (wheel)="onAvatarWheel($event)"
             >
-              <img [src]="avatarPreview" alt="Previa da foto" [ngStyle]="avatarEditStyle()" draggable="false" />
+              <img [src]="avatarPreview" [alt]="'Previa da foto' | t" [ngStyle]="avatarEditStyle()" draggable="false" />
             </div>
-            <small class="block-image-crop-hint">Arraste para posicionar e use o scroll (ou pinça) para dar zoom.</small>
+            <small class="block-image-crop-hint">{{ 'Arraste para posicionar e use o scroll (ou pinça) para dar zoom.' | t }}</small>
             <div class="block-image-crop-actions">
-              <button type="button" class="ghost-btn" (click)="cancelAvatarEdit()">Cancelar</button>
-              <button type="button" class="save-btn" (click)="saveAvatarEdit()">Usar foto</button>
+              <button type="button" class="ghost-btn" (click)="cancelAvatarEdit()">{{ 'Cancelar' | t }}</button>
+              <button type="button" class="save-btn" (click)="saveAvatarEdit()">{{ 'Usar foto' | t }}</button>
             </div>
           </div>
         </div>
@@ -150,24 +150,24 @@
             [(ngModel)]="bioDraft"
             maxlength="180"
             rows="3"
-            placeholder="Conte um pouco sobre você como jogador"
+            [placeholder]="'Conte um pouco sobre você como jogador' | t"
           ></textarea>
           <div class="bio-actions">
             <span>{{ bioDraft.length }}/180</span>
             <button class="ghost-btn" type="button" (click)="cancelBio()" [disabled]="savingBio">
-              Cancelar
+              {{ 'Cancelar' | t }}
             </button>
             <button class="save-btn" type="button" (click)="saveBio()" [disabled]="savingBio">
-              {{ savingBio ? 'Salvando...' : 'Salvar bio' }}
+              {{ savingBio ? ('Salvando...' | t) : ('Salvar bio' | t) }}
             </button>
           </div>
         </div>
         <button *ngIf="isOwner && !editingBio" class="bio-btn" type="button" (click)="editBio()">
-          {{ profile.bio || 'Adicionar uma bio' }}
+          {{ profile.bio || ('Adicionar uma bio' | t) }}
         </button>
         <ng-container *ngIf="!isOwner">
           <p *ngIf="profile.bio; else noBio">{{ profile.bio }}</p>
-          <ng-template #noBio><p>Perfil público do Oferta Games</p></ng-template>
+          <ng-template #noBio><p>{{ 'Perfil público do Oferta Games' | t }}</p></ng-template>
         </ng-container>
         <p *ngIf="message" class="profile-message">{{ message }}</p>
       </div>
@@ -175,18 +175,18 @@
 
   </section>
 
-  <section class="profile-stat-strip" aria-label="Estatísticas do perfil">
+  <section class="profile-stat-strip" [attr.aria-label]="'Estatísticas do perfil' | t">
     <div class="profile-strip-item">
-      <img src="biblioteca.png" alt="" /><div><strong [appContarNumero]="profile.totalJogosBiblioteca"></strong><span>Jogos na biblioteca</span></div>
+      <img src="biblioteca.png" alt="" /><div><strong [appContarNumero]="profile.totalJogosBiblioteca"></strong><span>{{ 'Jogos na biblioteca' | t }}</span></div>
     </div>
     <div class="profile-strip-item">
-      <img src="horas-jogadas.png" alt="" /><div><strong [appContarNumero]="horasInteiras(profile.totalMinutos)" sufixo="h"></strong><span>Horas jogadas</span></div>
+      <img src="horas-jogadas.png" alt="" /><div><strong [appContarNumero]="horasInteiras(profile.totalMinutos)" sufixo="h"></strong><span>{{ 'Horas jogadas' | t }}</span></div>
     </div>
     <div class="profile-strip-item">
-      <img src="conquistas.png" alt="" /><div><strong [appContarNumero]="profile.conquistasDesbloqueadas"></strong><span>Conquistas desbloqueadas</span></div>
+      <img src="conquistas.png" alt="" /><div><strong [appContarNumero]="profile.conquistasDesbloqueadas"></strong><span>{{ 'Conquistas desbloqueadas' | t }}</span></div>
     </div>
     <div class="profile-strip-item" *ngIf="profile.jogosPlatinados">
-      <img src="trofeu.png" alt="" /><div><strong [appContarNumero]="profile.jogosPlatinados"></strong><span>{{ profile.jogosPlatinados === 1 ? 'Jogo platinado' : 'Jogos platinados' }}</span></div>
+      <img src="trofeu.png" alt="" /><div><strong [appContarNumero]="profile.jogosPlatinados"></strong><span>{{ profile.jogosPlatinados === 1 ? ('Jogo platinado' | t) : ('Jogos platinados' | t) }}</span></div>
     </div>
     <!-- Mesma estrutura dos outros itens (valor em cima, rotulo embaixo): aqui os icones das
          plataformas fazem o papel do valor, pra faixa toda ficar na mesma linha de base. -->
@@ -196,17 +196,17 @@
           <img *ngFor="let platform of profile.plataformasConectadas" [src]="platformIcon(platform)" [alt]="platform === 'steam' ? 'Steam' : 'Xbox'" [title]="platform === 'steam' ? 'Steam' : 'Xbox'" />
         </div>
         <ng-template #noPlatforms><strong>--</strong></ng-template>
-        <span>Plataformas conectadas</span>
+        <span>{{ 'Plataformas conectadas' | t }}</span>
       </div>
     </div>
   </section>
 
   <!-- Icones em SVG inline (nao PNG como a sidebar): o icone precisa acompanhar a cor da aba
        ativa (ciano) e da inativa (cinza), e so currentColor faz isso sem duplicar arquivo. -->
-  <section class="tabs" aria-label="Secoes do perfil" appAbasDeslizantes>
+  <section class="tabs" [attr.aria-label]="'Secoes do perfil' | t" appAbasDeslizantes>
     <button type="button" [class.active]="activeTab === 'resumo'" (click)="activeTab = 'resumo'">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
-      Resumo
+      {{ 'Resumo' | t }}
     </button>
     <button
       type="button"
@@ -215,7 +215,7 @@
       [disabled]="editingLayout"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z" /></svg>
-      Jogos favoritos
+      {{ 'Jogos favoritos' | t }}
     </button>
     <button
       type="button"
@@ -224,7 +224,7 @@
       [disabled]="editingLayout"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z" /></svg>
-      Coleções
+      {{ 'Coleções' | t }}
     </button>
     <button
       type="button"
@@ -233,32 +233,32 @@
       [disabled]="editingLayout"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h5v16H5zM12 4h3v16h-3zM17 6l3 14" /></svg>
-      Biblioteca
+      {{ 'Biblioteca' | t }}
     </button>
   </section>
 
   <section class="layout-editor" *ngIf="editingLayout && activeTab === 'resumo'">
     <div class="editor-heading">
       <div class="editor-heading-info">
-        <strong>Modo de edição</strong>
-        <span>Arraste os blocos, ajuste a aparência e salve quando terminar.</span>
+        <strong>{{ 'Modo de edição' | t }}</strong>
+        <span>{{ 'Arraste os blocos, ajuste a aparência e salve quando terminar.' | t }}</span>
       </div>
       <div class="editor-heading-add">
         <div class="editor-custom-select" [class.open]="addBlockMenuOpen">
           <button type="button" class="editor-select-trigger" (click)="toggleAddBlockMenu($event)" [attr.aria-expanded]="addBlockMenuOpen">
-            <span>Adicionar</span><span class="select-chevron" aria-hidden="true"></span>
+            <span>{{ 'Adicionar' | t }}</span><span class="select-chevron" aria-hidden="true"></span>
           </button>
-          <div *ngIf="addBlockMenuOpen" class="editor-select-menu opens-up" role="listbox" aria-label="Adicionar bloco">
-            <button type="button" [disabled]="addBlockOptionDisabled('favoritos')" (click)="addBlockFromMenu('favoritos')">Jogos favoritos</button>
-            <button type="button" [disabled]="addBlockOptionDisabled('biblioteca')" (click)="addBlockFromMenu('biblioteca')">Biblioteca</button>
-            <button type="button" [disabled]="addBlockOptionDisabled('atividade')" (click)="addBlockFromMenu('atividade')">Atividade</button>
-            <button type="button" [disabled]="addBlockOptionDisabled('platinados')" (click)="addBlockFromMenu('platinados')">Platinados</button>
-            <button type="button" *ngIf="profile.conquistasRecentes.length" [disabled]="addBlockOptionDisabled('conquistas-recentes')" (click)="addBlockFromMenu('conquistas-recentes')">Conquistas recentes</button>
-            <button type="button" *ngIf="profile.temColecaoWishlistSteam" [disabled]="addBlockOptionDisabled('wishlist')" (click)="addBlockFromMenu('wishlist')">Lista de Desejos (Steam)</button>
+          <div *ngIf="addBlockMenuOpen" class="editor-select-menu opens-up" role="listbox" [attr.aria-label]="'Adicionar bloco' | t">
+            <button type="button" [disabled]="addBlockOptionDisabled('favoritos')" (click)="addBlockFromMenu('favoritos')">{{ 'Jogos favoritos' | t }}</button>
+            <button type="button" [disabled]="addBlockOptionDisabled('biblioteca')" (click)="addBlockFromMenu('biblioteca')">{{ 'Biblioteca' | t }}</button>
+            <button type="button" [disabled]="addBlockOptionDisabled('atividade')" (click)="addBlockFromMenu('atividade')">{{ 'Atividade' | t }}</button>
+            <button type="button" [disabled]="addBlockOptionDisabled('platinados')" (click)="addBlockFromMenu('platinados')">{{ 'Platinados' | t }}</button>
+            <button type="button" *ngIf="profile.conquistasRecentes.length" [disabled]="addBlockOptionDisabled('conquistas-recentes')" (click)="addBlockFromMenu('conquistas-recentes')">{{ 'Conquistas recentes' | t }}</button>
+            <button type="button" *ngIf="profile.temColecaoWishlistSteam" [disabled]="addBlockOptionDisabled('wishlist')" (click)="addBlockFromMenu('wishlist')">{{ 'Lista de Desejos (Steam)' | t }}</button>
             <div class="editor-menu-divider"></div>
-            <button type="button" (click)="addBlockFromMenu('texto')">Texto</button>
-            <button type="button" (click)="addBlockFromMenu('imagem')">Imagem</button>
-            <button type="button" (click)="addBlockFromMenu('links')">Links</button>
+            <button type="button" (click)="addBlockFromMenu('texto')">{{ 'Texto' | t }}</button>
+            <button type="button" (click)="addBlockFromMenu('imagem')">{{ 'Imagem' | t }}</button>
+            <button type="button" (click)="addBlockFromMenu('links')">{{ 'Links' | t }}</button>
           </div>
         </div>
       </div>
@@ -269,30 +269,30 @@
             class="editor-select-trigger palette-trigger"
             (click)="toggleGlobalColorMenu($event)"
             [attr.aria-expanded]="globalColorMenuOpen"
-            title="Cores globais dos blocos"
-            aria-label="Cores globais dos blocos"
+            [title]="'Cores globais dos blocos' | t"
+            [attr.aria-label]="'Cores globais dos blocos' | t"
           ><span aria-hidden="true">🎨</span></button>
-          <div *ngIf="globalColorMenuOpen" class="editor-select-menu global-color-menu" role="group" aria-label="Cores globais dos blocos">
+          <div *ngIf="globalColorMenuOpen" class="editor-select-menu global-color-menu" role="group" [attr.aria-label]="'Cores globais dos blocos' | t">
             <div class="global-color-row">
-              <span>Fundo de todos os blocos</span>
+              <span>{{ 'Fundo de todos os blocos' | t }}</span>
               <div class="color-control">
-                <input type="color" [ngModel]="globalBackgroundColor" (ngModelChange)="applyGlobalBackground($event)" aria-label="Selecionar cor de fundo de todos os blocos" />
+                <input type="color" [ngModel]="globalBackgroundColor" (ngModelChange)="applyGlobalBackground($event)" [attr.aria-label]="'Selecionar cor de fundo de todos os blocos' | t" />
               </div>
             </div>
-            <button type="button" class="reset-text-color" (click)="resetGlobalBackground()">Fundo padrão em todos</button>
+            <button type="button" class="reset-text-color" (click)="resetGlobalBackground()">{{ 'Fundo padrão em todos' | t }}</button>
             <div class="editor-menu-divider"></div>
             <div class="global-color-row">
-              <span>Texto de todos os blocos</span>
+              <span>{{ 'Texto de todos os blocos' | t }}</span>
               <div class="color-control">
-                <input type="color" [ngModel]="globalTextColor" (ngModelChange)="applyGlobalTextColor($event)" aria-label="Selecionar cor do texto de todos os blocos" />
+                <input type="color" [ngModel]="globalTextColor" (ngModelChange)="applyGlobalTextColor($event)" [attr.aria-label]="'Selecionar cor do texto de todos os blocos' | t" />
               </div>
             </div>
-            <button type="button" class="reset-text-color" (click)="resetGlobalTextColor()">Texto padrão em todos</button>
+            <button type="button" class="reset-text-color" (click)="resetGlobalTextColor()">{{ 'Texto padrão em todos' | t }}</button>
           </div>
         </div>
-        <button type="button" class="ghost-btn" (click)="cancelLayoutEdit()">Cancelar</button>
+        <button type="button" class="ghost-btn" (click)="cancelLayoutEdit()">{{ 'Cancelar' | t }}</button>
         <button type="button" class="save-btn" (click)="saveLayout()" [disabled]="savingLayout">
-          {{ savingLayout ? 'Salvando...' : 'Salvar' }}
+          {{ savingLayout ? ('Salvando...' | t) : ('Salvar' | t) }}
         </button>
       </div>
     </div>
@@ -322,85 +322,85 @@
            altura que o proprio conteudo do bloco. Agora seguem a mesma organizacao do editor
            novo (/perfil/blocos): tudo dentro do menu, em secoes. -->
       <div *ngIf="editingLayout" class="block-editor">
-        <span cdkDragHandle aria-label="Arrastar bloco" title="Arrastar bloco">↕</span>
+        <span cdkDragHandle [attr.aria-label]="'Arrastar bloco' | t" [title]="'Arrastar bloco' | t">↕</span>
         <div class="block-menu-wrap">
-          <button type="button" class="block-menu-btn" (click)="toggleBlockMenu($event, block)" [attr.aria-expanded]="isBlockMenuOpen(block)" aria-label="Opções do bloco" title="Opções do bloco">⋮</button>
+          <button type="button" class="block-menu-btn" (click)="toggleBlockMenu($event, block)" [attr.aria-expanded]="isBlockMenuOpen(block)" [attr.aria-label]="'Opções do bloco' | t" [title]="'Opções do bloco' | t">⋮</button>
           <div *ngIf="isBlockMenuOpen(block)" class="block-menu" (click)="$event.stopPropagation()">
-            <p class="block-menu-titulo">Tamanho</p>
+            <p class="block-menu-titulo">{{ 'Tamanho' | t }}</p>
             <button *ngFor="let option of sizeOptions" type="button" class="block-menu-opcao" [class.selecionada]="block.tamanho === option.value" (click)="block.tamanho = $any(option.value)">
               {{ option.label }}
             </button>
 
             <ng-container *ngIf="temVisualizacao(block)">
-              <p class="block-menu-titulo">Visualização</p>
-              <button type="button" class="block-menu-opcao" [class.selecionada]="visualizacaoBloco(block) === 'lista'" (click)="block.visualizacao = 'lista'">Lista compacta</button>
-              <button type="button" class="block-menu-opcao" [class.selecionada]="visualizacaoBloco(block) === 'cards'" (click)="block.visualizacao = 'cards'">Cards com capa</button>
+              <p class="block-menu-titulo">{{ 'Visualização' | t }}</p>
+              <button type="button" class="block-menu-opcao" [class.selecionada]="visualizacaoBloco(block) === 'lista'" (click)="block.visualizacao = 'lista'">{{ 'Lista compacta' | t }}</button>
+              <button type="button" class="block-menu-opcao" [class.selecionada]="visualizacaoBloco(block) === 'cards'" (click)="block.visualizacao = 'cards'">{{ 'Cards com capa' | t }}</button>
             </ng-container>
 
             <ng-container *ngIf="block.tipo === 'imagem'">
-              <p class="block-menu-titulo">Ajuste da imagem</p>
+              <p class="block-menu-titulo">{{ 'Ajuste da imagem' | t }}</p>
               <button *ngFor="let option of ajusteImagemOptions" type="button" class="block-menu-opcao" [class.selecionada]="ajusteImagem(block) === option.value" (click)="block.visualizacao = $any(option.value)">
                 <span class="opcao-texto">
                   <span>{{ option.label }}</span>
-                  <small>{{ option.value === 'proporcao' ? 'mostra a imagem inteira; pode sobrar espaço' : 'recorta para preencher o bloco' }}</small>
+                  <small>{{ option.value === 'proporcao' ? ('mostra a imagem inteira; pode sobrar espaço' | t) : 'recorta para preencher o bloco' }}</small>
                 </span>
               </button>
 
-              <p class="block-menu-titulo">Imagem</p>
+              <p class="block-menu-titulo">{{ 'Imagem' | t }}</p>
               <input #contentImageInput class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" (change)="onBlockImageSelected($event, block)" />
-              <button type="button" class="block-menu-opcao" (click)="contentImageInput.click()">{{ blockImageUrl(block) ? 'Trocar imagem' : 'Escolher imagem' }}</button>
-              <button *ngIf="blockImageUrl(block)" type="button" class="block-menu-opcao" (click)="startBlockImageEdit(block); fecharMenuDoBloco()">Ajustar enquadramento</button>
+              <button type="button" class="block-menu-opcao" (click)="contentImageInput.click()">{{ blockImageUrl(block) ? ('Trocar imagem' | t) : ('Escolher imagem' | t) }}</button>
+              <button *ngIf="blockImageUrl(block)" type="button" class="block-menu-opcao" (click)="startBlockImageEdit(block); fecharMenuDoBloco()">{{ 'Ajustar enquadramento' | t }}</button>
             </ng-container>
 
             <ng-container *ngIf="block.tipo === 'texto' || block.tipo === 'links'">
-              <p class="block-menu-titulo">Conteúdo</p>
+              <p class="block-menu-titulo">{{ 'Conteúdo' | t }}</p>
               <label class="block-menu-campo">
-                <span>Título <small>{{ (block.titulo || '').length }}/{{ maxTitleLength(block) }}</small></span>
-                <input [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Título" />
+                <span>{{ 'Título' | t }} <small>{{ (block.titulo || '').length }}/{{ maxTitleLength(block) }}</small></span>
+                <input [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Título' | t" />
               </label>
               <label class="block-menu-campo">
-                <span>{{ block.tipo === 'links' ? 'Links' : 'Texto' }} <small>{{ (block.conteudo || '').length }}/{{ maxContentLength(block) }}</small></span>
+                <span>{{ block.tipo === 'links' ? ('Links' | t) : ('Texto' | t) }} <small>{{ (block.conteudo || '').length }}/{{ maxContentLength(block) }}</small></span>
                 <textarea
                   rows="4"
                   [(ngModel)]="block.conteudo"
                   [maxlength]="maxContentLength(block)"
-                  [placeholder]="block.tipo === 'links' ? 'Nome - exemplo.com (uma linha por link)' : 'Conteúdo'"
+                  [placeholder]="block.tipo === 'links' ? ('Nome - exemplo.com (uma linha por link)' | t) : ('Conteúdo' | t)"
                 ></textarea>
               </label>
-              <p *ngIf="block.tipo === 'links'" class="block-menu-dica">Um link por linha: nome - endereco.com</p>
+              <p *ngIf="block.tipo === 'links'" class="block-menu-dica">{{ 'Um link por linha: nome - endereco.com' | t }}</p>
             </ng-container>
 
-            <p class="block-menu-titulo">Fundo</p>
+            <p class="block-menu-titulo">{{ 'Fundo' | t }}</p>
             <button *ngFor="let option of backgroundOptions" type="button" class="block-menu-opcao" [class.selecionada]="block.tipoFundo === option.value" (click)="definirFundo(block, option.value)">
               {{ option.label }}
             </button>
 
             <div *ngIf="block.tipoFundo === 'cor'" class="block-menu-cor">
-              <span>Cor do fundo</span>
-              <input type="color" [ngModel]="block.valorFundo || '#121a2a'" (ngModelChange)="block.valorFundo = $event" aria-label="Selecionar cor de fundo" />
+              <span>{{ 'Cor do fundo' | t }}</span>
+              <input type="color" [ngModel]="block.valorFundo || '#121a2a'" (ngModelChange)="block.valorFundo = $event" [attr.aria-label]="'Selecionar cor de fundo' | t" />
             </div>
             <ng-container *ngIf="block.tipoFundo === 'gradiente'">
               <div class="block-menu-cor">
-                <span>Cor inicial</span>
-                <input type="color" [ngModel]="gradientColors(block)[0]" (ngModelChange)="setGradientColor(block, 0, $event)" aria-label="Cor inicial do gradiente" />
+                <span>{{ 'Cor inicial' | t }}</span>
+                <input type="color" [ngModel]="gradientColors(block)[0]" (ngModelChange)="setGradientColor(block, 0, $event)" [attr.aria-label]="'Cor inicial do gradiente' | t" />
               </div>
               <div class="block-menu-cor">
-                <span>Cor final</span>
-                <input type="color" [ngModel]="gradientColors(block)[1]" (ngModelChange)="setGradientColor(block, 1, $event)" aria-label="Cor final do gradiente" />
+                <span>{{ 'Cor final' | t }}</span>
+                <input type="color" [ngModel]="gradientColors(block)[1]" (ngModelChange)="setGradientColor(block, 1, $event)" [attr.aria-label]="'Cor final do gradiente' | t" />
               </div>
             </ng-container>
             <ng-container *ngIf="block.tipoFundo === 'imagem'">
               <input #backgroundImageInput class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" (change)="onBlockImageSelected($event, block, 'fundo')" />
-              <button type="button" class="block-menu-opcao" (click)="backgroundImageInput.click()">{{ block.valorFundo ? 'Trocar imagem de fundo' : 'Escolher imagem de fundo' }}</button>
+              <button type="button" class="block-menu-opcao" (click)="backgroundImageInput.click()">{{ block.valorFundo ? ('Trocar imagem de fundo' | t) : ('Escolher imagem de fundo' | t) }}</button>
             </ng-container>
 
             <div class="block-menu-cor">
-              <span>Cor do texto</span>
-              <input type="color" [ngModel]="block.corTexto || '#f5f7fb'" (ngModelChange)="setTextColor(block, $event)" aria-label="Cor do texto do bloco" />
+              <span>{{ 'Cor do texto' | t }}</span>
+              <input type="color" [ngModel]="block.corTexto || '#f5f7fb'" (ngModelChange)="setTextColor(block, $event)" [attr.aria-label]="'Cor do texto do bloco' | t" />
             </div>
-            <button type="button" class="block-menu-opcao" (click)="block.tipoFundo = 'padrao'; block.valorFundo = null; block.corTexto = null">Voltar ao padrão</button>
+            <button type="button" class="block-menu-opcao" (click)="block.tipoFundo = 'padrao'; block.valorFundo = null; block.corTexto = null">{{ 'Voltar ao padrão' | t }}</button>
 
-            <button type="button" class="block-menu-opcao perigo" (click)="removeBlock(i); fecharMenuDoBloco()">Remover bloco</button>
+            <button type="button" class="block-menu-opcao perigo" (click)="removeBlock(i); fecharMenuDoBloco()">{{ 'Remover bloco' | t }}</button>
           </div>
         </div>
 
@@ -409,7 +409,7 @@
         <ng-container *ngIf="block.tipo === 'imagem'">
           <div *ngIf="isEditingBlockImage(block)" class="block-image-crop-backdrop" (click)="cancelBlockImageEdit()">
             <div class="block-image-crop-editor" (click)="$event.stopPropagation()">
-              <h3>Ajustar imagem</h3>
+              <h3>{{ 'Ajustar imagem' | t }}</h3>
               <div
                 class="block-image-crop-preview"
                 #blockCropFrame
@@ -420,12 +420,12 @@
                 (pointercancel)="onBlockImagePointerEnd($event)"
                 (wheel)="onBlockImageWheel($event)"
               >
-                <img [src]="blockImagePreview" alt="Previa da imagem" (load)="onBlockCropImageLoad($event)" [ngStyle]="blockImageEditStyle()" draggable="false" />
+                <img [src]="blockImagePreview" [alt]="'Previa da imagem' | t" (load)="onBlockCropImageLoad($event)" [ngStyle]="blockImageEditStyle()" draggable="false" />
               </div>
-              <small class="block-image-crop-hint">Arraste para posicionar e use o scroll (ou pinça) para dar zoom.</small>
+              <small class="block-image-crop-hint">{{ 'Arraste para posicionar e use o scroll (ou pinça) para dar zoom.' | t }}</small>
               <div class="block-image-crop-actions">
-                <button type="button" class="ghost-btn" (click)="cancelBlockImageEdit()">Cancelar</button>
-                <button type="button" class="save-btn" (click)="saveBlockImageEdit(block)">Usar imagem</button>
+                <button type="button" class="ghost-btn" (click)="cancelBlockImageEdit()">{{ 'Cancelar' | t }}</button>
+                <button type="button" class="save-btn" (click)="saveBlockImageEdit(block)">{{ 'Usar imagem' | t }}</button>
               </div>
             </div>
           </div>
@@ -434,9 +434,9 @@
       <ng-container [ngSwitch]="block.tipo"
         ><ng-container *ngSwitchCase="'favoritos'"
           ><div class="panel-heading">
-            <h2 *ngIf="!editingLayout"><img class="panel-icon" src="favorito.png" alt="" /> {{ block.titulo || 'Jogos favoritos' }}</h2>
-            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Jogos favoritos" />
-            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="activeTab = 'jogosFavoritos'">{{ isOwner ? 'Gerenciar' : 'Ver favoritos' }}</button>
+            <h2 *ngIf="!editingLayout"><img class="panel-icon" src="favorito.png" alt="" /> {{ block.titulo || ('Jogos favoritos' | t) }}</h2>
+            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Jogos favoritos' | t" />
+            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="activeTab = 'jogosFavoritos'">{{ isOwner ? ('Gerenciar' | t) : ('Ver favoritos' | t) }}</button>
           </div>
           <!-- Duas visualizacoes do mesmo bloco (bloco.visualizacao, escolhida em /perfil/blocos):
                lista compacta (padrao) ou card com capa, igual aos outros blocos de jogos. Arrastar
@@ -449,17 +449,17 @@
             (cdkDropListDropped)="dropFavorite($event)"
           >
             <article *ngFor="let game of favoritePreview(block); trackBy: trackJogoPerfil" class="profile-game-card" cdkDrag [cdkDragDisabled]="!isOwner || !editingLayout">
-              <span *ngIf="isOwner && editingLayout" class="favorite-drag-handle" cdkDragHandle aria-label="Arrastar para reordenar" title="Arrastar para reordenar">↕</span>
+              <span *ngIf="isOwner && editingLayout" class="favorite-drag-handle" cdkDragHandle [attr.aria-label]="'Arrastar para reordenar' | t" [title]="'Arrastar para reordenar' | t">↕</span>
               <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener"
                 ><img [src]="favoriteImage(game)" [alt]="game.titulo" /><div class="game-card-shade"></div
-                ><span *ngIf="game.steamAppId != null" class="game-platform"><img src="store-logos/steam.svg" alt="Steam" /></span
+                ><span *ngIf="game.steamAppId != null" class="game-platform"><img src="store-logos/steam.svg" [alt]="'Steam' | t" /></span
                 ><div class="game-card-info">
                   <h3>{{ game.titulo }}</h3>
                   <ng-container *ngIf="game.steamAppId != null; else favoriteCardCatalogInfo"
-                    ><span>{{ hours(game.minutosJogadas) }} jogadas</span
-                    ><small *ngIf="favoriteAchievementProgress(game) != null">{{ favoriteAchievementProgress(game) }}% conquistas</small
+                    ><span>{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span
+                    ><small *ngIf="favoriteAchievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: favoriteAchievementProgress(game) } }}</small
                   ></ng-container>
-                  <ng-template #favoriteCardCatalogInfo><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : 'Preço indisponível' }}</strong></ng-template>
+                  <ng-template #favoriteCardCatalogInfo><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : ('Preço indisponível' | t) }}</strong></ng-template>
                 </div>
               </a>
             </article>
@@ -473,63 +473,63 @@
             (cdkDropListDropped)="dropFavorite($event)"
           >
             <article *ngFor="let game of favoritePreview(block); trackBy: trackJogoPerfil" class="profile-favorite-item" cdkDrag [cdkDragDisabled]="!isOwner || !editingLayout">
-              <span *ngIf="isOwner && editingLayout" class="favorite-drag-handle" cdkDragHandle aria-label="Arrastar para reordenar" title="Arrastar para reordenar">↕</span>
+              <span *ngIf="isOwner && editingLayout" class="favorite-drag-handle" cdkDragHandle [attr.aria-label]="'Arrastar para reordenar' | t" [title]="'Arrastar para reordenar' | t">↕</span>
               <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener">
                 <img [src]="favoriteImage(game)" [alt]="game.titulo" />
                 <div>
                   <h3>{{ game.titulo }}</h3>
                   <ng-container *ngIf="game.steamAppId != null; else favoriteCatalogInfo"
-                    ><span>{{ hours(game.minutosJogadas) }} jogadas</span
+                    ><span>{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span
                     ><span *ngIf="favoriteAchievementProgress(game) != null" class="favorite-meta-divider">·</span
-                    ><span *ngIf="favoriteAchievementProgress(game) != null">{{ favoriteAchievementProgress(game) }}% conquistas</span
+                    ><span *ngIf="favoriteAchievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: favoriteAchievementProgress(game) } }}</span
                   ></ng-container>
-                  <ng-template #favoriteCatalogInfo><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : 'Preço indisponível' }}</strong></ng-template>
+                  <ng-template #favoriteCatalogInfo><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : ('Preço indisponível' | t) }}</strong></ng-template>
                 </div>
               </a>
-              <img *ngIf="game.steamAppId != null" class="favorite-platform" src="store-logos/steam.svg" alt="Steam" title="Steam" />
+              <img *ngIf="game.steamAppId != null" class="favorite-platform" src="store-logos/steam.svg" [alt]="'Steam' | t" [title]="'Steam' | t" />
             </article>
           </div>
-          <div *ngIf="!profile.favoritos.length" class="empty-panel"><h3>Nenhum jogo favorito ainda</h3></div></ng-container
+          <div *ngIf="!profile.favoritos.length" class="empty-panel"><h3>{{ 'Nenhum jogo favorito ainda' | t }}</h3></div></ng-container
         ><ng-container *ngSwitchCase="'biblioteca'"
-          ><div class="panel-heading"><h2 *ngIf="!editingLayout">{{ block.titulo || 'Biblioteca' }}</h2><input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Biblioteca" /><button *ngIf="!editingLayout" type="button" class="panel-link" (click)="openLibrary()">Ver biblioteca</button></div>
+          ><div class="panel-heading"><h2 *ngIf="!editingLayout">{{ block.titulo || ('Biblioteca' | t) }}</h2><input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Biblioteca' | t" /><button *ngIf="!editingLayout" type="button" class="panel-link" (click)="openLibrary()">{{ 'Ver biblioteca' | t }}</button></div>
           <div *ngIf="libraryPreview(block).length; else noLibraryPreview" [ngClass]="['profile-game-grid', 'grid-' + block.tamanho]">
             <article *ngFor="let game of libraryPreview(block); trackBy: trackBiblioteca" class="profile-game-card library-game-card" [class.cover-unavailable]="capasSteamIndisponiveis.has(game.appId)">
-              <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ hours(game.minutosJogadas) }} jogadas</span><small *ngIf="achievementProgress(game) != null">{{ achievementProgress(game) }}% conquistas</small></div></a>
+              <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span><small *ngIf="achievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: achievementProgress(game) } }}</small></div></a>
               <div class="library-hover-actions" *ngIf="game.plataforma === 'steam' || game.catalogSlug">
-                <a *ngIf="game.plataforma === 'steam'" class="library-hover-btn" [href]="'https://store.steampowered.com/app/' + game.appId" target="_blank" rel="noopener">Ver na Steam</a>
-                <a *ngIf="game.catalogSlug" class="library-hover-btn primary" [href]="'/jogo/' + game.catalogSlug">Ver no catálogo</a>
+                <a *ngIf="game.plataforma === 'steam'" class="library-hover-btn" [href]="'https://store.steampowered.com/app/' + game.appId" target="_blank" rel="noopener">{{ 'Ver na Steam' | t }}</a>
+                <a *ngIf="game.catalogSlug" class="library-hover-btn primary" [href]="'/jogo/' + game.catalogSlug">{{ 'Ver no catálogo' | t }}</a>
               </div>
             </article>
           </div>
-          <ng-template #noLibraryPreview><div class="empty-panel"><h3>Biblioteca vazia</h3><p>Nenhum jogo sincronizado para exibir.</p></div></ng-template></ng-container
+          <ng-template #noLibraryPreview><div class="empty-panel"><h3>{{ 'Biblioteca vazia' | t }}</h3><p>{{ 'Nenhum jogo sincronizado para exibir.' | t }}</p></div></ng-template></ng-container
         ><ng-container *ngSwitchCase="'wishlist'"
           ><div class="panel-heading">
-            <h2 *ngIf="!editingLayout">{{ block.titulo || 'Lista de Desejos (Steam)' }}</h2>
-            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Lista de Desejos (Steam)" />
-            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="activeTab = 'colecoes'">Ver lista</button>
+            <h2 *ngIf="!editingLayout">{{ block.titulo || ('Lista de Desejos (Steam)' | t) }}</h2>
+            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Lista de Desejos (Steam)' | t" />
+            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="activeTab = 'colecoes'">{{ 'Ver lista' | t }}</button>
           </div>
           <div *ngIf="wishlistPreview(block).length; else noWishlistPreview" [ngClass]="['profile-game-grid', 'grid-' + block.tamanho]">
             <article *ngFor="let game of wishlistPreview(block); trackBy: trackJogoPerfil" class="profile-game-card">
-              <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener"><img [src]="favoriteImage(game)" [alt]="game.titulo" /><div class="game-card-shade"></div><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.ehDlc" class="favorite-tag">DLC</span><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : 'Preço indisponível' }}</strong></div></a>
+              <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener"><img [src]="favoriteImage(game)" [alt]="game.titulo" /><div class="game-card-shade"></div><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.ehDlc" class="favorite-tag">{{ 'DLC' | t }}</span><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : ('Preço indisponível' | t) }}</strong></div></a>
             </article>
           </div>
-          <ng-template #noWishlistPreview><div class="empty-panel"><h3>Nenhum jogo na wishlist</h3></div></ng-template></ng-container
+          <ng-template #noWishlistPreview><div class="empty-panel"><h3>{{ 'Nenhum jogo na wishlist' | t }}</h3></div></ng-template></ng-container
         ><ng-container *ngSwitchCase="'mais-jogados'"
           ><div class="panel-heading">
-            <h2 *ngIf="!editingLayout">{{ block.titulo || 'Mais jogados' }}</h2>
-            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Mais jogados" />
-            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="openLibrary()">Ver todos ›</button>
+            <h2 *ngIf="!editingLayout">{{ block.titulo || ('Mais jogados' | t) }}</h2>
+            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Mais jogados' | t" />
+            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="openLibrary()">{{ 'Ver todos ›' | t }}</button>
           </div>
           <div *ngIf="maisJogadosPreview(block).length; else noMaisJogados" [ngClass]="['profile-game-grid', 'grid-' + block.tamanho]">
             <article *ngFor="let game of maisJogadosPreview(block); trackBy: trackBiblioteca" class="profile-game-card library-game-card" [class.cover-unavailable]="capasSteamIndisponiveis.has(game.appId)">
-              <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ hours(game.minutosJogadas) }} jogadas</span><small *ngIf="achievementProgress(game) != null">{{ achievementProgress(game) }}% conquistas</small></div></a>
+              <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span><small *ngIf="achievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: achievementProgress(game) } }}</small></div></a>
             </article>
           </div>
-          <ng-template #noMaisJogados><div class="empty-panel"><h3>Biblioteca vazia</h3><p>Nenhum jogo sincronizado para exibir.</p></div></ng-template></ng-container
+          <ng-template #noMaisJogados><div class="empty-panel"><h3>{{ 'Biblioteca vazia' | t }}</h3><p>{{ 'Nenhum jogo sincronizado para exibir.' | t }}</p></div></ng-template></ng-container
         ><ng-container *ngSwitchCase="'conquistas-recentes'"
           ><div class="panel-heading">
-            <h2 *ngIf="!editingLayout"><img class="panel-icon" src="conquistas.png" alt="" /> {{ block.titulo || 'Conquistas recentes' }}</h2>
-            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Conquistas recentes" />
+            <h2 *ngIf="!editingLayout"><img class="panel-icon" src="conquistas.png" alt="" /> {{ block.titulo || ('Conquistas recentes' | t) }}</h2>
+            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Conquistas recentes' | t" />
           </div>
           <ul *ngIf="conquistasPreview(block).length; else noAchievements" class="achievement-list">
             <li *ngFor="let conquista of conquistasPreview(block)" class="achievement-item">
@@ -551,14 +551,14 @@
               <small>{{ tempoRelativo(conquista.desbloqueadaEm) }}</small>
             </li>
           </ul>
-          <ng-template #noAchievements><div class="empty-panel"><h3>Nenhuma conquista recente</h3><p>Conecte a Steam para acompanhar suas conquistas aqui.</p></div></ng-template></ng-container
+          <ng-template #noAchievements><div class="empty-panel"><h3>{{ 'Nenhuma conquista recente' | t }}</h3><p>{{ 'Conecte a Steam para acompanhar suas conquistas aqui.' | t }}</p></div></ng-template></ng-container
         ><ng-container *ngSwitchCase="'platinados'"
           ><div class="panel-heading">
-            <h2 *ngIf="!editingLayout"><img class="panel-icon" src="trofeu.png" alt="" /> {{ block.titulo || 'Platinados' }}</h2>
-            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Platinados" />
+            <h2 *ngIf="!editingLayout"><img class="panel-icon" src="trofeu.png" alt="" /> {{ block.titulo || ('Platinados' | t) }}</h2>
+            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Platinados' | t" />
             <!-- Abre a Biblioteca ja filtrada nos platinados: "ver todos" do bloco de platinados
                  levando pra biblioteca inteira era o oposto do que o bloco mostra. -->
-            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="openLibrary(true)">Ver todos ›</button>
+            <button *ngIf="!editingLayout" type="button" class="panel-link" (click)="openLibrary(true)">{{ 'Ver todos ›' | t }}</button>
           </div>
           <div
             *ngIf="platinumPreview(block).length; else noPlatinumPreview"
@@ -570,19 +570,19 @@
             (cdkDropListDropped)="dropPlatinum($event)"
           >
             <article *ngFor="let game of platinumPreview(block); trackBy: trackBiblioteca" class="profile-game-card library-game-card" [class.cover-unavailable]="capasSteamIndisponiveis.has(game.appId)" cdkDrag [cdkDragDisabled]="!isOwner || !editingLayout">
-              <span *ngIf="isOwner && editingLayout" class="favorite-drag-handle" cdkDragHandle aria-label="Arrastar para reordenar" title="Arrastar para reordenar">↕</span>
-              <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ hours(game.minutosJogadas) }} jogadas</span><small>100% conquistas</small></div></a>
+              <span *ngIf="isOwner && editingLayout" class="favorite-drag-handle" cdkDragHandle [attr.aria-label]="'Arrastar para reordenar' | t" [title]="'Arrastar para reordenar' | t">↕</span>
+              <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span><small>{{ '100% conquistas' | t }}</small></div></a>
               <div class="library-hover-actions" *ngIf="game.plataforma === 'steam' || game.catalogSlug">
-                <a *ngIf="game.plataforma === 'steam'" class="library-hover-btn" [href]="'https://store.steampowered.com/app/' + game.appId" target="_blank" rel="noopener">Ver na Steam</a>
-                <a *ngIf="game.catalogSlug" class="library-hover-btn primary" [href]="'/jogo/' + game.catalogSlug">Ver no catálogo</a>
+                <a *ngIf="game.plataforma === 'steam'" class="library-hover-btn" [href]="'https://store.steampowered.com/app/' + game.appId" target="_blank" rel="noopener">{{ 'Ver na Steam' | t }}</a>
+                <a *ngIf="game.catalogSlug" class="library-hover-btn primary" [href]="'/jogo/' + game.catalogSlug">{{ 'Ver no catálogo' | t }}</a>
               </div>
             </article>
           </div>
-          <ng-template #noPlatinumPreview><div class="empty-panel"><h3>Nenhum jogo platinado ainda</h3></div></ng-template></ng-container
+          <ng-template #noPlatinumPreview><div class="empty-panel"><h3>{{ 'Nenhum jogo platinado ainda' | t }}</h3></div></ng-template></ng-container
         ><ng-container *ngSwitchCase="'atividade'"
           ><div class="panel-heading">
-            <h2 *ngIf="!editingLayout">{{ block.titulo || 'Atividade recente' }}</h2>
-            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Atividade recente" />
+            <h2 *ngIf="!editingLayout">{{ block.titulo || ('Atividade recente' | t) }}</h2>
+            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Atividade recente' | t" />
           </div>
           <div class="activity-list">
             <div *ngFor="let activity of activityPreview(block)" class="activity-item">
@@ -593,25 +593,24 @@
             </div>
           </div></ng-container
         ><ng-container *ngSwitchCase="'texto'"
-          ><h2 class="custom-block-title">{{ block.titulo || 'Texto' }}</h2>
-          <p class="custom-text-content">{{ block.conteudo || 'Escreva algo sobre você.' }}</p></ng-container
+          ><h2 class="custom-block-title">{{ block.titulo || ('Texto' | t) }}</h2>
+          <p class="custom-text-content">{{ block.conteudo || ('Escreva algo sobre você.' | t) }}</p></ng-container
         ><ng-container *ngSwitchCase="'imagem'"
           ><div class="panel-heading" *ngIf="(!editingLayout && block.titulo) || editingLayout">
             <h2 *ngIf="!editingLayout && block.titulo">{{ block.titulo }}</h2>
-            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" placeholder="Titulo (opcional)" />
+            <input *ngIf="editingLayout" class="block-title-inline" [(ngModel)]="block.titulo" [maxlength]="maxTitleLength(block)" [placeholder]="'Titulo (opcional)' | t" />
           </div>
           <!-- Dica de tamanho: o quadro depende da largura do bloco e da altura da linha do grid,
                entao o numero e medido do proprio bloco (ver medirTamanhoIdeal), nao fixo. -->
           <p *ngIf="editingLayout && block.tipo === 'imagem'" class="dica-imagem">
-            <span class="dica-icone" aria-hidden="true">i</span>
+            <span class="dica-icone" aria-hidden="true">{{ 'i' | t }}</span>
             <span *ngIf="ajusteImagem(block) === 'proporcao'">
-              A imagem aparece inteira. Para preencher esta área sem sobra, use
+              {{ 'A imagem aparece inteira. Para preencher esta área sem sobra, use' | t }}
               <strong *ngIf="tamanhoIdealImagem(block)">{{ tamanhoIdealImagem(block) }}</strong>
-              <strong *ngIf="!tamanhoIdealImagem(block)">a proporção do bloco</strong>.
+              <strong *ngIf="!tamanhoIdealImagem(block)">{{ 'a proporção do bloco' | t }}</strong>.
             </span>
             <span *ngIf="ajusteImagem(block) === 'redimensionar'">
-              A imagem é recortada para preencher o bloco inteiro. Nada de espaço sobrando, mas as
-              bordas podem sair do quadro.
+              {{ 'A imagem é recortada para preencher o bloco inteiro. Nada de espaço sobrando, mas as bordas podem sair do quadro.' | t }}
             </span>
           </p>
           <!-- O quadro preenche a altura do bloco nos DOIS modos: quem muda e a imagem dentro
@@ -622,11 +621,11 @@
             class="custom-image-frame preenche"
             [attr.data-bloco-id]="block.id"
             #imgFrame
-          ><img class="custom-image" [src]="blockImageUrl(block)" alt="Imagem do perfil" (load)="onCustomImageLoad($event, block)" [ngStyle]="blockImageStyle(block, imgFrame)" /></div>
-          <ng-template #emptyImage><p>Adicione uma imagem no modo de edição.</p></ng-template></ng-container
+          ><img class="custom-image" [src]="blockImageUrl(block)" [alt]="'Imagem do perfil' | t" (load)="onCustomImageLoad($event, block)" [ngStyle]="blockImageStyle(block, imgFrame)" /></div>
+          <ng-template #emptyImage><p>{{ 'Adicione uma imagem no modo de edição.' | t }}</p></ng-template></ng-container
         ><ng-container *ngSwitchCase="'links'"
-          ><h2>{{ block.titulo || 'Links' }}</h2>
-          <div *ngIf="links(block).length; else emptyLinks" class="custom-links"><a *ngFor="let link of links(block)" [href]="link.url" target="_blank" rel="noopener">{{ link.nome }}</a></div><ng-template #emptyLinks><p>Adicione seus links no modo de edição.</p></ng-template></ng-container
+          ><h2>{{ block.titulo || ('Links' | t) }}</h2>
+          <div *ngIf="links(block).length; else emptyLinks" class="custom-links"><a *ngFor="let link of links(block)" [href]="link.url" target="_blank" rel="noopener">{{ link.nome }}</a></div><ng-template #emptyLinks><p>{{ 'Adicione seus links no modo de edição.' | t }}</p></ng-template></ng-container
         ></ng-container
       >
     </article>
@@ -634,7 +633,7 @@
 
   <section class="panel favorites-only" *ngIf="activeTab === 'jogosFavoritos'" [appEntradaAnimada]="animarTrocaDeAba">
     <div class="panel-heading">
-      <h2>Jogos favoritos</h2>
+      <h2>{{ 'Jogos favoritos' | t }}</h2>
       <div class="favorites-heading-actions">
         <button
           *ngIf="isOwner && profile.favoritos.length"
@@ -643,12 +642,12 @@
           [class.editing]="editingFavorites"
           (click)="toggleFavoritesEdit()"
         >
-          {{ editingFavorites ? 'Concluir' : 'Organizar' }}
+          {{ editingFavorites ? ('Concluir' | t) : ('Organizar' | t) }}
         </button>
-        <a *ngIf="isOwner" routerLink="/catalogo" class="panel-link">Explorar catálogo</a>
+        <a *ngIf="isOwner" routerLink="/catalogo" class="panel-link">{{ 'Explorar catálogo' | t }}</a>
       </div>
     </div>
-    <p *ngIf="isOwner && editingFavorites" class="favorites-reorder-hint">Arraste os cards para reordenar e use Remover para tirar um jogo. A ordem e salva automaticamente.</p>
+    <p *ngIf="isOwner && editingFavorites" class="favorites-reorder-hint">{{ 'Arraste os cards para reordenar e use Remover para tirar um jogo. A ordem e salva automaticamente.' | t }}</p>
     <div
       *ngIf="profile.favoritos.length; else noFavorites"
       class="profile-game-grid grid-completo favorites-gallery"
@@ -659,38 +658,38 @@
       (cdkDropListDropped)="dropFavorite($event)"
     >
       <article *ngFor="let game of profile.favoritos; trackBy: trackJogoPerfil" class="profile-game-card" cdkDrag [cdkDragDisabled]="!isOwner || !editingFavorites">
-        <span *ngIf="isOwner && editingFavorites" class="favorite-drag-handle" cdkDragHandle aria-label="Arrastar para reordenar" title="Arrastar para reordenar">↕</span>
-        <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener"><img [src]="favoriteImage(game)" [alt]="game.titulo" /><div class="game-card-shade"></div><span *ngIf="game.steamAppId != null" class="game-platform"><img src="store-logos/steam.svg" alt="Steam" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><ng-container *ngIf="game.steamAppId != null; else favoriteCatalogDetail"><span *ngIf="game.minutosJogadas != null">{{ hours(game.minutosJogadas) }} jogadas</span><small *ngIf="favoriteAchievementProgress(game) != null">{{ favoriteAchievementProgress(game) }}% conquistas</small></ng-container><ng-template #favoriteCatalogDetail><span *ngIf="game.ehDlc" class="favorite-tag">DLC</span><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : 'Preço indisponível' }}</strong></ng-template></div></a>
+        <span *ngIf="isOwner && editingFavorites" class="favorite-drag-handle" cdkDragHandle [attr.aria-label]="'Arrastar para reordenar' | t" [title]="'Arrastar para reordenar' | t">↕</span>
+        <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener"><img [src]="favoriteImage(game)" [alt]="game.titulo" /><div class="game-card-shade"></div><span *ngIf="game.steamAppId != null" class="game-platform"><img src="store-logos/steam.svg" [alt]="'Steam' | t" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><ng-container *ngIf="game.steamAppId != null; else favoriteCatalogDetail"><span *ngIf="game.minutosJogadas != null">{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span><small *ngIf="favoriteAchievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: favoriteAchievementProgress(game) } }}</small></ng-container><ng-template #favoriteCatalogDetail><span *ngIf="game.ehDlc" class="favorite-tag">{{ 'DLC' | t }}</span><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : ('Preço indisponível' | t) }}</strong></ng-template></div></a>
         <button
           *ngIf="isOwner && editingFavorites"
           type="button"
           class="remove-favorite gallery-remove"
           (click)="removePersonalFavorite(game)"
         >
-          Remover
+          {{ 'Remover' | t }}
         </button>
       </article>
     </div>
     <ng-template #noFavorites
       ><div class="empty-panel">
         <img src="jogos-favoritos.png" alt="" />
-        <h3>Nenhum jogo favorito ainda</h3>
-        <p *ngIf="isOwner">Abra um jogo para adiciona-lo aos favoritos pessoais.</p>
-        <p *ngIf="!isOwner">Este perfil ainda não possui jogos favoritos.</p>
+        <h3>{{ 'Nenhum jogo favorito ainda' | t }}</h3>
+        <p *ngIf="isOwner">{{ 'Abra um jogo para adiciona-lo aos favoritos pessoais.' | t }}</p>
+        <p *ngIf="!isOwner">{{ 'Este perfil ainda não possui jogos favoritos.' | t }}</p>
       </div></ng-template
     >
   </section>
 
   <section class="panel collections-panel" *ngIf="activeTab === 'colecoes'" [appEntradaAnimada]="animarTrocaDeAba">
     <div class="panel-heading">
-      <h2>Coleções</h2>
+      <h2>{{ 'Coleções' | t }}</h2>
       <div class="panel-heading-actions">
         <label *ngIf="isOwner && editingCollections && profile.temColecaoWishlistSteam" class="wishlist-visibility-toggle">
           <input type="checkbox" [checked]="profile.mostrarWishlistSteam" (change)="alternarMostrarWishlistSteam($any($event.target).checked)" />
-          Mostrar lista de desejos Steam
+          {{ 'Mostrar lista de desejos Steam' | t }}
         </label>
         <button *ngIf="isOwner" type="button" class="panel-link" [class.editing]="editingCollections" (click)="toggleCollectionsEdit()">
-          {{ editingCollections ? 'Concluir' : 'Organizar' }}
+          {{ editingCollections ? ('Concluir' | t) : ('Organizar' | t) }}
         </button>
       </div>
     </div>
@@ -699,12 +698,12 @@
       <input
         [(ngModel)]="novaColecaoNome"
         maxlength="40"
-        placeholder="Nome da nova coleção (ex: Quero jogar em 2027)"
-        aria-label="Nome da nova coleção"
+        [placeholder]="'Nome da nova coleção (ex: Quero jogar em 2027)' | t"
+        [attr.aria-label]="'Nome da nova coleção' | t"
         (keyup.enter)="criarColecao()"
       />
       <button type="button" class="save-btn" (click)="criarColecao()" [disabled]="!novaColecaoNome.trim() || criandoColecao">
-        {{ criandoColecao ? 'Criando...' : 'Criar coleção' }}
+        {{ criandoColecao ? ('Criando...' | t) : ('Criar coleção' | t) }}
       </button>
     </div>
 
@@ -715,12 +714,12 @@
             <input
               [(ngModel)]="renomearColecaoNome"
               maxlength="40"
-              aria-label="Novo nome da coleção"
+              [attr.aria-label]="'Novo nome da coleção' | t"
               (keyup.enter)="salvarRenomearColecao(colecao)"
               (keyup.escape)="cancelarRenomearColecao()"
             />
-            <button type="button" class="save-btn" (click)="salvarRenomearColecao(colecao)" [disabled]="!renomearColecaoNome.trim()">Salvar</button>
-            <button type="button" class="ghost-btn" (click)="cancelarRenomearColecao()">Cancelar</button>
+            <button type="button" class="save-btn" (click)="salvarRenomearColecao(colecao)" [disabled]="!renomearColecaoNome.trim()">{{ 'Salvar' | t }}</button>
+            <button type="button" class="ghost-btn" (click)="cancelarRenomearColecao()">{{ 'Cancelar' | t }}</button>
           </ng-container>
           <ng-template #tituloColecao>
             <button type="button" class="collection-toggle" (click)="toggleColecaoExpandida(colecao)" [attr.aria-expanded]="colecaoExpandida(colecao)">
@@ -728,11 +727,11 @@
               <h3>{{ colecao.nome }}</h3>
               <span class="collection-count">{{ colecao.jogos.length }} {{ colecao.jogos.length === 1 ? 'jogo' : 'jogos' }}</span>
             </button>
-            <span *ngIf="colecao.origemSistema" class="collection-badge" title="Sincronizada automaticamente com sua wishlist da Steam">Sincronizada com a Steam</span>
+            <span *ngIf="colecao.origemSistema" class="collection-badge" [title]="'Sincronizada automaticamente com sua wishlist da Steam' | t">{{ 'Sincronizada com a Steam' | t }}</span>
             <div *ngIf="isOwner && editingCollections && !colecao.origemSistema" class="collection-actions">
-              <button type="button" class="panel-link" (click)="abrirGerenciarJogos(colecao)">Gerenciar jogos</button>
-              <button type="button" class="panel-link" (click)="iniciarRenomearColecao(colecao)">Renomear</button>
-              <button type="button" class="panel-link danger" (click)="excluirColecao(colecao)">Excluir</button>
+              <button type="button" class="panel-link" (click)="abrirGerenciarJogos(colecao)">{{ 'Gerenciar jogos' | t }}</button>
+              <button type="button" class="panel-link" (click)="iniciarRenomearColecao(colecao)">{{ 'Renomear' | t }}</button>
+              <button type="button" class="panel-link danger" (click)="excluirColecao(colecao)">{{ 'Excluir' | t }}</button>
             </div>
           </ng-template>
         </div>
@@ -740,11 +739,11 @@
         <ng-container *ngIf="colecaoExpandida(colecao)">
           <div *ngIf="colecao.jogos.length; else colecaoVazia" class="profile-game-grid grid-completo">
             <article *ngFor="let game of colecao.jogos; trackBy: trackJogoPerfil" class="profile-game-card">
-              <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener"><img [src]="favoriteImage(game)" [alt]="game.titulo" /><div class="game-card-shade"></div><span *ngIf="game.steamAppId != null" class="game-platform"><img src="store-logos/steam.svg" alt="Steam" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><ng-container *ngIf="game.steamAppId != null; else colecaoCatalogDetail"><span *ngIf="game.minutosJogadas != null">{{ hours(game.minutosJogadas) }} jogadas</span><small *ngIf="favoriteAchievementProgress(game) != null">{{ favoriteAchievementProgress(game) }}% conquistas</small></ng-container><ng-template #colecaoCatalogDetail><span *ngIf="game.ehDlc" class="favorite-tag">DLC</span><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : 'Preço indisponível' }}</strong></ng-template></div></a>
+              <a [href]="favoriteUrl(game)" [attr.target]="game.slug ? null : '_blank'" rel="noopener"><img [src]="favoriteImage(game)" [alt]="game.titulo" /><div class="game-card-shade"></div><span *ngIf="game.steamAppId != null" class="game-platform"><img src="store-logos/steam.svg" [alt]="'Steam' | t" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><ng-container *ngIf="game.steamAppId != null; else colecaoCatalogDetail"><span *ngIf="game.minutosJogadas != null">{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span><small *ngIf="favoriteAchievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: favoriteAchievementProgress(game) } }}</small></ng-container><ng-template #colecaoCatalogDetail><span *ngIf="game.ehDlc" class="favorite-tag">{{ 'DLC' | t }}</span><strong>{{ game.precoMinimo != null ? formatPrice(game.precoMinimo) : ('Preço indisponível' | t) }}</strong></ng-template></div></a>
             </article>
           </div>
           <ng-template #colecaoVazia>
-            <p class="collection-empty">Nenhum jogo nesta coleção ainda.</p>
+            <p class="collection-empty">{{ 'Nenhum jogo nesta coleção ainda.' | t }}</p>
           </ng-template>
         </ng-container>
       </article>
@@ -753,22 +752,22 @@
     <ng-template #semColecoes
       ><div class="empty-panel">
         <img src="jogos-favoritos.png" alt="" />
-        <h3>Nenhuma coleção ainda</h3>
-        <p *ngIf="isOwner">Use o botão Organizar para criar sua primeira lista de jogos.</p>
-        <p *ngIf="!isOwner">Este perfil ainda não possui coleções.</p>
+        <h3>{{ 'Nenhuma coleção ainda' | t }}</h3>
+        <p *ngIf="isOwner">{{ 'Use o botão Organizar para criar sua primeira lista de jogos.' | t }}</p>
+        <p *ngIf="!isOwner">{{ 'Este perfil ainda não possui coleções.' | t }}</p>
       </div></ng-template
     >
 
     <div *ngIf="gerenciandoColecao" class="block-image-crop-backdrop" (click)="fecharGerenciarJogos()">
       <div class="collection-manage-modal" (click)="$event.stopPropagation()">
         <div class="collection-manage-header">
-          <h3>Gerenciar jogos — {{ gerenciandoColecao.nome }}</h3>
-          <button type="button" class="ghost-btn" (click)="fecharGerenciarJogos()">Fechar</button>
+          <h3>{{ 'Gerenciar jogos — {colecao}' | t: { colecao: gerenciandoColecao.nome } }}</h3>
+          <button type="button" class="ghost-btn" (click)="fecharGerenciarJogos()">{{ 'Fechar' | t }}</button>
         </div>
 
         <div class="collection-manage-tabs">
-          <button type="button" [class.active]="fonteGerenciar === 'biblioteca'" (click)="trocarFonteGerenciar('biblioteca')">Minha biblioteca</button>
-          <button type="button" [class.active]="fonteGerenciar === 'catalogo'" (click)="trocarFonteGerenciar('catalogo')">Buscar no catálogo</button>
+          <button type="button" [class.active]="fonteGerenciar === 'biblioteca'" (click)="trocarFonteGerenciar('biblioteca')">{{ 'Minha biblioteca' | t }}</button>
+          <button type="button" [class.active]="fonteGerenciar === 'catalogo'" (click)="trocarFonteGerenciar('catalogo')">{{ 'Buscar no catálogo' | t }}</button>
         </div>
 
         <input
@@ -776,14 +775,14 @@
           type="search"
           [(ngModel)]="buscaGerenciar"
           (ngModelChange)="fonteGerenciar === 'catalogo' && onBuscaCatalogoChange()"
-          [placeholder]="fonteGerenciar === 'biblioteca' ? 'Buscar na sua biblioteca' : 'Buscar jogos no catálogo'"
-          aria-label="Buscar jogos"
+          [placeholder]="fonteGerenciar === 'biblioteca' ? ('Buscar na sua biblioteca' | t) : ('Buscar jogos no catálogo' | t)"
+          [attr.aria-label]="'Buscar jogos' | t"
         />
 
         <div class="collection-manage-list">
           <ng-container *ngIf="fonteGerenciar === 'biblioteca'">
-            <p *ngIf="carregandoBiblioteca" class="collection-manage-hint">Carregando sua biblioteca...</p>
-            <p *ngIf="!carregandoBiblioteca && !bibliotecaCompleta.length" class="collection-manage-hint">Conecte a Steam para ver sua biblioteca aqui.</p>
+            <p *ngIf="carregandoBiblioteca" class="collection-manage-hint">{{ 'Carregando sua biblioteca...' | t }}</p>
+            <p *ngIf="!carregandoBiblioteca && !bibliotecaCompleta.length" class="collection-manage-hint">{{ 'Conecte a Steam para ver sua biblioteca aqui.' | t }}</p>
             <button
               *ngFor="let jogo of bibliotecaFiltrada"
               type="button"
@@ -793,14 +792,14 @@
             >
               <img [src]="steamCapaHorizontal(jogo.appId)" [alt]="jogo.titulo" loading="lazy" />
               <span class="collection-manage-title">{{ jogo.titulo }}</span>
-              <span class="collection-manage-toggle">{{ colecaoTemSteam(jogo.appId) ? '✓ Na lista' : '+ Adicionar' }}</span>
+              <span class="collection-manage-toggle">{{ colecaoTemSteam(jogo.appId) ? ('✓ Na lista' | t) : ('+ Adicionar' | t) }}</span>
             </button>
           </ng-container>
 
           <ng-container *ngIf="fonteGerenciar === 'catalogo'">
-            <p *ngIf="buscaGerenciar.trim().length < 2" class="collection-manage-hint">Digite ao menos 2 letras para buscar.</p>
-            <p *ngIf="buscandoCatalogo" class="collection-manage-hint">Buscando...</p>
-            <p *ngIf="!buscandoCatalogo && buscaGerenciar.trim().length >= 2 && !resultadosCatalogo.length" class="collection-manage-hint">Nenhum jogo encontrado.</p>
+            <p *ngIf="buscaGerenciar.trim().length < 2" class="collection-manage-hint">{{ 'Digite ao menos 2 letras para buscar.' | t }}</p>
+            <p *ngIf="buscandoCatalogo" class="collection-manage-hint">{{ 'Buscando...' | t }}</p>
+            <p *ngIf="!buscandoCatalogo && buscaGerenciar.trim().length >= 2 && !resultadosCatalogo.length" class="collection-manage-hint">{{ 'Nenhum jogo encontrado.' | t }}</p>
             <button
               *ngFor="let jogo of resultadosCatalogo"
               type="button"
@@ -810,7 +809,7 @@
             >
               <img [src]="jogo.coverUrl || 'jogos-favoritos.png'" [alt]="jogo.title" loading="lazy" />
               <span class="collection-manage-title">{{ jogo.title }}</span>
-              <span class="collection-manage-toggle">{{ colecaoTemJogo(jogo.slug) ? '✓ Na lista' : '+ Adicionar' }}</span>
+              <span class="collection-manage-toggle">{{ colecaoTemJogo(jogo.slug) ? ('✓ Na lista' | t) : ('+ Adicionar' | t) }}</span>
             </button>
           </ng-container>
         </div>
@@ -820,41 +819,40 @@
 
   <section class="panel library-list-panel" *ngIf="activeTab === 'biblioteca'" [appEntradaAnimada]="animarTrocaDeAba">
     <div class="panel-heading">
-      <h2>Biblioteca</h2>
+      <h2>{{ 'Biblioteca' | t }}</h2>
       <span
-        >{{ libraryGames.length }} de
-        {{ profile.totalJogosBiblioteca ?? profile.biblioteca.length }} jogos</span
+        >{{ '{n} de {total} jogos' | t: { n: libraryGames.length, total: profile.totalJogosBiblioteca ?? profile.biblioteca.length } }}</span
       >
     </div>
     <div class="library-controls" *ngIf="profile.biblioteca.length">
       <input
         type="search"
         [(ngModel)]="librarySearch"
-        placeholder="Buscar na biblioteca"
-        aria-label="Buscar na biblioteca"
+        [placeholder]="'Buscar na biblioteca' | t"
+        [attr.aria-label]="'Buscar na biblioteca' | t"
       />
-      <select *ngIf="profile.plataformasConectadas.length > 1" [(ngModel)]="libraryPlatformFilter" aria-label="Filtrar por plataforma">
-        <option value="todos">Todas as plataformas</option>
-        <option value="steam">Steam</option>
-        <option value="xbox">Xbox</option>
+      <select *ngIf="profile.plataformasConectadas.length > 1" [(ngModel)]="libraryPlatformFilter" [attr.aria-label]="'Filtrar por plataforma' | t">
+        <option value="todos">{{ 'Todas as plataformas' | t }}</option>
+        <option value="steam">{{ 'Steam' | t }}</option>
+        <option value="xbox">{{ 'Xbox' | t }}</option>
       </select>
-      <select [(ngModel)]="libraryOrder" aria-label="Ordenar biblioteca">
-        <option value="tempo">Mais jogados</option>
-        <option value="conquistas">Mais conquistas</option>
-        <option value="nome">Nome</option>
+      <select [(ngModel)]="libraryOrder" [attr.aria-label]="'Ordenar biblioteca' | t">
+        <option value="tempo">{{ 'Mais jogados' | t }}</option>
+        <option value="conquistas">{{ 'Mais conquistas' | t }}</option>
+        <option value="nome">{{ 'Nome' | t }}</option>
       </select>
       <!-- Chip em vez de filtro escondido: sem ele a lista simplesmente apareceria curta e
            pareceria que a biblioteca encolheu. Clicar remove o filtro. -->
-      <button *ngIf="librarySoPlatinados" type="button" class="library-chip" (click)="librarySoPlatinados = false" title="Mostrar a biblioteca inteira">
-        <img src="trofeu.png" alt="" /> Só platinados <span aria-hidden="true">✕</span>
+      <button *ngIf="librarySoPlatinados" type="button" class="library-chip" (click)="librarySoPlatinados = false" [title]="'Mostrar a biblioteca inteira' | t">
+        <img src="trofeu.png" alt="" /> {{ 'Só platinados' | t }} <span aria-hidden="true">✕</span>
       </button>
     </div>
     <div class="profile-game-grid grid-completo library-gallery" *ngIf="libraryGames.length; else emptyLibrary">
       <article *ngFor="let game of libraryGames; trackBy: trackBiblioteca" class="profile-game-card library-game-card" [class.cover-unavailable]="capasSteamIndisponiveis.has(game.appId)">
-        <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ hours(game.minutosJogadas) }} jogadas</span><small *ngIf="achievementProgress(game) != null">{{ achievementProgress(game) }}% conquistas</small></div></a>
+        <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span><small *ngIf="achievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: achievementProgress(game) } }}</small></div></a>
         <div class="library-hover-actions" *ngIf="game.plataforma === 'steam' || game.catalogSlug">
-          <a *ngIf="game.plataforma === 'steam'" class="library-hover-btn" [href]="'https://store.steampowered.com/app/' + game.appId" target="_blank" rel="noopener">Ver na Steam</a>
-          <a *ngIf="game.catalogSlug" class="library-hover-btn primary" [href]="'/jogo/' + game.catalogSlug">Ver no catálogo</a>
+          <a *ngIf="game.plataforma === 'steam'" class="library-hover-btn" [href]="'https://store.steampowered.com/app/' + game.appId" target="_blank" rel="noopener">{{ 'Ver na Steam' | t }}</a>
+          <a *ngIf="game.catalogSlug" class="library-hover-btn primary" [href]="'/jogo/' + game.catalogSlug">{{ 'Ver no catálogo' | t }}</a>
         </div>
         <button
           *ngIf="isOwner && game.plataforma === 'steam'"
@@ -864,8 +862,8 @@
           (click)="toggleSteamFavorite(game)"
           [title]="
             isSteamFavorite(game.appId)
-              ? 'Remover dos jogos favoritos'
-              : 'Adicionar aos jogos favoritos'
+              ? ('Remover dos jogos favoritos' | t)
+              : ('Adicionar aos jogos favoritos' | t)
           "
         >
           <img src="jogos-favoritos.png" alt="" />
@@ -875,8 +873,8 @@
     <ng-template #emptyLibrary
       ><div class="empty-panel">
         <img src="biblioteca.png" alt="" />
-        <h3>Biblioteca vazia</h3>
-        <p>Nenhum jogo sincronizado para exibir.</p>
+        <h3>{{ 'Biblioteca vazia' | t }}</h3>
+        <p>{{ 'Nenhum jogo sincronizado para exibir.' | t }}</p>
       </div></ng-template
     >
   </section>
@@ -888,13 +886,13 @@
   </div>
   <div class="page-content unavailable" *ngIf="!loading && missing">
     <ng-container *ngIf="!falhaCarregamento; else perfilFalhou">
-      <h1>Página não encontrada</h1>
-      <p>Este endereço não existe ou o perfil não está público.</p>
+      <h1>{{ 'Página não encontrada' | t }}</h1>
+      <p>{{ 'Este endereço não existe ou o perfil não está público.' | t }}</p>
     </ng-container>
     <ng-template #perfilFalhou>
-      <h1>Perfil indisponível</h1>
-      <p>Não foi possível carregar este perfil agora. Tente novamente em instantes.</p>
+      <h1>{{ 'Perfil indisponível' | t }}</h1>
+      <p>{{ 'Não foi possível carregar este perfil agora. Tente novamente em instantes.' | t }}</p>
     </ng-template>
-    <a routerLink="/" class="btn-primary unavailable-home">Voltar ao início</a>
+    <a routerLink="/" class="btn-primary unavailable-home">{{ 'Voltar ao início' | t }}</a>
   </div>
 </ng-template>

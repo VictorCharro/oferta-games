@@ -1,0 +1,52 @@
+<button
+  type="button"
+  class="seletor-botao"
+  (click)="alternar($event)"
+  [attr.aria-expanded]="aberto"
+  aria-haspopup="true"
+  [attr.aria-label]="'Idioma e moeda' | t"
+  [title]="'Idioma e moeda' | t"
+>
+  <img class="bandeira" [src]="bandeira" alt="" width="22" height="16" />
+</button>
+
+<div class="seletor-painel" *ngIf="aberto" animate.enter="menu-entrar" animate.leave="menu-sair" role="dialog" [attr.aria-label]="'Idioma e moeda' | t">
+  <p class="seletor-titulo">{{ 'Idioma' | t }}</p>
+  <button type="button" class="seletor-opcao" [class.ativa]="idioma === 'pt'" (click)="escolherIdioma('pt')" lang="pt-BR">
+    <img src="bandeiras/br.svg" alt="" width="20" height="14" /> Português (Brasil)
+    <span class="marca" *ngIf="idioma === 'pt'" aria-hidden="true">✓</span>
+  </button>
+  <button type="button" class="seletor-opcao" [class.ativa]="idioma === 'en'" (click)="escolherIdioma('en')" lang="en">
+    <img src="bandeiras/us.svg" alt="" width="20" height="14" /> English
+    <span class="marca" *ngIf="idioma === 'en'" aria-hidden="true">✓</span>
+  </button>
+
+  <p class="seletor-titulo">{{ 'Moeda' | t }}</p>
+  <button type="button" class="seletor-opcao" [class.ativa]="moeda.regiao() === 'BR'" (click)="escolherMoeda('BR')">
+    R$ · BRL <span class="opcao-detalhe">{{ 'Preços do Brasil' | t }}</span>
+    <span class="marca" *ngIf="moeda.regiao() === 'BR'" aria-hidden="true">✓</span>
+  </button>
+  <button type="button" class="seletor-opcao" [class.ativa]="moeda.regiao() === 'US'" (click)="escolherMoeda('US')">
+    US$ · USD <span class="opcao-detalhe">{{ 'Preços dos EUA' | t }}</span>
+    <span class="marca" *ngIf="moeda.regiao() === 'US'" aria-hidden="true">✓</span>
+  </button>
+</div>
+
+<!-- Sugestao de idioma (uma vez): escrita no idioma SUGERIDO, nao no da pagina — quem precisa dela
+     e justamente quem nao le o idioma atual. -->
+<div class="seletor-sugestao" *ngIf="sugestao" animate.enter="menu-entrar" animate.leave="menu-sair" role="status">
+  <ng-container *ngIf="sugestao === 'en'">
+    <p lang="en">This site is also available in English.</p>
+    <div class="sugestao-acoes">
+      <button type="button" class="sugestao-sim" (click)="escolherIdioma('en')" lang="en">Switch to English</button>
+      <button type="button" class="sugestao-nao" (click)="recusarSugestao()" lang="pt-BR">Continuar em português</button>
+    </div>
+  </ng-container>
+  <ng-container *ngIf="sugestao === 'pt'">
+    <p lang="pt-BR">Este site também está em português.</p>
+    <div class="sugestao-acoes">
+      <button type="button" class="sugestao-sim" (click)="escolherIdioma('pt')" lang="pt-BR">Ver em português</button>
+      <button type="button" class="sugestao-nao" (click)="recusarSugestao()" lang="en">Stay in English</button>
+    </div>
+  </ng-container>
+</div>

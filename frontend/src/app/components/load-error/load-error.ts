@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { StatusResposta } from '../../services/status-resposta';
+import { Traducao } from '../../i18n/traducao';
 
 @Component({
   selector: 'app-load-error',
@@ -8,7 +9,9 @@ import { StatusResposta } from '../../services/status-resposta';
   styleUrl: './load-error.scss',
 })
 export class LoadError {
-  @Input() message = 'Não foi possível carregar os dados.';
+  private readonly i18n = inject(Traducao);
+  // Quem usa passa a mensagem ja traduzida ([message]="'...' | t"); esta e so a padrao.
+  @Input() message = this.i18n.t('Não foi possível carregar os dados.');
   @Output() retry = new EventEmitter<void>();
 
   // Toda pagina que mostra erro de carregamento passa por este componente, entao marcar o 503 aqui

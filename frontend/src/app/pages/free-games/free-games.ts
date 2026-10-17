@@ -1,7 +1,9 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { GameService, TopDeal } from '../../services/game';
 import { PlatformBrand, storeBrand, storePlatforms } from '../../services/store-brand';
 import { SeoService } from '../../services/seo';
+import { Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 @Component({
   selector: 'app-free-games',
@@ -10,6 +12,8 @@ import { SeoService } from '../../services/seo';
   styleUrl: './free-games.scss',
 })
 export class FreeGames implements OnInit {
+  private readonly i18n = inject(Traducao);
+  private readonly moeda = inject(Moeda);
   games: TopDeal[] = [];
   loading = true;
   error = false;
@@ -18,8 +22,8 @@ export class FreeGames implements OnInit {
 
   ngOnInit() {
     this.seo.set({
-      title: 'Jogos gratuitos',
-      description: 'Jogos disponíveis gratuitamente agora nas principais lojas.',
+      title: this.i18n.t('Jogos gratuitos'),
+      description: this.i18n.t('Jogos disponíveis gratuitamente agora nas principais lojas.'),
       path: '/gratuitos',
     });
     this.load();
@@ -41,7 +45,7 @@ export class FreeGames implements OnInit {
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.moeda.formatar(n);
   }
   storeLogo(storeName?: string | null): string {
     return storeBrand(storeName).logo;

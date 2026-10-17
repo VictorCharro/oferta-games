@@ -3,10 +3,10 @@
     <div class="profile-main">
       <div class="avatar-editor">
         <div class="profile-avatar">
-          <img *ngIf="avatarUrl; else avatarInitial" [src]="avatarUrl" alt="Foto de perfil" />
+          <img *ngIf="avatarUrl; else avatarInitial" [src]="avatarUrl" [alt]="'Foto de perfil' | t" />
           <ng-template #avatarInitial>{{ initial }}</ng-template>
         </div>
-        <label class="avatar-action" for="profile-avatar-input">Trocar foto</label>
+        <label class="avatar-action" for="profile-avatar-input">{{ 'Trocar foto' | t }}</label>
         <input id="profile-avatar-input" type="file" accept="image/*" (change)="onAvatarSelected($event)" />
       </div>
       <div class="profile-identity">
@@ -14,20 +14,20 @@
         <p>{{ auth.user?.email }}</p>
         <div class="public-profile-url" *ngIf="publicProfileUrl">
           <a [href]="publicProfileUrl" target="_blank" rel="noopener">{{ publicProfileUrl }}</a>
-          <button type="button" (click)="copyPublicProfileUrl()">Copiar link</button>
+          <button type="button" (click)="copyPublicProfileUrl()">{{ 'Copiar link' | t }}</button>
         </div>
         <div class="bio-editor" *ngIf="editingBio; else bioPreview">
           <textarea
             [(ngModel)]="bioDraft"
             maxlength="180"
             rows="3"
-            placeholder="Conte um pouco sobre você como jogador"
+            [placeholder]="'Conte um pouco sobre você como jogador' | t"
           ></textarea>
           <div class="bio-actions">
             <span>{{ bioDraft.length }}/180</span>
-            <button class="ghost-btn" type="button" (click)="cancelBio()" [disabled]="savingBio">Cancelar</button>
+            <button class="ghost-btn" type="button" (click)="cancelBio()" [disabled]="savingBio">{{ 'Cancelar' | t }}</button>
             <button class="save-btn" type="button" (click)="saveBio()" [disabled]="savingBio">
-              {{ savingBio ? 'Salvando...' : 'Salvar bio' }}
+              {{ savingBio ? ('Salvando...' | t) : ('Salvar bio' | t) }}
             </button>
           </div>
         </div>
@@ -40,15 +40,15 @@
     </div>
 
     <div class="gameplay-panel">
-      <h2>Estatísticas de gameplay</h2>
+      <h2>{{ 'Estatísticas de gameplay' | t }}</h2>
       <div class="gameplay-grid">
         <div class="gameplay-stat">
-          <span>Total de horas jogadas</span>
+          <span>{{ 'Total de horas jogadas' | t }}</span>
           <strong>{{ steamStatus?.conectada ? formatHours(steamStatus!.totalMinutos) : '--' }}</strong>
-          <small *ngIf="!steamStatus?.conectada">Conecte uma plataforma</small>
+          <small *ngIf="!steamStatus?.conectada">{{ 'Conecte uma plataforma' | t }}</small>
         </div>
         <div class="platform-hours">
-          <span>Horas por plataforma</span>
+          <span>{{ 'Horas por plataforma' | t }}</span>
           <ng-container *ngIf="platformHours.length; else noPlatformHours">
             <div class="platform-pill" *ngFor="let platform of platformHours">
               <img [src]="platform.logo" [alt]="platform.name" />
@@ -58,47 +58,47 @@
           </ng-container>
           <ng-template #noPlatformHours>
             <strong>--</strong>
-            <small>Conecte uma plataforma</small>
+            <small>{{ 'Conecte uma plataforma' | t }}</small>
           </ng-template>
         </div>
         <div class="gameplay-stat trophy">
-          <span>Total de conquistas</span>
+          <span>{{ 'Total de conquistas' | t }}</span>
           <strong>{{ steamStatus?.conectada ? (steamStatus!.conquistasDesbloqueadas + '/' + steamStatus!.conquistasTotal) : '--' }}</strong>
-          <small *ngIf="!steamStatus?.conectada">Conecte uma plataforma</small>
+          <small *ngIf="!steamStatus?.conectada">{{ 'Conecte uma plataforma' | t }}</small>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="profile-tabs" aria-label="Seções do perfil">
-    <button type="button" [class.active]="activeTab === 'resumo'" (click)="activeTab = 'resumo'">Resumo</button>
-    <button type="button" [class.active]="activeTab === 'jogosFavoritos'" (click)="activeTab = 'jogosFavoritos'">Jogos favoritos</button>
-    <button type="button" [class.active]="activeTab === 'biblioteca'" (click)="activeTab = 'biblioteca'">Biblioteca</button>
+  <section class="profile-tabs" [attr.aria-label]="'Seções do perfil' | t">
+    <button type="button" [class.active]="activeTab === 'resumo'" (click)="activeTab = 'resumo'">{{ 'Resumo' | t }}</button>
+    <button type="button" [class.active]="activeTab === 'jogosFavoritos'" (click)="activeTab = 'jogosFavoritos'">{{ 'Jogos favoritos' | t }}</button>
+    <button type="button" [class.active]="activeTab === 'biblioteca'" (click)="activeTab = 'biblioteca'">{{ 'Biblioteca' | t }}</button>
   </section>
 
   <section class="profile-stats" *ngIf="activeTab === 'resumo'">
     <article class="stat-card">
       <div class="stat-icon heart"><img src="jogos-favoritos.png" alt="" /></div>
       <div>
-        <span>Jogos favoritos</span>
+        <span>{{ 'Jogos favoritos' | t }}</span>
         <strong>--</strong>
-        <small>Em breve no perfil</small>
+        <small>{{ 'Em breve no perfil' | t }}</small>
       </div>
     </article>
     <article class="stat-card">
       <div class="stat-icon time"><img src="horas-jogadas.png" alt="" /></div>
       <div>
-        <span>Horas jogadas</span>
+        <span>{{ 'Horas jogadas' | t }}</span>
         <strong>{{ steamStatus?.conectada ? formatHours(steamStatus!.totalMinutos) : '--' }}</strong>
-        <small *ngIf="!steamStatus?.conectada">Conecte uma plataforma</small>
+        <small *ngIf="!steamStatus?.conectada">{{ 'Conecte uma plataforma' | t }}</small>
       </div>
     </article>
     <article class="stat-card">
       <div class="stat-icon trophy"><img src="conquistas.png" alt="" /></div>
       <div>
-        <span>Conquistas</span>
+        <span>{{ 'Conquistas' | t }}</span>
         <strong>{{ steamStatus?.conectada ? (steamStatus!.conquistasDesbloqueadas + '/' + steamStatus!.conquistasTotal) : '--' }}</strong>
-        <small *ngIf="!steamStatus?.conectada">Conecte uma plataforma</small>
+        <small *ngIf="!steamStatus?.conectada">{{ 'Conecte uma plataforma' | t }}</small>
       </div>
     </article>
   </section>
@@ -106,7 +106,7 @@
   <section class="profile-grid" *ngIf="activeTab === 'resumo'">
     <article class="panel favorites-panel">
       <div class="panel-header">
-        <h2>Jogos favoritos</h2>
+        <h2>{{ 'Jogos favoritos' | t }}</h2>
       </div>
 
       <div class="favorite-list" *ngIf="false; else emptyFavorites">
@@ -115,16 +115,16 @@
           <div class="favorite-info">
             <h3>{{ game.title }}</h3>
             <div class="favorite-tags">
-              <span>Favorito do perfil</span>
-              <span *ngIf="game.isDlc">DLC</span>
+              <span>{{ 'Favorito do perfil' | t }}</span>
+              <span *ngIf="game.isDlc">{{ 'DLC' | t }}</span>
             </div>
             <div class="progress-line">
-              <span>Menor preço</span>
+              <span>{{ 'Menor preço' | t }}</span>
               <div class="progress-track"><span></span></div>
             </div>
           </div>
           <div class="favorite-price">
-            <span>Oferta atual</span>
+            <span>{{ 'Oferta atual' | t }}</span>
             <strong>{{ formatPrice(game.minPrice) }}</strong>
           </div>
         </a>
@@ -133,32 +133,32 @@
       <ng-template #emptyFavorites>
         <div class="empty-panel">
           <img src="jogos-favoritos.png" alt="" />
-          <h3>Nenhum jogo favorito ainda</h3>
-          <p>Em breve você poderá escolher jogos favoritos pessoais para exibir no perfil.</p>
+          <h3>{{ 'Nenhum jogo favorito ainda' | t }}</h3>
+          <p>{{ 'Em breve você poderá escolher jogos favoritos pessoais para exibir no perfil.' | t }}</p>
         </div>
       </ng-template>
     </article>
 
     <aside class="side-stack">
       <article class="panel library-panel">
-        <h2>Resumo da biblioteca</h2>
+        <h2>{{ 'Resumo da biblioteca' | t }}</h2>
         <div class="library-content">
           <div class="library-total">
             <div class="library-icon"><img src="biblioteca.png" alt="" /></div>
             <strong>{{ steamStatus?.conectada ? steamStatus!.totalJogos : '--' }}</strong>
-            <span>Jogos na biblioteca</span>
+            <span>{{ 'Jogos na biblioteca' | t }}</span>
           </div>
           <div class="platform-split">
-            <span>Plataformas conectadas</span>
+            <span>{{ 'Plataformas conectadas' | t }}</span>
             <strong>{{ steamStatus?.conectada ? 'Steam' : '--' }}</strong>
-            <small>{{ steamStatus?.conectada ? 'Biblioteca sincronizada' : 'Conecte uma plataforma' }}</small>
+            <small>{{ steamStatus?.conectada ? ('Biblioteca sincronizada' | t) : ('Conecte uma plataforma' | t) }}</small>
           </div>
         </div>
       </article>
 
       <article class="panel activity-panel">
         <div class="panel-header">
-          <h2>Atividade recente</h2>
+          <h2>{{ 'Atividade recente' | t }}</h2>
         </div>
         <div class="activity-list">
           <div *ngFor="let item of activityItems" class="activity-item" [class.muted]="item.tone === 'muted'">
@@ -173,21 +173,21 @@
 
   <section class="panel favorites-only" *ngIf="activeTab === 'jogosFavoritos'">
     <div class="panel-header">
-      <h2>Jogos favoritos</h2>
+      <h2>{{ 'Jogos favoritos' | t }}</h2>
     </div>
     <div class="empty-panel">
       <img src="jogos-favoritos.png" alt="" />
-      <h3>Nenhum jogo favorito ainda</h3>
-      <p>Em breve você poderá escolher jogos favoritos pessoais para exibir no perfil.</p>
+      <h3>{{ 'Nenhum jogo favorito ainda' | t }}</h3>
+      <p>{{ 'Em breve você poderá escolher jogos favoritos pessoais para exibir no perfil.' | t }}</p>
     </div>
   </section>
 
   <section class="panel library-list-panel" *ngIf="activeTab === 'biblioteca'">
-    <div class="panel-header"><h2>Biblioteca Steam</h2><span>{{ libraryGames.length }} jogos exibidos</span></div>
+    <div class="panel-header"><h2>{{ 'Biblioteca Steam' | t }}</h2><span>{{ '{n} jogos exibidos' | t: { n: libraryGames.length } }}</span></div>
     <div class="library-games" *ngIf="libraryGames.length; else emptyLibrary">
-      <article class="library-game" *ngFor="let game of libraryGames"><img [src]="steamIcon(game)" [alt]="game.titulo" /><div><h3>{{ game.titulo }}</h3><span>{{ formatHours(game.minutosJogadas) }} jogadas</span></div></article>
+      <article class="library-game" *ngFor="let game of libraryGames"><img [src]="steamIcon(game)" [alt]="game.titulo" /><div><h3>{{ game.titulo }}</h3><span>{{ '{horas} jogadas' | t: { horas: formatHours(game.minutosJogadas) } }}</span></div></article>
     </div>
-    <ng-template #emptyLibrary><div class="empty-panel"><h3>Biblioteca vazia</h3><p>Use Sincronizar em Configurações para carregar seus jogos da Steam.</p><a routerLink="/configuracoes">Ir para configurações</a></div></ng-template>
+    <ng-template #emptyLibrary><div class="empty-panel"><h3>{{ 'Biblioteca vazia' | t }}</h3><p>{{ 'Use Sincronizar em Configurações para carregar seus jogos da Steam.' | t }}</p><a routerLink="/configuracoes">{{ 'Ir para configurações' | t }}</a></div></ng-template>
   </section>
 
 </div>

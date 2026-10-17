@@ -5,40 +5,40 @@
 <aside class="sidebar" [class.open]="menuMobile.isOpen()">
   <div class="sidebar-header">
     <a class="logo" routerLink="/" (click)="menuMobile.close()">
-      <img src="logo.png" class="logo-full" alt="Oferta Games" />
+      <img src="logo.png" class="logo-full" [alt]="'Oferta Games' | t" />
     </a>
-    <button type="button" class="close-btn" (click)="menuMobile.close()" aria-label="Fechar menu">✕</button>
+    <button type="button" class="close-btn" (click)="menuMobile.close()" [attr.aria-label]="'Fechar menu' | t">✕</button>
   </div>
 
   <nav class="nav-section" (click)="menuMobile.close()">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
-      <img class="nav-icon" src="home.png" alt="Início" /> Início
+      <img class="nav-icon" src="home.png" alt="" /> {{ 'Início' | t }}
     </a>
     <a routerLink="/catalogo" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="catalogo.png" alt="Catálogo" /> Catálogo
+      <img class="nav-icon" src="catalogo.png" alt="" /> {{ 'Catálogo' | t }}
     </a>
     <a routerLink="/mais-vendidos" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="mais-vendidos.png" alt="Mais Vendidos" /> Mais Vendidos
+      <img class="nav-icon" src="mais-vendidos.png" [alt]="'Mais Vendidos' | t" /> {{ 'Mais Vendidos' | t }}
     </a>
     <a routerLink="/gratuitos" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="gratuito.png" alt="Gratuitos" /> Gratuitos
+      <img class="nav-icon" src="gratuito.png" alt="" /> {{ 'Gratuitos' | t }}
     </a>
   </nav>
 
-  <div class="nav-label">BIBLIOTECA</div>
+  <div class="nav-label">{{ 'BIBLIOTECA' | t }}</div>
   <nav class="nav-section" (click)="menuMobile.close()">
     <a routerLink="/monitorados" routerLinkActive="active" class="nav-item" [class.destaque]="destacarMonitorados">
-      <img class="nav-icon" src="jogos-monitorados-modo-escuro.png" alt="Jogos Monitorados" /> Jogos Monitorados
+      <img class="nav-icon" src="jogos-monitorados-modo-escuro.png" alt="" /> {{ 'Jogos Monitorados' | t }}
     </a>
   </nav>
 
   <!-- Links legais e Fale conosco no pe da sidebar (issue #18): precisam estar acessiveis de
        qualquer pagina, e o app nao tem rodape. O state leva a pagina atual pra mensagem de contato. -->
   <footer class="sidebar-legal" (click)="menuMobile.close()">
-    <a class="contato" routerLink="/contato" [state]="{ de: router.url }">Fale conosco</a>
-    <a routerLink="/termos">Termos</a>
+    <a class="contato" routerLink="/contato" [state]="{ de: router.url }">{{ 'Fale conosco' | t }}</a>
+    <a routerLink="/termos">{{ 'Termos' | t }}</a>
     <span aria-hidden="true">·</span>
-    <a routerLink="/privacidade">Privacidade</a>
+    <a routerLink="/privacidade">{{ 'Privacidade' | t }}</a>
   </footer>
 
 </aside>

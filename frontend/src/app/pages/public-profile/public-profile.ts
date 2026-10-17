@@ -23,15 +23,19 @@ import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { EntradaCascata } from '../../diretivas/entrada-cascata';
 import { ContarNumero } from '../../diretivas/contar-numero';
 import { comportamentoDeRolagem } from '../../services/movimento';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 /** Perfil e editor; listas derivadas da biblioteca sao recalculadas apenas quando ela muda. */
 @Component({
   selector: 'app-public-profile',
-  imports: [CommonModule, FormsModule, RouterModule, DragDropModule, AbasDeslizantes, EntradaAnimada, EntradaCascata, ContarNumero],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterModule, DragDropModule, AbasDeslizantes, EntradaAnimada, EntradaCascata, ContarNumero],
   templateUrl: './public-profile.html',
   styleUrl: './public-profile.scss',
 })
 export class PublicProfile implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
+  private readonly moeda = inject(Moeda);
   /**
    * O conteudo da aba so entra com fade DEPOIS da primeira renderizacao no navegador. Sem isto o
    * conteudo que ja veio pronto do servidor sumia e reaparecia a cada carregamento de pagina. Toda
@@ -153,20 +157,20 @@ export class PublicProfile implements OnInit, OnDestroy {
   private readonly customImageNaturalSize = new Map<string, { width: number; height: number }>();
   private readonly tamanhoIdealPorBloco = new Map<string, string>();
   readonly ajusteImagemOptions = [
-    { value: 'proporcao', label: 'Manter proporção' },
-    { value: 'redimensionar', label: 'Redimensionar' },
+    { value: 'proporcao', label: this.i18n.t('Manter proporção') },
+    { value: 'redimensionar', label: this.i18n.t('Redimensionar') },
   ];
   readonly sizeOptions = [
-    { value: 'pequeno', label: 'Pequeno' },
-    { value: 'medio', label: 'Médio' },
-    { value: 'largo', label: 'Largo' },
-    { value: 'completo', label: 'Completo' },
+    { value: 'pequeno', label: this.i18n.t('Pequeno') },
+    { value: 'medio', label: this.i18n.t('Médio') },
+    { value: 'largo', label: this.i18n.t('Largo') },
+    { value: 'completo', label: this.i18n.t('Completo') },
   ];
   readonly backgroundOptions = [
-    { value: 'padrao', label: 'Padrão' },
-    { value: 'cor', label: 'Cor sólida' },
-    { value: 'gradiente', label: 'Gradiente' },
-    { value: 'imagem', label: 'Imagem' },
+    { value: 'padrao', label: this.i18n.t('Padrão') },
+    { value: 'cor', label: this.i18n.t('Cor sólida') },
+    { value: 'gradiente', label: this.i18n.t('Gradiente') },
+    { value: 'imagem', label: this.i18n.t('Imagem') },
   ];
   private avatarFile: File | null = null;
   private routeSub?: Subscription;
@@ -213,11 +217,12 @@ export class PublicProfile implements OnInit, OnDestroy {
     const bio = profile.bio?.trim();
     if (bio) return bio;
     const partes: string[] = [];
-    if (profile.totalJogosBiblioteca) partes.push(`${profile.totalJogosBiblioteca} jogos`);
-    if (profile.totalMinutos) partes.push(`${Math.round(profile.totalMinutos / 60).toLocaleString('pt-BR')}h jogadas`);
-    if (profile.jogosPlatinados) partes.push(`${profile.jogosPlatinados} platinados`);
+    const t = this.i18n.t;
+    if (profile.totalJogosBiblioteca) partes.push(t('{n} jogos', { n: profile.totalJogosBiblioteca }));
+    if (profile.totalMinutos) partes.push(t('{horas} jogadas', { horas: Math.round(profile.totalMinutos / 60).toLocaleString(this.i18n.locale) + 'h' }));
+    if (profile.jogosPlatinados) partes.push(t('{n} platinados', { n: profile.jogosPlatinados }));
     const resumo = partes.length ? `${partes.join(' · ')}. ` : '';
-    return `${resumo}Veja a biblioteca e os jogos favoritos de ${profile.nomeExibicao} no Oferta Games.`;
+    return resumo + t('Veja a biblioteca e os jogos favoritos de {nome} no Oferta Games.', { nome: profile.nomeExibicao });
   }
 
   private async loadProfile(handle: string) {
@@ -297,7 +302,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       if (!this.previewHandle) {
         if (this.falhaCarregamento) {
           this.statusResposta.indisponivel();
-          this.seo.set({ title: 'Perfil indisponível', description: 'Não foi possível carregar este perfil agora.', noindex: true });
+          this.seo.set({ title: this.i18n.t('Perfil indisponível'), description: this.i18n.t('Não foi possível carregar este perfil agora.'), noindex: true });
         } else {
           this.statusResposta.naoEncontrado();
           this.seo.naoEncontrado();
@@ -363,7 +368,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       this.denunciaEnviada = true;
       this.motivoDenuncia = '';
     } catch (erro) {
-      this.erroDenuncia = mensagemDaApi(erro, 'Não foi possível enviar agora. Tente de novo.');
+      this.erroDenuncia = mensagemDaApi(erro, this.i18n.t('Não foi possível enviar agora. Tente de novo.'), this.i18n.t);
     }
     this.enviandoDenuncia = false;
     this.cdr.detectChanges();
@@ -526,7 +531,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       await this.perfis.atualizarMostrarWishlistSteam(mostrar);
     } catch {
       this.profile.mostrarWishlistSteam = anterior;
-      this.message = 'Não foi possível salvar essa preferência.';
+      this.message = this.i18n.t('Não foi possível salvar essa preferência.');
     }
     this.cdr.detectChanges();
   }
@@ -540,7 +545,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       await this.recarregarColecoes();
       this.novaColecaoNome = '';
     } catch {
-      this.message = 'Não foi possível criar a coleção.';
+      this.message = this.i18n.t('Não foi possível criar a coleção.');
     }
     this.criandoColecao = false;
     this.cdr.detectChanges();
@@ -564,7 +569,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       await this.recarregarColecoes();
       this.cancelarRenomearColecao();
     } catch {
-      this.message = 'Não foi possível renomear a coleção.';
+      this.message = this.i18n.t('Não foi possível renomear a coleção.');
     }
     this.cdr.detectChanges();
   }
@@ -590,7 +595,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       await this.colecoes.excluir(colecao.id);
       await this.recarregarColecoes();
     } catch {
-      this.message = 'Não foi possível excluir a coleção.';
+      this.message = this.i18n.t('Não foi possível excluir a coleção.');
     }
     this.cdr.detectChanges();
   }
@@ -634,7 +639,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       this.bibliotecaCompleta = await this.conexoesSteam.biblioteca();
     } catch {
       this.bibliotecaCompleta = [];
-      this.message = 'Não foi possível carregar sua biblioteca Steam.';
+      this.message = this.i18n.t('Não foi possível carregar sua biblioteca Steam.');
     }
     this.carregandoBiblioteca = false;
     this.cdr.detectChanges();
@@ -685,7 +690,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       else await this.colecoes.adicionarItem(colecao.id, { steamAppId: jogo.appId });
       await this.recarregarColecoes();
     } catch {
-      this.message = 'Não foi possível atualizar a coleção.';
+      this.message = this.i18n.t('Não foi possível atualizar a coleção.');
     }
     this.cdr.detectChanges();
   }
@@ -698,7 +703,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       else await this.colecoes.adicionarItem(colecao.id, { slug: jogo.slug });
       await this.recarregarColecoes();
     } catch {
-      this.message = 'Não foi possível atualizar a coleção.';
+      this.message = this.i18n.t('Não foi possível atualizar a coleção.');
     }
     this.cdr.detectChanges();
   }
@@ -714,7 +719,7 @@ export class PublicProfile implements OnInit, OnDestroy {
     try {
       await this.profileFavorites.reorder(this.profile.favoritos.map(game => ({ slug: game.slug, steamAppId: game.steamAppId })));
     } catch {
-      this.message = 'Não foi possível salvar a nova ordem dos favoritos.';
+      this.message = this.i18n.t('Não foi possível salvar a nova ordem dos favoritos.');
       this.profile.favoritos = await this.profileFavorites.load();
       this.cdr.detectChanges();
     }
@@ -722,7 +727,7 @@ export class PublicProfile implements OnInit, OnDestroy {
 
   addBlock(tipo: PerfilBloco['tipo']) {
     if (TIPOS_UNICOS.includes(tipo) && this.layoutDraft.some(block => block.tipo === tipo)) return;
-    this.layoutDraft.push(novoBloco(tipo, this.layoutDraft.length));
+    this.layoutDraft.push(novoBloco(tipo, this.layoutDraft.length, this.i18n.t));
   }
 
   removeBlock(index: number) { this.layoutDraft.splice(index, 1); this.layoutDraft.forEach((block, position) => block.posicao = position); }
@@ -745,8 +750,8 @@ export class PublicProfile implements OnInit, OnDestroy {
       void removerImagensOrfas(todos, completo);
       this.profile.blocos = structuredClone(this.layoutDraft);
       this.editingLayout = false;
-      this.message = 'Layout do perfil salvo.';
-    } catch (erro) { this.message = mensagemDaApi(erro, 'Não foi possível salvar o layout.'); }
+      this.message = this.i18n.t('Layout do perfil salvo.');
+    } catch (erro) { this.message = mensagemDaApi(erro, this.i18n.t('Não foi possível salvar o layout.'), this.i18n.t); }
     this.savingLayout = false;
     this.cdr.detectChanges();
   }
@@ -779,10 +784,10 @@ export class PublicProfile implements OnInit, OnDestroy {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file || !file.type.startsWith('image/') || !this.auth.user) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      this.message = 'Escolha uma imagem JPG, PNG ou WebP.';
+      this.message = this.i18n.t('Escolha uma imagem JPG, PNG ou WebP.');
       return;
     }
-    if (file.size > 2 * 1024 * 1024) { this.message = 'Escolha uma imagem de até 2 MB.'; return; }
+    if (file.size > 2 * 1024 * 1024) { this.message = this.i18n.t('Escolha uma imagem de até 2 MB.'); return; }
 
     if (destino === 'conteudo') {
       this.startBlockImageEdit(block, file);
@@ -792,7 +797,7 @@ export class PublicProfile implements OnInit, OnDestroy {
 
     const caminho = `${this.auth.user.id}/blocks/${block.id}-${Date.now()}`;
     const { error } = await supabase.storage.from('avatars').upload(caminho, file, { contentType: file.type, cacheControl: '3600' });
-    if (error) { this.message = `Não foi possível enviar a imagem: ${error.message}`; return; }
+    if (error) { this.message = this.i18n.t('Não foi possível enviar a imagem: {erro}', { erro: error.message }); return; }
     const { data } = supabase.storage.from('avatars').getPublicUrl(caminho);
     block.valorFundo = data.publicUrl;
     this.cdr.detectChanges();
@@ -1014,7 +1019,7 @@ export class PublicProfile implements OnInit, OnDestroy {
         cacheControl: '3600',
       });
       if (error) {
-        this.message = `Não foi possível enviar a imagem: ${error.message}`;
+        this.message = this.i18n.t('Não foi possível enviar a imagem: {erro}', { erro: error.message });
         this.cdr.detectChanges();
         return;
       }
@@ -1122,16 +1127,16 @@ export class PublicProfile implements OnInit, OnDestroy {
 
   defaultBlockTitle(block: PerfilBloco): string {
     return {
-      favoritos: 'Jogos favoritos',
-      biblioteca: 'Biblioteca',
-      atividade: 'Atividade recente',
-      platinados: 'Platinados',
-      wishlist: 'Lista de Desejos (Steam)',
-      'conquistas-recentes': 'Conquistas recentes',
-      'mais-jogados': 'Mais jogados',
-      texto: 'Texto',
-      imagem: 'Imagem',
-      links: 'Links',
+      favoritos: this.i18n.t('Jogos favoritos'),
+      biblioteca: this.i18n.t('Biblioteca'),
+      atividade: this.i18n.t('Atividade recente'),
+      platinados: this.i18n.t('Platinados'),
+      wishlist: this.i18n.t('Lista de Desejos (Steam)'),
+      'conquistas-recentes': this.i18n.t('Conquistas recentes'),
+      'mais-jogados': this.i18n.t('Mais jogados'),
+      texto: this.i18n.t('Texto'),
+      imagem: this.i18n.t('Imagem'),
+      links: this.i18n.t('Links'),
     }[block.tipo];
   }
 
@@ -1190,15 +1195,16 @@ export class PublicProfile implements OnInit, OnDestroy {
   /** "há 2h", "há 3 dias" — a data vem em ISO do backend. */
   tempoRelativo(iso: string): string {
     const minutos = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-    if (minutos < 60) return minutos <= 1 ? 'agora há pouco' : `há ${minutos} min`;
+    const t = this.i18n.t;
+    if (minutos < 60) return minutos <= 1 ? t('agora há pouco') : t('há {n} min', { n: minutos });
     const horas = Math.round(minutos / 60);
-    if (horas < 24) return `há ${horas}h`;
+    if (horas < 24) return t('há {n}h', { n: horas });
     const dias = Math.round(horas / 24);
-    if (dias < 30) return dias === 1 ? 'há 1 dia' : `há ${dias} dias`;
+    if (dias < 30) return dias === 1 ? t('há 1 dia') : t('há {n} dias', { n: dias });
     const meses = Math.round(dias / 30);
-    if (meses < 12) return meses === 1 ? 'há 1 mês' : `há ${meses} meses`;
+    if (meses < 12) return meses === 1 ? t('há 1 mês') : t('há {n} meses', { n: meses });
     const anos = Math.round(meses / 12);
-    return anos === 1 ? 'há 1 ano' : `há ${anos} anos`;
+    return anos === 1 ? t('há 1 ano') : t('há {n} anos', { n: anos });
   }
 
   // Sem estado proprio - reusa a colecao de sistema da wishlist (ver "Colecoes de sistema" no
@@ -1240,7 +1246,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       const idsSteam = ordenados.filter(game => game.plataforma === 'steam').map(game => game.appId);
       await this.conexoesSteam.reordenarPlatinados(idsSteam);
     } catch {
-      this.message = 'Não foi possível salvar a nova ordem dos platinados.';
+      this.message = this.i18n.t('Não foi possível salvar a nova ordem dos platinados.');
       try {
         const atualizado = await this.perfis.publico(this.profile.handle);
         this.profile.biblioteca = atualizado.biblioteca;
@@ -1317,7 +1323,7 @@ export class PublicProfile implements OnInit, OnDestroy {
   }
 
   formatPrice(price: number | null): string {
-    return price == null ? 'Preço indisponível' : price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return price == null ? this.i18n.t('Preço indisponível') : this.moeda.formatar(price);
   }
 
   async removePersonalFavorite(game: PerfilPublico['favoritos'][number]) {
@@ -1326,9 +1332,9 @@ export class PublicProfile implements OnInit, OnDestroy {
       if (game.steamAppId != null) await this.profileFavorites.removeSteam(game.steamAppId);
       else if (game.slug) await this.profileFavorites.remove(game.slug);
       this.profile.favoritos = await this.profileFavorites.load();
-      this.message = 'Jogo removido dos favoritos.';
+      this.message = this.i18n.t('Jogo removido dos favoritos.');
     } catch {
-      this.message = 'Não foi possível remover o jogo dos favoritos.';
+      this.message = this.i18n.t('Não foi possível remover o jogo dos favoritos.');
     }
     this.cdr.detectChanges();
   }
@@ -1338,9 +1344,9 @@ export class PublicProfile implements OnInit, OnDestroy {
     try {
       await this.profileFavorites.toggleSteam(game.appId);
       this.profile.favoritos = await this.profileFavorites.load();
-      this.message = this.isSteamFavorite(game.appId) ? 'Jogo adicionado aos favoritos.' : 'Jogo removido dos favoritos.';
+      this.message = this.isSteamFavorite(game.appId) ? this.i18n.t('Jogo adicionado aos favoritos.') : this.i18n.t('Jogo removido dos favoritos.');
     } catch {
-      this.message = 'Não foi possível atualizar os favoritos.';
+      this.message = this.i18n.t('Não foi possível atualizar os favoritos.');
     }
     this.cdr.detectChanges();
   }
@@ -1373,20 +1379,22 @@ export class PublicProfile implements OnInit, OnDestroy {
   }
 
   activityTitle(type: string, gameTitle: string | null, detail: string | null): string {
-    const game = gameTitle || 'um jogo';
+    const t = this.i18n.t;
+    const game = gameTitle || t('um jogo');
+    const extra = detail ? ` (${detail})` : '';
     switch (type) {
-      case 'FAVORITO_PESSOAL_ADICIONADO': return `Adicionou ${game} aos jogos favoritos`;
-      case 'FAVORITO_PESSOAL_REMOVIDO': return `Removeu ${game} dos jogos favoritos`;
-      case 'FAVORITO_PESSOAL_STEAM_ADICIONADO': return `Adicionou ${detail || game} aos jogos favoritos`;
-      case 'FAVORITO_PESSOAL_STEAM_REMOVIDO': return `Removeu ${detail || game} dos jogos favoritos`;
-      case 'MONITORAMENTO_ADICIONADO': return `Adicionou ${game} aos jogos monitorados`;
-      case 'MONITORAMENTO_REMOVIDO': return `Removeu ${game} dos jogos monitorados`;
-      case 'STEAM_CONECTADA': return 'Conectou a conta Steam';
-      case 'BIBLIOTECA_STEAM_SINCRONIZADA': return `Sincronizou a biblioteca Steam${detail ? ` (${detail})` : ''}`;
-      case 'JOGO_ADICIONADO_BIBLIOTECA_STEAM': return `Adicionou ${detail || game} a biblioteca Steam`;
-      case 'CONQUISTAS_STEAM_SINCRONIZADAS': return `Sincronizou as conquistas Steam${detail ? ` (${detail})` : ''}`;
-      case 'CONQUISTA_STEAM_DESBLOQUEADA': return `Desbloqueou ${detail || `uma conquista em ${game}`}`;
-      default: return 'Atualizou o perfil';
+      case 'FAVORITO_PESSOAL_ADICIONADO': return t('Adicionou {jogo} aos jogos favoritos', { jogo: game });
+      case 'FAVORITO_PESSOAL_REMOVIDO': return t('Removeu {jogo} dos jogos favoritos', { jogo: game });
+      case 'FAVORITO_PESSOAL_STEAM_ADICIONADO': return t('Adicionou {jogo} aos jogos favoritos', { jogo: detail || game });
+      case 'FAVORITO_PESSOAL_STEAM_REMOVIDO': return t('Removeu {jogo} dos jogos favoritos', { jogo: detail || game });
+      case 'MONITORAMENTO_ADICIONADO': return t('Adicionou {jogo} aos jogos monitorados', { jogo: game });
+      case 'MONITORAMENTO_REMOVIDO': return t('Removeu {jogo} dos jogos monitorados', { jogo: game });
+      case 'STEAM_CONECTADA': return t('Conectou a conta Steam');
+      case 'BIBLIOTECA_STEAM_SINCRONIZADA': return t('Sincronizou a biblioteca Steam{extra}', { extra });
+      case 'JOGO_ADICIONADO_BIBLIOTECA_STEAM': return t('Adicionou {jogo} a biblioteca Steam', { jogo: detail || game });
+      case 'CONQUISTAS_STEAM_SINCRONIZADAS': return t('Sincronizou as conquistas Steam{extra}', { extra });
+      case 'CONQUISTA_STEAM_DESBLOQUEADA': return detail ? t('Desbloqueou {conquista}', { conquista: detail }) : t('Desbloqueou uma conquista em {jogo}', { jogo: game });
+      default: return t('Atualizou o perfil');
     }
   }
 
@@ -1410,7 +1418,7 @@ export class PublicProfile implements OnInit, OnDestroy {
   relativeTime(value: string): string {
     const elapsed = Math.max(0, Date.now() - new Date(value).getTime());
     const minutes = Math.floor(elapsed / 60000);
-    if (minutes < 1) return 'agora';
+    if (minutes < 1) return this.i18n.t('agora');
     if (minutes < 60) return `${minutes} min`;
     const hours = Math.floor(minutes / 60);
     if (hours < 24) return `${hours} h`;
@@ -1424,11 +1432,11 @@ export class PublicProfile implements OnInit, OnDestroy {
     this.message = '';
     try {
       const result = await this.perfis.atualizarPublico(this.profile.handle);
-      if (result.status === 'agendada') this.message = 'Atualização iniciada. Os dados serão atualizados em alguns instantes.';
-      if (result.status === 'aguarde') this.message = 'Este perfil foi atualizado recentemente. Tente novamente em alguns minutos.';
-      if (result.status === 'sem_conexao') this.message = 'Este perfil não possui uma conta Steam conectada.';
+      if (result.status === 'agendada') this.message = this.i18n.t('Atualização iniciada. Os dados serão atualizados em alguns instantes.');
+      if (result.status === 'aguarde') this.message = this.i18n.t('Este perfil foi atualizado recentemente. Tente novamente em alguns minutos.');
+      if (result.status === 'sem_conexao') this.message = this.i18n.t('Este perfil não possui uma conta Steam conectada.');
     } catch {
-      this.message = 'Não foi possível iniciar a atualização do perfil.';
+      this.message = this.i18n.t('Não foi possível iniciar a atualização do perfil.');
     }
     this.refreshing = false;
     this.cdr.detectChanges();
@@ -1456,7 +1464,7 @@ export class PublicProfile implements OnInit, OnDestroy {
     if (!error) {
       try {
         const own = await this.perfis.proprio();
-        if (!own?.handle) throw new Error('Perfil não encontrado');
+        if (!own?.handle) throw new Error(this.i18n.t('Perfil não encontrado'));
 
         await this.perfis.salvar({
           handle: own.handle,
@@ -1473,12 +1481,12 @@ export class PublicProfile implements OnInit, OnDestroy {
 
         this.profile.bio = bio;
         this.editingBio = false;
-        this.message = 'Bio atualizada.';
+        this.message = this.i18n.t('Bio atualizada.');
       } catch {
-        this.message = 'Não foi possível salvar a bio.';
+        this.message = this.i18n.t('Não foi possível salvar a bio.');
       }
     } else {
-      this.message = 'Não foi possível salvar a bio.';
+      this.message = this.i18n.t('Não foi possível salvar a bio.');
     }
 
     this.savingBio = false;
@@ -1489,7 +1497,7 @@ export class PublicProfile implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
-    if (file.size > 2 * 1024 * 1024) { this.message = 'Escolha uma imagem de até 2 MB.'; return; }
+    if (file.size > 2 * 1024 * 1024) { this.message = this.i18n.t('Escolha uma imagem de até 2 MB.'); return; }
     if (!this.auth.user || !this.profile) return;
 
     if (this.avatarPreview) URL.revokeObjectURL(this.avatarPreview);
@@ -1578,14 +1586,14 @@ export class PublicProfile implements OnInit, OnDestroy {
     this.message = '';
     const caminho = `${this.auth.user.id}/avatar`;
     const { error: erroUpload } = await supabase.storage.from('avatars').upload(caminho, file, { upsert: true, contentType: file.type, cacheControl: '3600' });
-    if (erroUpload) { this.message = 'Não foi possível enviar a foto.'; this.cdr.detectChanges(); return; }
+    if (erroUpload) { this.message = this.i18n.t('Não foi possível enviar a foto.'); this.cdr.detectChanges(); return; }
 
     const { data } = supabase.storage.from('avatars').getPublicUrl(caminho);
     const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
     const metadata = this.auth.user.user_metadata ?? {};
     // Chave propria, nunca avatar_url: essa o login pelo Google sobrescreve (ver CHAVE_AVATAR_PERSONALIZADO).
     const { error: erroAuth } = await supabase.auth.updateUser({ data: { ...metadata, [CHAVE_AVATAR_PERSONALIZADO]: avatarUrl } });
-    if (erroAuth) { this.message = 'Não foi possível salvar a foto.'; this.cdr.detectChanges(); return; }
+    if (erroAuth) { this.message = this.i18n.t('Não foi possível salvar a foto.'); this.cdr.detectChanges(); return; }
 
     try {
       await this.perfis.atualizarAvatar(avatarUrl, this.avatarZoom, this.avatarPositionX, this.avatarPositionY);
@@ -1597,7 +1605,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       this.auth.updateAvatar(avatarUrl);
       this.cancelAvatarEdit();
     } catch {
-      this.message = 'A foto foi enviada, mas não foi possível vinculá-la ao perfil.';
+      this.message = this.i18n.t('A foto foi enviada, mas não foi possível vinculá-la ao perfil.');
     }
     this.cdr.detectChanges();
   }
@@ -1606,7 +1614,7 @@ export class PublicProfile implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
-    if (file.size > 2 * 1024 * 1024) { this.message = 'Escolha uma imagem de até 2 MB.'; return; }
+    if (file.size > 2 * 1024 * 1024) { this.message = this.i18n.t('Escolha uma imagem de até 2 MB.'); return; }
     if (!this.auth.user || !this.profile) return;
 
     if (this.bannerPreview) URL.revokeObjectURL(this.bannerPreview);
@@ -1692,7 +1700,7 @@ export class PublicProfile implements OnInit, OnDestroy {
     this.message = '';
     const caminho = `${this.auth.user.id}/banner`;
     const { error: erroUpload } = await supabase.storage.from('avatars').upload(caminho, file, { upsert: true, contentType: file.type, cacheControl: '3600' });
-    if (erroUpload) { this.message = 'Não foi possível enviar o banner.'; this.cdr.detectChanges(); return; }
+    if (erroUpload) { this.message = this.i18n.t('Não foi possível enviar o banner.'); this.cdr.detectChanges(); return; }
 
     const { data } = supabase.storage.from('avatars').getPublicUrl(caminho);
     const bannerUrl = `${data.publicUrl}?v=${Date.now()}`;
@@ -1705,7 +1713,7 @@ export class PublicProfile implements OnInit, OnDestroy {
       this.profile.bannerPosicaoY = this.bannerPositionY;
       this.cancelBannerEdit();
     } catch {
-      this.message = 'O banner foi enviado, mas não foi possível vinculá-lo ao perfil.';
+      this.message = this.i18n.t('O banner foi enviado, mas não foi possível vinculá-lo ao perfil.');
     }
     this.cdr.detectChanges();
   }

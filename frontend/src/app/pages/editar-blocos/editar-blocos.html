@@ -8,14 +8,14 @@
       </svg>
     </span>
     <div class="header-text">
-      <h1>Editar Blocos</h1>
-      <p>Escolha o que aparece no seu perfil, em que ordem e de que tamanho.</p>
+      <h1>{{ 'Editar Blocos' | t }}</h1>
+      <p>{{ 'Escolha o que aparece no seu perfil, em que ordem e de que tamanho.' | t }}</p>
     </div>
   </header>
 
   <nav class="segmented" *ngIf="handle">
-    <button type="button" [class.ativo]="aba === 'blocos'" (click)="aba = 'blocos'">Blocos do Perfil</button>
-    <button type="button" [class.ativo]="aba === 'preview'" (click)="aba = 'preview'">Visualizar Perfil</button>
+    <button type="button" [class.ativo]="aba === 'blocos'" (click)="aba = 'blocos'">{{ 'Blocos do Perfil' | t }}</button>
+    <button type="button" [class.ativo]="aba === 'preview'" (click)="aba = 'preview'">{{ 'Visualizar Perfil' | t }}</button>
   </nav>
 
   <p class="aviso" *ngIf="erro">{{ erro }}</p>
@@ -31,12 +31,12 @@
     <div class="preview-barra">
       <p class="preview-aviso">
         <span aria-hidden="true">👁</span>
-        Prévia de como seu perfil fica com as mudanças atuais — ainda não salvas. Blocos ocultos não aparecem aqui.
+        {{ 'Prévia de como seu perfil fica com as mudanças atuais — ainda não salvas. Blocos ocultos não aparecem aqui.' | t }}
       </p>
       <div class="acoes">
-        <button type="button" class="btn-secundario" (click)="aba = 'blocos'">Voltar aos blocos</button>
+        <button type="button" class="btn-secundario" (click)="aba = 'blocos'">{{ 'Voltar aos blocos' | t }}</button>
         <button type="button" class="btn-primario" (click)="salvar()" [disabled]="saving">
-          {{ saving ? 'Salvando...' : 'Salvar' }}
+          {{ saving ? ('Salvando...' | t) : ('Salvar' | t) }}
         </button>
         <span class="mensagem" *ngIf="message">{{ message }}</span>
       </div>
@@ -47,8 +47,8 @@
   <div class="blocos-layout" *ngIf="!loading && !erro && aba === 'blocos'">
     <div class="coluna-lista">
       <div class="lista-topo">
-        <h2>Blocos do Perfil</h2>
-        <span class="contagem">{{ blocos.length }} blocos · {{ totalAtivos }} ativos</span>
+        <h2>{{ 'Blocos do Perfil' | t }}</h2>
+        <span class="contagem">{{ '{n} blocos · {ativos} ativos' | t: { n: blocos.length, ativos: totalAtivos } }}</span>
       </div>
 
       <div class="lista" cdkDropList (cdkDropListDropped)="drop($event)">
@@ -64,91 +64,90 @@
           </div>
 
           <button type="button" class="toggle" [class.on]="bloco.visivel" (click)="alternarVisivel(bloco)"
-                  [attr.aria-pressed]="bloco.visivel" [attr.aria-label]="'Mostrar ' + tituloDoBloco(bloco)">
+                  [attr.aria-pressed]="bloco.visivel" [attr.aria-label]="('Mostrar ' | t) + tituloDoBloco(bloco)">
             <span class="knob"></span>
           </button>
-          <span class="toggle-rotulo">{{ bloco.visivel ? 'Ativo' : 'Oculto' }}</span>
+          <span class="toggle-rotulo">{{ bloco.visivel ? ('Ativo' | t) : ('Oculto' | t) }}</span>
 
           <div class="setas">
-            <button type="button" (click)="mover(i, -1)" [disabled]="i === 0" aria-label="Mover para cima">▲</button>
-            <button type="button" (click)="mover(i, 1)" [disabled]="i === blocos.length - 1" aria-label="Mover para baixo">▼</button>
+            <button type="button" (click)="mover(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Mover para cima' | t">▲</button>
+            <button type="button" (click)="mover(i, 1)" [disabled]="i === blocos.length - 1" [attr.aria-label]="'Mover para baixo' | t">▼</button>
           </div>
 
           <div class="menu-wrap">
-            <button type="button" class="menu-btn" (click)="toggleMenu(bloco)" aria-label="Mais opções">⋮</button>
+            <button type="button" class="menu-btn" (click)="toggleMenu(bloco)" [attr.aria-label]="'Mais opções' | t">⋮</button>
             <div class="menu" *ngIf="menuAbertoId === bloco.id">
-              <p class="menu-titulo">Tamanho</p>
+              <p class="menu-titulo">{{ 'Tamanho' | t }}</p>
               <button type="button" class="menu-opcao" *ngFor="let tamanho of tamanhos"
                       [class.selecionada]="bloco.tamanho === tamanho.valor" (click)="definirTamanho(bloco, tamanho.valor)">
                 {{ tamanho.rotulo }}
               </button>
 
               <ng-container *ngIf="temVisualizacao(bloco)">
-                <p class="menu-titulo">Visualização</p>
-                <button type="button" class="menu-opcao" [class.selecionada]="visualizacao(bloco) === 'lista'" (click)="definirVisualizacao(bloco, 'lista')">Lista compacta</button>
-                <button type="button" class="menu-opcao" [class.selecionada]="visualizacao(bloco) === 'cards'" (click)="definirVisualizacao(bloco, 'cards')">Cards com capa</button>
+                <p class="menu-titulo">{{ 'Visualização' | t }}</p>
+                <button type="button" class="menu-opcao" [class.selecionada]="visualizacao(bloco) === 'lista'" (click)="definirVisualizacao(bloco, 'lista')">{{ 'Lista compacta' | t }}</button>
+                <button type="button" class="menu-opcao" [class.selecionada]="visualizacao(bloco) === 'cards'" (click)="definirVisualizacao(bloco, 'cards')">{{ 'Cards com capa' | t }}</button>
               </ng-container>
 
               <ng-container *ngIf="editavelNaPagina(bloco)">
-                <p class="menu-titulo">Conteúdo</p>
-                <input class="menu-campo" type="text" [(ngModel)]="bloco.titulo" placeholder="Título do bloco" />
+                <p class="menu-titulo">{{ 'Conteúdo' | t }}</p>
+                <input class="menu-campo" type="text" [(ngModel)]="bloco.titulo" [placeholder]="'Título do bloco' | t" />
                 <textarea class="menu-campo" rows="3" [(ngModel)]="bloco.conteudo"
-                          [placeholder]="bloco.tipo === 'links' ? 'Nome|https://... (um por linha)' : 'Escreva algo sobre você'"></textarea>
+                          [placeholder]="bloco.tipo === 'links' ? ('Nome|https://... (um por linha)' | t) : ('Escreva algo sobre você' | t)"></textarea>
               </ng-container>
 
               <a class="menu-opcao" *ngIf="bloco.tipo === 'imagem'"
-                 [routerLink]="['/', handle]" [queryParams]="{ editor: 1 }">Ajustar imagem no perfil ›</a>
+                 [routerLink]="['/', handle]" [queryParams]="{ editor: 1 }">{{ 'Ajustar imagem no perfil ›' | t }}</a>
 
-              <p class="menu-titulo">Cores</p>
+              <p class="menu-titulo">{{ 'Cores' | t }}</p>
               <label class="menu-cor">
-                Fundo
+                {{ 'Fundo' | t }}
                 <input type="color" [value]="bloco.valorFundo || '#121a2a'" (input)="definirCorFundo(bloco, $any($event.target).value)" />
               </label>
               <label class="menu-cor">
-                Texto
+                {{ 'Texto' | t }}
                 <input type="color" [value]="bloco.corTexto || '#f5f7fb'" (input)="definirCorTexto(bloco, $any($event.target).value)" />
               </label>
-              <button type="button" class="menu-opcao" (click)="limparFundo(bloco); limparCorTexto(bloco)">Voltar ao padrão</button>
+              <button type="button" class="menu-opcao" (click)="limparFundo(bloco); limparCorTexto(bloco)">{{ 'Voltar ao padrão' | t }}</button>
 
-              <button type="button" class="menu-opcao perigo" (click)="remover(i)">Remover bloco</button>
+              <button type="button" class="menu-opcao perigo" (click)="remover(i)">{{ 'Remover bloco' | t }}</button>
             </div>
           </div>
         </article>
 
-        <p class="vazio" *ngIf="!blocos.length">Nenhum bloco ainda — escolha um na biblioteca ao lado.</p>
+        <p class="vazio" *ngIf="!blocos.length">{{ 'Nenhum bloco ainda — escolha um na biblioteca ao lado.' | t }}</p>
       </div>
 
       <div class="acoes">
-        <button type="button" class="btn-secundario" [routerLink]="['/', handle]">Cancelar</button>
+        <button type="button" class="btn-secundario" [routerLink]="['/', handle]">{{ 'Cancelar' | t }}</button>
         <button type="button" class="btn-primario" (click)="salvarEVoltar()" [disabled]="saving">
-          {{ saving ? 'Salvando...' : 'Salvar e ver perfil' }}
+          {{ saving ? ('Salvando...' | t) : ('Salvar e ver perfil' | t) }}
         </button>
         <!-- A outra forma de editar: mexer nos blocos vendo a pagina de verdade, em tempo real.
              O mesmo par de opcoes aparece no "Editar perfil" do cabecalho do perfil. -->
         <button type="button" class="btn-secundario btn-modo-antigo" (click)="abrirModoAntigo()" [disabled]="saving">
-          Editar na página
+          {{ 'Editar na página' | t }}
         </button>
         <span class="mensagem" *ngIf="message">{{ message }}</span>
       </div>
 
       <div class="aviso-rascunho" *ngIf="confirmandoModoAntigo">
         <p>
-          Você tem alterações que ainda não foram salvas. A edição na página abre o perfil como ele está
-          salvo hoje, então essas mudanças seriam perdidas.
+          {{ 'Você tem alterações que ainda não foram salvas. A edição na página abre o perfil como ele está salvo hoje, então essas mudanças seriam perdidas.' | t }}
         </p>
         <div class="aviso-acoes">
           <button type="button" class="btn-primario" (click)="salvarEAbrirModoAntigo()" [disabled]="saving">
-            {{ saving ? 'Salvando...' : 'Salvar e abrir' }}
+            {{ saving ? ('Salvando...' | t) : ('Salvar e abrir' | t) }}
           </button>
-          <button type="button" class="btn-secundario" (click)="irParaModoAntigo()">Abrir sem salvar</button>
-          <button type="button" class="btn-secundario" (click)="confirmandoModoAntigo = false">Voltar</button>
+          <button type="button" class="btn-secundario" (click)="irParaModoAntigo()">{{ 'Abrir sem salvar' | t }}</button>
+          <button type="button" class="btn-secundario" (click)="confirmandoModoAntigo = false">{{ 'Voltar' | t }}</button>
         </div>
       </div>
     </div>
 
     <aside class="coluna-lateral">
       <section class="card biblioteca">
-        <h2>Biblioteca de Blocos</h2>
+        <h2>{{ 'Biblioteca de Blocos' | t }}</h2>
         <button type="button" class="bloco-card" *ngFor="let item of catalogo"
                 [disabled]="indisponivel(item.tipo)" (click)="adicionar(item.tipo)">
           <img *ngIf="item.arquivo; else iconeCatalogoEmoji" class="bloco-icone" [src]="item.arquivo" alt="" />
@@ -162,8 +161,8 @@
       </section>
 
       <section class="card dica">
-        <h2>💡 Dica</h2>
-        <p>Arraste pela alça <span aria-hidden="true">⠿</span> (ou use as setas) para reordenar. Blocos "Ocultos" continuam salvos, só não aparecem para quem visita seu perfil.</p>
+        <h2>{{ '💡 Dica' | t }}</h2>
+        <p>{{ 'Arraste pela alça' | t }} <span aria-hidden="true">⠿</span> {{ '(ou use as setas) para reordenar. Blocos "Ocultos" continuam salvos, só não aparecem para quem visita seu perfil.' | t }}</p>
       </section>
     </aside>
   </div>

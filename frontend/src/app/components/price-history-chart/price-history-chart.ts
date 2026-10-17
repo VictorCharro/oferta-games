@@ -1,6 +1,8 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, HostBinding, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PontoHistoricoPreco } from '../../services/game';
+import { Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 let proximoId = 0;
 
@@ -33,6 +35,8 @@ export function temHistoricoParaGrafico(pontos: PontoHistoricoPreco[]): boolean 
   styleUrl: './price-history-chart.scss',
 })
 export class PriceHistoryChart {
+  private readonly i18n = inject(Traducao);
+  private readonly moeda = inject(Moeda);
   @Input() pontos: PontoHistoricoPreco[] = [];
   @Input() chartWidth = 700;
   @Input() chartHeight = 220;
@@ -136,7 +140,7 @@ export class PriceHistoryChart {
     const inicio = pts[0].data.getTime();
     const fim = pts[pts.length - 1].data.getTime();
     return [inicio, inicio + (fim - inicio) / 2, fim]
-      .map(t => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }));
+      .map(t => new Date(t).toLocaleDateString(this.i18n.locale, { day: 'numeric', month: 'short' }));
   }
 
   get pontoHover() {
@@ -163,11 +167,11 @@ export class PriceHistoryChart {
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.moeda.formatar(n);
   }
 
   formatDataCurta(data: Date): string {
-    return data.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return data.toLocaleDateString(this.i18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   /**
@@ -175,6 +179,6 @@ export class PriceHistoryChart {
    * só continua o mesmo, em vez de fingir que houve uma medição hoje.
    */
   rotuloDataTooltip(ponto: { data: Date; projetado: boolean }): string {
-    return ponto.projetado ? 'hoje · sem alteração' : this.formatDataCurta(ponto.data);
+    return ponto.projetado ? this.i18n.t('hoje · sem alteração') : this.formatDataCurta(ponto.data);
   }
 }

@@ -6,15 +6,17 @@ import { ChangeDetectorRef } from '@angular/core';
 import { GameSummary } from '../../services/game';
 import { AvisosService } from '../../services/avisos';
 import { vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
 
-// Instancia a classe diretamente (sem TestBed) pra testar a lógica pura de preço/desconto sem
-// precisar montar HttpClient/Supabase por trás de FavoritesService/AuthService.
+// Instancia a classe diretamente pra testar a lógica pura de preço/desconto sem precisar montar
+// HttpClient/Supabase por trás de FavoritesService/AuthService. Dentro de runInInjectionContext so
+// porque o componente pega a Traducao com inject() (em portugues: sem dicionario, sem rede).
 function criarGameCard(): GameCard {
   const favoritesStub = { slugs$: { subscribe: () => ({ unsubscribe: () => {} }) }, isFavorited: () => false } as unknown as FavoritesService;
   const authStub = {} as AuthService;
   const routerStub = {} as Router;
   const cdrStub = {} as ChangeDetectorRef;
-  return new GameCard(favoritesStub, authStub, routerStub, cdrStub, {} as AvisosService);
+  return TestBed.runInInjectionContext(() => new GameCard(favoritesStub, authStub, routerStub, cdrStub, {} as AvisosService));
 }
 
 function jogo(sobrescreve: Partial<GameSummary> = {}): GameSummary {
@@ -67,8 +69,8 @@ describe('GameCard', () => {
     function montar(monitorando: boolean, toggle: () => Promise<void>) {
       const avisos = { sucesso: vi.fn(), info: vi.fn(), erro: vi.fn() };
       const favoritos = { isFavorited: () => monitorando, toggle: vi.fn(toggle) } as unknown as FavoritesService;
-      const card = new GameCard(favoritos, { isLoggedIn: true } as AuthService, {} as Router,
-        { markForCheck: () => {} } as unknown as ChangeDetectorRef, avisos as unknown as AvisosService);
+      const card = TestBed.runInInjectionContext(() => new GameCard(favoritos, { isLoggedIn: true } as AuthService, {} as Router,
+        { markForCheck: () => {} } as unknown as ChangeDetectorRef, avisos as unknown as AvisosService));
       card.game = jogo({ title: 'Hades' });
       return { card, avisos };
     }

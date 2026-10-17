@@ -1,13 +1,15 @@
 import { Subject } from 'rxjs';
 import { vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
 import { Catalog } from './catalog';
 
 describe('paginacao do catalogo', () => {
   it('repete a pagina que falhou sem apagar os jogos ja carregados', () => {
     const respostas = [new Subject<any[]>(), new Subject<any[]>(), new Subject<any[]>()];
     const getGames = vi.fn().mockImplementation(() => respostas[getGames.mock.calls.length - 1]);
-    const catalogo = new Catalog({ getGames } as any, { detectChanges() {} } as any,
-      {} as any, {} as any, {} as any, {} as any);
+    // runInInjectionContext: o componente pega a Traducao com inject().
+    const catalogo = TestBed.runInInjectionContext(() => new Catalog({ getGames } as any, { detectChanges() {} } as any,
+      {} as any, {} as any, {} as any, {} as any));
     vi.useFakeTimers();
     try {
       catalogo.load(true);

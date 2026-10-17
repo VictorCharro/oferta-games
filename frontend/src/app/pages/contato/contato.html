@@ -1,23 +1,23 @@
 <div class="page-content">
   <main class="contato-page">
     <header>
-      <h1>Fale conosco</h1>
-      <p>O Oferta Games está em desenvolvimento e cada mensagem ajuda a decidir o que melhorar primeiro. Lemos todas.</p>
+      <h1>{{ 'Fale conosco' | t }}</h1>
+      <p>{{ 'O Oferta Games está em desenvolvimento e cada mensagem ajuda a decidir o que melhorar primeiro. Lemos todas.' | t }}</p>
     </header>
 
     <section class="contato-card" *ngIf="enviada">
-      <h2>Mensagem enviada, obrigado!</h2>
-      <p *ngIf="auth.isLoggedIn">Se respondermos, a resposta aparece nas suas notificações e em "Minhas mensagens", aqui embaixo.</p>
-      <p *ngIf="!auth.isLoggedIn">Como você enviou sem entrar na conta, não temos como responder, mas a mensagem chegou.</p>
+      <h2>{{ 'Mensagem enviada, obrigado!' | t }}</h2>
+      <p *ngIf="auth.isLoggedIn">{{ 'Se respondermos, a resposta aparece nas suas notificações e em "Minhas mensagens", aqui embaixo.' | t }}</p>
+      <p *ngIf="!auth.isLoggedIn">{{ 'Como você enviou sem entrar na conta, não temos como responder, mas a mensagem chegou.' | t }}</p>
       <div class="acoes">
-        <button class="btn-outline" type="button" (click)="novaMensagem()">Enviar outra</button>
-        <a class="btn-primary" routerLink="/">Voltar ao início</a>
+        <button class="btn-outline" type="button" (click)="novaMensagem()">{{ 'Enviar outra' | t }}</button>
+        <a class="btn-primary" routerLink="/">{{ 'Voltar ao início' | t }}</a>
       </div>
     </section>
 
     <form class="contato-card" *ngIf="!enviada" (ngSubmit)="enviar()">
       <fieldset class="tipos">
-        <legend>Sobre o que é?</legend>
+        <legend>{{ 'Sobre o que é?' | t }}</legend>
         <label *ngFor="let t of tipos" class="tipo" [class.ativo]="tipo === t.id">
           <input type="radio" name="tipo" [value]="t.id" [(ngModel)]="tipo" />
           {{ t.rotulo }}
@@ -25,68 +25,68 @@
       </fieldset>
 
       <label class="campo">
-        <span>Mensagem</span>
+        <span>{{ 'Mensagem' | t }}</span>
         <textarea name="mensagem" [(ngModel)]="mensagem" rows="7" maxlength="2000" [placeholder]="dicaAtual" required></textarea>
-        <small>{{ mensagem.trim().length < 10 ? 'mínimo 10 caracteres · ' : '' }}{{ mensagem.length }}/2000</small>
+        <small>{{ mensagem.trim().length < 10 ? ('mínimo 10 caracteres · ' | t) : '' }}{{ mensagem.length }}/2000</small>
       </label>
 
       <div class="campo anexos">
-        <span>Anexos <em>(opcional)</em></span>
-        <p class="anexos-dica">Print ou vídeo ajudam muito a entender um problema. Até {{ maxAnexos }} arquivos: imagem até 8 MB, vídeo até 50 MB.</p>
+        <span>{{ 'Anexos' | t }} <em>{{ '(opcional)' | t }}</em></span>
+        <p class="anexos-dica">{{ 'Print ou vídeo ajudam muito a entender um problema. Até {n} arquivos: imagem até 8 MB, vídeo até 50 MB.' | t: { n: maxAnexos } }}</p>
         <div class="anexos-lista">
           <div class="anexo" *ngFor="let a of anexos; let i = index">
             <img *ngIf="!a.video" [src]="a.url" alt="" />
             <video *ngIf="a.video" [src]="a.url" muted preload="metadata"></video>
-            <span class="anexo-info">{{ a.video ? 'Vídeo' : 'Imagem' }} · {{ tamanho(a.arquivo.size) }}</span>
-            <button type="button" class="anexo-remover" (click)="removerAnexo(i)" [disabled]="enviando" [attr.aria-label]="'Remover ' + a.arquivo.name">×</button>
+            <span class="anexo-info">{{ a.video ? ('Vídeo' | t) : ('Imagem' | t) }} · {{ tamanho(a.arquivo.size) }}</span>
+            <button type="button" class="anexo-remover" (click)="removerAnexo(i)" [disabled]="enviando" [attr.aria-label]="('Remover ' | t) + a.arquivo.name">{{ '×' | t }}</button>
           </div>
           <label class="anexo-adicionar" *ngIf="anexos.length < maxAnexos" [class.desativado]="enviando">
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple (change)="aoEscolherArquivos($event)" [disabled]="enviando" />
             <strong>+</strong>
-            <small>Adicionar</small>
+            <small>{{ 'Adicionar' | t }}</small>
           </label>
         </div>
       </div>
 
       <!-- Isca pra bot: fora da tela e fora da ordem de tab. -->
       <label class="isca" aria-hidden="true">
-        Site
+        {{ 'Site' | t }}
         <input type="text" name="site" [(ngModel)]="site" tabindex="-1" autocomplete="off" />
       </label>
 
-      <p class="aviso-resposta" *ngIf="sessaoPronta && auth.isLoggedIn">A resposta, se houver, chega nas suas notificações aqui no site.</p>
+      <p class="aviso-resposta" *ngIf="sessaoPronta && auth.isLoggedIn">{{ 'A resposta, se houver, chega nas suas notificações aqui no site.' | t }}</p>
       <p class="aviso-resposta" *ngIf="sessaoPronta && !auth.isLoggedIn">
-        Pode enviar sem conta, mas assim não temos como responder. <button type="button" class="link" (click)="entrar()">Entre na sua conta</button> pra receber a resposta no site.
+        {{ 'Pode enviar sem conta, mas assim não temos como responder.' | t }} <button type="button" class="link" (click)="entrar()">{{ 'Entre na sua conta' | t }}</button> {{ 'pra receber a resposta no site.' | t }}
       </p>
 
       <p class="message error" *ngIf="erro">{{ erro }}</p>
 
       <div class="acoes">
         <button class="btn-primary" type="submit" [disabled]="enviando">
-          {{ enviando ? (progresso !== null && progresso < 100 ? 'Enviando ' + progresso + '%' : 'Enviando...') : 'Enviar mensagem' }}
+          {{ enviando ? (progresso !== null && progresso < 100 ? ('Enviando {pct}%' | t: { pct: progresso }) : ('Enviando...' | t)) : ('Enviar mensagem' | t) }}
         </button>
         <div class="progresso" *ngIf="enviando && progresso !== null"><div [style.width.%]="progresso"></div></div>
       </div>
-      <p class="rodape">Usamos a mensagem só para responder e melhorar o site. Veja a <a routerLink="/privacidade">Política de Privacidade</a>.</p>
+      <p class="rodape">{{ 'Usamos a mensagem só para responder e melhorar o site. Veja a' | t }} <a routerLink="/privacidade">{{ 'Política de Privacidade' | t }}</a>.</p>
     </form>
 
     <section id="minhas" class="minhas" *ngIf="auth.isLoggedIn && minhas.length">
-      <h2>Minhas mensagens</h2>
+      <h2>{{ 'Minhas mensagens' | t }}</h2>
       <article class="contato-card mensagem" *ngFor="let m of minhas" [class.nova]="novas.has(m.id)">
         <div class="mensagem-topo">
           <span class="tag">{{ rotuloTipo[m.tipo] }}</span>
-          <small>enviada em {{ m.criadaEm | date:'dd/MM/yyyy HH:mm' }}</small>
+          <small>{{ 'enviada em {data}' | t: { data: (m.criadaEm | date:'dd/MM/yyyy HH:mm') } }}</small>
         </div>
         <p class="texto">{{ m.mensagem }}</p>
         <div class="resposta" *ngIf="m.resposta; else semResposta">
           <div class="resposta-topo">
-            <strong>Resposta do Oferta Games</strong>
-            <span class="selo-nova" *ngIf="novas.has(m.id)">Nova</span>
+            <strong>{{ 'Resposta do Oferta Games' | t }}</strong>
+            <span class="selo-nova" *ngIf="novas.has(m.id)">{{ 'Nova' | t }}</span>
             <small *ngIf="m.respondidaEm">{{ m.respondidaEm | date:'dd/MM/yyyy HH:mm' }}</small>
           </div>
           <p class="texto">{{ m.resposta }}</p>
         </div>
-        <ng-template #semResposta><small class="aguardando">Ainda sem resposta.</small></ng-template>
+        <ng-template #semResposta><small class="aguardando">{{ 'Ainda sem resposta.' | t }}</small></ng-template>
       </article>
     </section>
   </main>

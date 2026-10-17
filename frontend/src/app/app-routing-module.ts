@@ -14,7 +14,7 @@ import { adminGuard } from './guards/admin.guard';
 // baixava as 14 paginas so pra abrir a Home, incluindo /admin/coleta (usavel por um unico UID).
 // As leves (Home, Catalogo, Busca...) continuam eager porque sao o caminho comum de entrada e
 // separa-las custaria uma requisicao a mais sem economia relevante.
-const routes: Routes = [
+const rotasDoSite: Routes = [
   { path: '', component: Home },
   { path: 'catalogo', component: Catalog },
   { path: 'promocoes', redirectTo: 'catalogo', pathMatch: 'full' },
@@ -35,6 +35,19 @@ const routes: Routes = [
   { path: 'favoritos', redirectTo: 'monitorados', pathMatch: 'full' },
   { path: ':handle', loadComponent: () => import('./pages/public-profile/public-profile').then(m => m.PublicProfile) },
   { path: '**', component: NotFound },
+];
+
+/**
+ * Copia das rotas sob "en" (16/10/2026, ver i18n/idioma.ts). NAO e por onde a navegacao em ingles
+ * passa: nas paginas "/en/..." o APP_BASE_HREF vira "/en" e o Router enxerga "/catalogo", usando as
+ * rotas normais. Existe porque o servidor do Angular confere no build que cada rota de
+ * app.routes.server.ts (ex.: "en/catalogo") existe aqui, e e por esta arvore que ele casa a
+ * requisicao "/en/..." com o modo de renderizacao e o cache certos. Vem antes de ":handle", senao
+ * "/en" seria lido como o perfil de alguem chamado "en".
+ */
+const routes: Routes = [
+  { path: 'en', children: rotasDoSite },
+  ...rotasDoSite,
 ];
 
 @NgModule({

@@ -6,35 +6,35 @@
       type="button"
       (click)="abrirMenuMeta($event)"
       [class.active]="game.targetPrice != null"
-      [title]="game.targetPrice != null ? 'Editar meta de preço' : 'Definir meta de preço'"
-      [attr.aria-label]="game.targetPrice != null ? 'Editar meta de preço' : 'Definir meta de preço'"
+      [title]="game.targetPrice != null ? ('Editar meta de preço' | t) : ('Definir meta de preço' | t)"
+      [attr.aria-label]="game.targetPrice != null ? ('Editar meta de preço' | t) : ('Definir meta de preço' | t)"
     >
       <img src="jogos-monitorados-modo-escuro.png" alt="" />
     </button>
     <div class="monitor-meta-menu" *ngIf="menuMetaAberto" [style.top.px]="metaMenuPos.top" [style.left.px]="metaMenuPos.left" (click)="$event.preventDefault(); $event.stopPropagation()">
-      <p class="monitor-meta-title">Editar meta de preço</p>
+      <p class="monitor-meta-title">{{ 'Editar meta de preço' | t }}</p>
       <!-- "Opcional" explicito: sem meta o jogo continua monitorado e o usuario recebe a
            notificacao de "queda" quando a variacao passa do limiar de VariacaoPrecoRelevante; a
            meta so troca isso por "meta_atingida" na travessia do valor (ver
            RepositorioNotificacoes.registrarQueda). Sem a palavra, o campo parecia obrigatorio. -->
       <p class="monitor-meta-hint">
-        <span class="monitor-meta-opcional">Opcional.</span>
-        Avisamos quando o preço chegar nesse valor.
+        <span class="monitor-meta-opcional">{{ 'Opcional.' | t }}</span>
+        {{ 'Avisamos quando o preço chegar nesse valor.' | t }}
       </p>
       <div class="monitor-meta-field">
-        <span>R$</span>
+        <span>{{ moedaAtual.simbolo }}</span>
         <input
           type="text"
           inputmode="decimal"
           [(ngModel)]="metaPrecoInput"
-          placeholder="Ex: 49,90"
-          aria-label="Meta de preço"
+          [placeholder]="'Ex: 49,90' | t"
+          [attr.aria-label]="'Meta de preço' | t"
           (keyup.enter)="salvarMeta()"
         />
       </div>
       <div class="monitor-meta-actions">
-        <button type="button" class="monitor-meta-remove" (click)="removerMonitoramento($event)" [disabled]="salvandoMeta">Remover monitoramento</button>
-        <button type="button" class="monitor-meta-save" (click)="salvarMeta($event)" [disabled]="salvandoMeta">Salvar</button>
+        <button type="button" class="monitor-meta-remove" (click)="removerMonitoramento($event)" [disabled]="salvandoMeta">{{ 'Remover monitoramento' | t }}</button>
+        <button type="button" class="monitor-meta-save" (click)="salvarMeta($event)" [disabled]="salvandoMeta">{{ 'Salvar' | t }}</button>
       </div>
     </div>
   </div>
@@ -45,16 +45,16 @@
       <span>{{ game.storeName }}</span>
     </span>
     <div class="monitor-price-block">
-      <span class="monitor-price-label">Preço atual</span>
+      <span class="monitor-price-label">{{ 'Preço atual' | t }}</span>
       <span class="monitor-price-current">{{ formatPrice(game.minPrice) }}</span>
     </div>
-    <button type="button" class="monitor-set-goal" *ngIf="game.targetPrice == null" (click)="abrirMenuMeta($event)">Toque para definir uma meta de preço</button>
+    <button type="button" class="monitor-set-goal" *ngIf="game.targetPrice == null" (click)="abrirMenuMeta($event)">{{ 'Toque para definir uma meta de preço' | t }}</button>
     <ng-container *ngIf="game.targetPrice != null">
-      <span class="monitor-target">Meta: {{ formatPrice(game.targetPrice) }}</span>
+      <span class="monitor-target">{{ 'Meta: {valor}' | t: { valor: formatPrice(game.targetPrice) } }}</span>
       <span class="monitor-diff" [class.reached]="metaAtingida" [class.perto]="faixaMeta === 'perto'">
         <span aria-hidden="true">{{ metaAtingida ? '✓' : '↑' }}</span>
-        <ng-container *ngIf="metaAtingida; else acimaMeta">Meta atingida!</ng-container>
-        <ng-template #acimaMeta>{{ formatPrice(diferencaMeta) }} acima da meta</ng-template>
+        <ng-container *ngIf="metaAtingida; else acimaMeta">{{ 'Meta atingida!' | t }}</ng-container>
+        <ng-template #acimaMeta>{{ '{valor} acima da meta' | t: { valor: formatPrice(diferencaMeta) } }}</ng-template>
       </span>
       <div class="monitor-progress">
         <div class="monitor-progress-track">

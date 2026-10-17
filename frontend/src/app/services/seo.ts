@@ -1,5 +1,7 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { IDIOMA, Idioma, PREFIXO_INGLES } from '../i18n/idioma';
+import { Traducao } from '../i18n/traducao';
 
 export interface SeoConfig {
   title: string;
@@ -24,18 +26,30 @@ export const SITE_URL = 'https://ofertagames.vercel.app';
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 const ID_JSON_LD = 'seo-json-ld';
 
+/**
+ * Endereco publico de um caminho em cada idioma (16/10/2026, ver i18n/idioma.ts). O portugues fica
+ * na raiz e o ingles sob "/en"; a Home em ingles e "/en", sem barra no fim.
+ */
+export function urlNoIdioma(caminho: string, idioma: Idioma): string {
+  if (idioma === 'pt') return SITE_URL + caminho;
+  return SITE_URL + PREFIXO_INGLES + (caminho === '/' ? '' : caminho);
+}
+
 // Title/Meta funcionam identicos no browser e no server (Angular so troca o backend por baixo),
 // entao rodam durante o SSR e o HTML ja sai com o titulo/descricao certos pro Google e pra previews
 // de link (WhatsApp/Twitter/Discord), sem depender do JS do visitante rodar.
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly document = inject(DOCUMENT);
+  private readonly idioma = inject(IDIOMA);
+  private readonly i18n = inject(Traducao);
 
   constructor(private title: Title, private meta: Meta) {}
 
   set(config: SeoConfig) {
     const fullTitle = config.tituloCompleto ? config.title : `${config.title} | ${SITE_NAME}`;
-    const url = SITE_URL + (config.path ?? '');
+    // Sem path a pagina nao diz o proprio endereco (ver o canonical abaixo); a URL do og: cai na raiz.
+    const url = config.path != null ? urlNoIdioma(config.path, this.idioma) : SITE_URL;
     const image = config.image || DEFAULT_IMAGE;
 
     this.title.setTitle(fullTitle);
@@ -55,7 +69,7 @@ export class SeoService {
     this.setTag('og:url', url);
     this.setTag('og:type', 'website');
     this.setTag('og:site_name', SITE_NAME);
-    this.setTag('og:locale', 'pt_BR');
+    this.setTag('og:locale', this.idioma === 'en' ? 'en_US' : 'pt_BR');
     this.setTag('twitter:card', 'summary_large_image');
     this.setTag('twitter:title', fullTitle);
     this.setTag('twitter:description', config.description);
@@ -67,6 +81,7 @@ export class SeoService {
     // Canonical so quando a pagina diz qual e o proprio endereco. Sem path, nao chuta: um
     // canonical errado (ex. todas as paginas apontando pra Home) e pior que nenhum.
     this.definirCanonical(config.path != null && !config.noindex ? url : null);
+    this.definirIdiomasAlternativos(config.path != null && !config.noindex ? config.path : null);
     this.dadosEstruturados(null);
   }
 
@@ -74,8 +89,8 @@ export class SeoService {
   // detalhe de jogo) pra uma que nao define nada especifico, senao o titulo anterior "vazaria".
   reset() {
     this.set({
-      title: 'Compare preços e encontre as melhores promoções',
-      description: 'Compare preços de jogos nas melhores lojas e encontre as maiores promoções.',
+      title: this.i18n.t('Compare preços e encontre as melhores promoções'),
+      description: this.i18n.t('Compare preços de jogos nas melhores lojas e encontre as maiores promoções.'),
     });
   }
 
@@ -92,14 +107,15 @@ export class SeoService {
       name: SITE_NAME,
       alternateName: ['OfertaGames'],
       url: SITE_URL + '/',
+      inLanguage: ['pt-BR', 'en'],
     });
   }
 
   /** "Nao encontrado" com titulo proprio e fora do indice. O status 404 fica com StatusResposta. */
   naoEncontrado() {
     this.set({
-      title: 'Página não encontrada',
-      description: 'A página que você procura não existe ou foi removida.',
+      title: this.i18n.t('Página não encontrada'),
+      description: this.i18n.t('A página que você procura não existe ou foi removida.'),
       noindex: true,
     });
   }
@@ -131,6 +147,28 @@ export class SeoService {
       this.document.head.appendChild(link);
     }
     link.setAttribute('href', url);
+  }
+
+  /**
+   * <link rel="alternate" hreflang> da pagina nos dois idiomas, mais x-default (o portugues, idioma
+   * principal do site). E o que diz ao Google que "/jogo/x" e "/en/jogo/x" sao a mesma pagina, cada
+   * uma pro seu publico, em vez de conteudo duplicado. Sem path (ou noindex), remove.
+   */
+  private definirIdiomasAlternativos(caminho: string | null) {
+    this.document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(l => l.remove());
+    if (caminho == null) return;
+    const alternativos: Array<[string, string]> = [
+      ['pt-BR', urlNoIdioma(caminho, 'pt')],
+      ['en', urlNoIdioma(caminho, 'en')],
+      ['x-default', urlNoIdioma(caminho, 'pt')],
+    ];
+    for (const [lingua, href] of alternativos) {
+      const link = this.document.createElement('link');
+      link.setAttribute('rel', 'alternate');
+      link.setAttribute('hreflang', lingua);
+      link.setAttribute('href', href);
+      this.document.head.appendChild(link);
+    }
   }
 
   private setTag(property: string, content: string) {

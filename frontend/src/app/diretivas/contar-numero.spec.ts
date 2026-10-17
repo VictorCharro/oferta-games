@@ -5,7 +5,7 @@ import { ContarNumero } from './contar-numero';
 function criar(opcoes: { noNavegador: boolean; jaPintou: boolean }) {
   const el = document.createElement('strong');
   const d = Object.create(ContarNumero.prototype) as ContarNumero;
-  Object.assign(d, { el, noNavegador: opcoes.noNavegador, pintura: { jaPintou: opcoes.jaPintou }, jaApareceu: false, sufixo: '' });
+  Object.assign(d, { el, noNavegador: opcoes.noNavegador, pintura: { jaPintou: opcoes.jaPintou }, i18n: { locale: 'pt-BR' }, jaApareceu: false, sufixo: '' });
   return { d, el };
 }
 

@@ -1,4 +1,5 @@
 import { PerfilBloco } from './perfis';
+import { Tradutor, semTraducao } from '../i18n/traducao';
 
 // Metadados dos blocos de perfil, compartilhados entre o editor inline do perfil
 // (public-profile) e a pagina dedicada /perfil/blocos. Ficam aqui pra nao duplicar
@@ -21,7 +22,10 @@ export interface DescricaoBloco {
   arquivo?: string;
 }
 
-/** Ordem usada na "Biblioteca de Blocos" e no dropdown "Adicionar". */
+/**
+ * Ordem usada na "Biblioteca de Blocos" e no dropdown "Adicionar". Titulos e descricoes em portugues
+ * (chaves de traducao): pra exibir, usar catalogoBlocos(t) / descricaoBloco(tipo, t), que traduzem.
+ */
 export const CATALOGO_BLOCOS: DescricaoBloco[] = [
   { tipo: 'platinados', titulo: 'Jogos Platinados', descricao: 'Jogos com 100% das conquistas', icone: '🏆', arquivo: 'trofeu.png' },
   { tipo: 'favoritos', titulo: 'Jogos Favoritos', descricao: 'Seus jogos marcados como favoritos', icone: '❤️', arquivo: 'favorito.png' },
@@ -35,9 +39,18 @@ export const CATALOGO_BLOCOS: DescricaoBloco[] = [
   { tipo: 'links', titulo: 'Links', descricao: 'Links para suas redes', icone: '🔗' },
 ];
 
-export function descricaoBloco(tipo: PerfilBloco['tipo']): DescricaoBloco {
-  return CATALOGO_BLOCOS.find(item => item.tipo === tipo)
-    ?? { tipo, titulo: tipo, descricao: '', icone: '▦' };
+function traduzirDescricao(item: DescricaoBloco, t: Tradutor): DescricaoBloco {
+  return { ...item, titulo: t(item.titulo), descricao: t(item.descricao) };
+}
+
+/** Catalogo de blocos ja traduzido (ver i18n/traducao.ts). */
+export function catalogoBlocos(t: Tradutor = semTraducao): DescricaoBloco[] {
+  return CATALOGO_BLOCOS.map(item => traduzirDescricao(item, t));
+}
+
+export function descricaoBloco(tipo: PerfilBloco['tipo'], t: Tradutor = semTraducao): DescricaoBloco {
+  const item = CATALOGO_BLOCOS.find(i => i.tipo === tipo);
+  return item ? traduzirDescricao(item, t) : { tipo, titulo: tipo, descricao: '', icone: '▦' };
 }
 
 /**
@@ -82,13 +95,16 @@ export function blocosPadrao(): PerfilBloco[] {
   ];
 }
 
-/** Bloco novo com os padroes de cada tipo. Blocos unicos usam o proprio tipo como id. */
-export function novoBloco(tipo: PerfilBloco['tipo'], posicao: number): PerfilBloco {
+/**
+ * Bloco novo com os padroes de cada tipo. Blocos unicos usam o proprio tipo como id. O titulo e o
+ * texto padrao viram conteudo da pessoa ao salvar, entao ja nascem no idioma de quem criou.
+ */
+export function novoBloco(tipo: PerfilBloco['tipo'], posicao: number, t: Tradutor = semTraducao): PerfilBloco {
   return {
     id: TIPOS_UNICOS.includes(tipo) ? tipo : `custom-${crypto.randomUUID()}`,
     tipo,
-    titulo: tipo === 'texto' ? 'Novo texto' : tipo === 'imagem' ? 'Imagem' : tipo === 'links' ? 'Links' : null,
-    conteudo: tipo === 'texto' ? 'Escreva algo sobre você.' : '',
+    titulo: tipo === 'texto' ? t('Novo texto') : tipo === 'imagem' ? t('Imagem') : tipo === 'links' ? t('Links') : null,
+    conteudo: tipo === 'texto' ? t('Escreva algo sobre você.') : '',
     posicao,
     tamanho: 'medio',
     visivel: true,

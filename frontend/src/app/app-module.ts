@@ -1,7 +1,7 @@
-import { ErrorHandler, LOCALE_ID, NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ErrorHandler, LOCALE_ID, NgModule, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { RelatorErros } from './configuracao/relator-erros';
 import { BrowserModule, provideClientHydration, withEventReplay } from '@angular/platform-browser';
-import { CommonModule, registerLocaleData } from '@angular/common';
+import { APP_BASE_HREF, CommonModule, registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { tokenSsrInterceptor } from './configuracao/token-ssr';
@@ -27,6 +27,11 @@ import { Favorites } from './pages/favorites/favorites';
 import { NotFound } from './pages/not-found/not-found';
 import { FadeImagem } from './diretivas/fade-imagem';
 import { Avisos } from './components/avisos/avisos';
+import { SeletorRegiao } from './components/seletor-regiao/seletor-regiao';
+import { IDIOMA, baseDoIdioma, localeDoIdioma } from './i18n/idioma';
+import { Traducao, TraduzirPipe } from './i18n/traducao';
+import { ReusoDeRotas } from './i18n/moeda';
+import { RouteReuseStrategy } from '@angular/router';
 
 // Numeros e datas dos pipes (| number, | date) no formato brasileiro: "4.997" e nao "4,997", nota
 // "4,5" e nao "4.5". Sem isto o Angular usa en-US, e isso aparecia na pagina do jogo (contagem de
@@ -57,9 +62,15 @@ registerLocaleData(localePt);
   // GameCard e PriceHistoryChart sao standalone (usados tanto pelas paginas lazy quanto pelas
   // declaradas aqui), entao entram como import, nao como declaration.
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule, DragDropModule,
-    GameCard, PriceHistoryChart, FadeImagem, Avisos],
+    GameCard, PriceHistoryChart, FadeImagem, Avisos, TraduzirPipe, SeletorRegiao],
   providers: [
-    { provide: LOCALE_ID, useValue: 'pt-BR' },
+    // Idioma vem da URL ("/en/..." = ingles; ver i18n/idioma.ts). Os tres abaixo derivam dele:
+    // formato de numero/data, prefixo dos links internos e o dicionario carregado antes da 1a tela.
+    { provide: LOCALE_ID, useFactory: () => localeDoIdioma(inject(IDIOMA)) },
+    { provide: APP_BASE_HREF, useFactory: () => baseDoIdioma(inject(IDIOMA)) },
+    provideAppInitializer(() => inject(Traducao).carregar()),
+    // Trocar a moeda recria a pagina aberta pra ela buscar os precos de novo (ver i18n/moeda.ts).
+    { provide: RouteReuseStrategy, useExisting: ReusoDeRotas },
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: RelatorErros },
     provideClientHydration(withEventReplay()),

@@ -1,0 +1,107 @@
+:host {
+  position: relative;
+  display: flex;
+}
+
+.seletor-botao {
+  display: grid;
+  place-items: center;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--border-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--dur-rapido);
+
+  &:hover, &[aria-expanded="true"] { background: var(--bg-card); }
+  &:focus-visible { outline: 2px solid var(--color-purple); outline-offset: 2px; }
+}
+
+.bandeira {
+  display: block;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.seletor-painel, .seletor-sugestao {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 200;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-sm);
+  background: var(--bg-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.seletor-painel { width: 240px; }
+
+.seletor-titulo {
+  margin: 6px 8px 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:not(:first-child) { margin-top: 12px; }
+}
+
+.seletor-opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-rapido), color var(--dur-rapido);
+
+  img { border-radius: 2px; flex-shrink: 0; }
+  &:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+  &.ativa { color: var(--text-primary); font-weight: 600; }
+}
+
+.marca { margin-left: auto; color: var(--color-purple); }
+
+.opcao-detalhe { color: var(--text-muted); font-size: 12px; font-weight: 400; }
+
+.seletor-sugestao {
+  width: 280px;
+  padding: 14px;
+
+  p { margin: 0 0 12px; color: var(--text-primary); font-size: 14px; line-height: 1.4; }
+}
+
+.sugestao-acoes { display: flex; flex-direction: column; gap: 6px; }
+
+.sugestao-sim, .sugestao-nao {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sugestao-sim { border: 0; background: var(--color-purple); color: #fff; font-weight: 600; }
+.sugestao-sim:hover { background: var(--color-purple-hover); }
+.sugestao-nao { border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); }
+.sugestao-nao:hover { color: var(--text-primary); }
+
+// Celular: o painel e a sugestao presos na tela (o seletor fica no meio da topbar, e ancorado nele o
+// painel vazaria pela esquerda numa tela estreita - mesmo motivo do painel de notificacoes).
+@media (max-width: 900px) {
+  .seletor-painel, .seletor-sugestao {
+    position: fixed;
+    top: 60px;
+    left: auto;
+    right: 12px;
+  }
+}

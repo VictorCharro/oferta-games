@@ -1,14 +1,15 @@
-import { Component, ChangeDetectorRef, HostListener, OnInit } from '@angular/core';
+import { Component, ChangeDetectorRef, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PerfilBloco, PerfilPublico, PerfisService } from '../../services/perfis';
-import { CATALOGO_BLOCOS, DescricaoBloco, TIPOS_COM_VISUALIZACAO, TIPOS_UNICOS, blocosPadrao, descricaoBloco, novoBloco, visualizacaoDoBloco } from '../../services/perfil-blocos';
+import { DescricaoBloco, catalogoBlocos, TIPOS_COM_VISUALIZACAO, TIPOS_UNICOS, blocosPadrao, descricaoBloco, novoBloco, visualizacaoDoBloco } from '../../services/perfil-blocos';
 import { PublicProfile } from '../public-profile/public-profile';
 import { SeoService } from '../../services/seo';
 import { mensagemDaApi } from '../../services/mensagem-api';
 import { removerImagensOrfas } from '../../services/imagens-blocos';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
 
 /**
  * Pagina dedicada de organizacao dos blocos do perfil (/perfil/blocos).
@@ -18,11 +19,12 @@ import { removerImagensOrfas } from '../../services/imagens-blocos';
  */
 @Component({
   selector: 'app-editar-blocos',
-  imports: [CommonModule, FormsModule, RouterModule, DragDropModule, PublicProfile],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterModule, DragDropModule, PublicProfile],
   templateUrl: './editar-blocos.html',
   styleUrl: './editar-blocos.scss',
 })
 export class EditarBlocos implements OnInit {
+  private readonly i18n = inject(Traducao);
   aba: 'blocos' | 'preview' = 'blocos';
   loading = true;
   saving = false;
@@ -36,12 +38,12 @@ export class EditarBlocos implements OnInit {
   perfil: PerfilPublico | null = null;
   menuAbertoId: string | null = null;
 
-  readonly catalogo = CATALOGO_BLOCOS;
+  readonly catalogo = catalogoBlocos(this.i18n.t);
   readonly tamanhos: Array<{ valor: PerfilBloco['tamanho']; rotulo: string }> = [
-    { valor: 'pequeno', rotulo: 'Pequeno' },
-    { valor: 'medio', rotulo: 'Médio' },
-    { valor: 'largo', rotulo: 'Largo' },
-    { valor: 'completo', rotulo: 'Largura total' },
+    { valor: 'pequeno', rotulo: this.i18n.t('Pequeno') },
+    { valor: 'medio', rotulo: this.i18n.t('Médio') },
+    { valor: 'largo', rotulo: this.i18n.t('Largo') },
+    { valor: 'completo', rotulo: this.i18n.t('Largura total') },
   ];
 
   constructor(
@@ -52,7 +54,7 @@ export class EditarBlocos implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.seo.set({ title: 'Editar blocos do perfil', description: 'Organize os blocos que aparecem no seu perfil público.', noindex: true });
+    this.seo.set({ title: this.i18n.t('Editar blocos do perfil'), description: this.i18n.t('Organize os blocos que aparecem no seu perfil público.'), noindex: true });
     void this.carregar();
   }
 
@@ -60,7 +62,7 @@ export class EditarBlocos implements OnInit {
     try {
       const proprio = await this.perfis.proprio();
       if (!proprio?.handle) {
-        this.erro = 'Defina um @handle nas configurações antes de organizar os blocos.';
+        this.erro = this.i18n.t('Defina um @handle nas configurações antes de organizar os blocos.');
         return;
       }
       this.handle = proprio.handle;
@@ -75,7 +77,7 @@ export class EditarBlocos implements OnInit {
       this.blocos = salvos.length ? salvos : blocosPadrao();
       this.snapshotSalvo = JSON.stringify(this.blocos);
     } catch {
-      this.erro = 'Não foi possível carregar seus blocos.';
+      this.erro = this.i18n.t('Não foi possível carregar seus blocos.');
     } finally {
       this.loading = false;
       this.cdr.detectChanges();
@@ -104,7 +106,7 @@ export class EditarBlocos implements OnInit {
   }
 
   descricao(bloco: PerfilBloco): DescricaoBloco {
-    return descricaoBloco(bloco.tipo);
+    return descricaoBloco(bloco.tipo, this.i18n.t);
   }
 
   tituloDoBloco(bloco: PerfilBloco): string {
@@ -186,7 +188,7 @@ export class EditarBlocos implements OnInit {
 
   adicionar(tipo: PerfilBloco['tipo']) {
     if (this.indisponivel(tipo)) return;
-    this.blocos.push(novoBloco(tipo, this.blocos.length));
+    this.blocos.push(novoBloco(tipo, this.blocos.length, this.i18n.t));
   }
 
   private renumerar() {
@@ -202,9 +204,9 @@ export class EditarBlocos implements OnInit {
       await this.perfis.salvarBlocos(this.blocos);
       void removerImagensOrfas(anteriores, this.blocos);
       this.snapshotSalvo = JSON.stringify(this.blocos);
-      this.message = 'Blocos salvos.';
+      this.message = this.i18n.t('Blocos salvos.');
     } catch (erro) {
-      this.message = mensagemDaApi(erro, 'Não foi possível salvar os blocos.');
+      this.message = mensagemDaApi(erro, this.i18n.t('Não foi possível salvar os blocos.'), this.i18n.t);
     }
     this.saving = false;
     this.cdr.detectChanges();
@@ -212,7 +214,7 @@ export class EditarBlocos implements OnInit {
 
   async salvarEVoltar() {
     await this.salvar();
-    if (this.message === 'Blocos salvos.') void this.router.navigate(['/', this.handle]);
+    if (this.message === this.i18n.t('Blocos salvos.')) void this.router.navigate(['/', this.handle]);
   }
 
   /** Ha rascunho nao salvo? Comparacao por serializacao: a lista e pequena (max 20 blocos). */
@@ -237,7 +239,7 @@ export class EditarBlocos implements OnInit {
 
   async salvarEAbrirModoAntigo() {
     await this.salvar();
-    if (this.message === 'Blocos salvos.') this.irParaModoAntigo();
+    if (this.message === this.i18n.t('Blocos salvos.')) this.irParaModoAntigo();
   }
 
   irParaModoAntigo() {

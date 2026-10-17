@@ -1,19 +1,19 @@
-<app-load-error *ngIf="falhasSecoes.length" message="Algumas ofertas não puderam ser carregadas." (retry)="carregarSecoes()"></app-load-error>
+<app-load-error *ngIf="falhasSecoes.length" [message]="'Algumas ofertas não puderam ser carregadas.' | t" (retry)="carregarSecoes()"></app-load-error>
 <div class="page-content">
   <!-- Unico h1 da Home, com o nome do site (05/10/2026). Antes os h1 eram os nomes dos jogos do
        banner ("Portal", "Portal 2"...): o Google usa o h1 da Home como um dos sinais do nome do
        site, e a pagina dizia que se chamava "Portal". Escondido so da vista (leitor de tela le). -->
-  <h1 class="visualmente-oculto">Oferta Games</h1>
+  <h1 class="visualmente-oculto">{{ 'Oferta Games' | t }}</h1>
 
   <app-load-error
     *ngIf="error"
-    message="Não foi possível carregar os destaques da página inicial."
+    [message]="'Não foi possível carregar os destaques da página inicial.' | t"
     (retry)="retryDestaques()"
   ></app-load-error>
 
   <!-- Banner principal / carrossel -->
   <div class="banner" *ngIf="featuredDeals.length" (mouseenter)="pausarAutoplay()" (mouseleave)="retomarAutoplay()">
-    <button type="button" class="banner-nav prev" (click)="prevFeatured()" aria-label="Destaque anterior">‹</button>
+    <button type="button" class="banner-nav prev" (click)="prevFeatured()" [attr.aria-label]="'Destaque anterior' | t">‹</button>
     <div class="banner-viewport"
          (touchstart)="onBannerTouchStart($event)"
          (touchmove)="onBannerTouchMove($event)"
@@ -22,7 +22,7 @@
         <a class="banner-slide" *ngFor="let f of featuredDeals; let i = index" [class.active]="i === featuredIndex" [routerLink]="['/jogo', f.slug]" (click)="onBannerSlideClick($event)">
           <img class="banner-cover" [src]="f.coverUrl || 'no-cover.svg'" [alt]="f.title" [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'" decoding="async" (error)="capaIndisponivel($event)" />
           <div class="banner-info">
-            <span class="banner-tag">Melhor oferta</span>
+            <span class="banner-tag">{{ 'Melhor oferta' | t }}</span>
             <h2 class="banner-titulo">{{ f.title }}</h2>
             <div class="banner-price">
               <span class="badge-discount">-{{ f.discountPct }}%</span>
@@ -33,7 +33,7 @@
               <img class="store-logo" [src]="storeLogo(f.storeName)" [alt]="f.storeName" />
               <span>{{ f.storeName }}</span>
             </p>
-            <div class="platform-list" aria-label="Plataformas">
+            <div class="platform-list" [attr.aria-label]="'Plataformas' | t">
               <span *ngFor="let platform of platforms(f.storeName, f.url)" class="platform-chip" [title]="platform.name">
                 <img [src]="platform.logo" [alt]="platform.name" />
                 <span>{{ platform.name }}</span>
@@ -41,16 +41,16 @@
             </div>
           </div>
           <div class="banner-chart" *ngIf="temHistoricoParaChart(f.slug)">
-            <span class="banner-chart-title">Histórico de preço (90 dias)</span>
+            <span class="banner-chart-title">{{ 'Histórico de preço (90 dias)' | t }}</span>
             <app-price-history-chart [pontos]="historicoPorSlug[f.slug]" [compacto]="true"></app-price-history-chart>
             <div class="banner-chart-note" *ngIf="historicoMenorPreco(f.slug) as menorPreco">
-              <span aria-hidden="true">↘</span> Menor em 90 dias: {{ formatPrice(menorPreco) }}<ng-container *ngIf="historicoMenorPrecoLoja(f.slug) as loja"> na {{ loja }}</ng-container>
+              <span aria-hidden="true">↘</span> {{ 'Menor em 90 dias: {valor}' | t: { valor: formatPrice(menorPreco) } }}<ng-container *ngIf="historicoMenorPrecoLoja(f.slug) as loja"> {{ 'na {loja}' | t: { loja: loja } }}</ng-container>
             </div>
           </div>
         </a>
       </div>
     </div>
-    <button type="button" class="banner-nav next" (click)="nextFeatured()" aria-label="Próximo destaque">›</button>
+    <button type="button" class="banner-nav next" (click)="nextFeatured()" [attr.aria-label]="'Próximo destaque' | t">›</button>
     <!-- O ponto ativo enche durante o intervalo do autoplay (ver .dot-progresso em home.scss).
          ciclo-par alterna o nome da animacao a cada reinicio do timer, o que obriga o navegador a
          recomecar a barra do zero junto com ele. -->
@@ -58,7 +58,7 @@
          [style.--banner-intervalo]="intervaloAutoplayCss">
       <button type="button" *ngFor="let d of featuredDeals; let i = index"
               class="dot" [class.active]="i === featuredIndex"
-              [attr.aria-label]="'Ir para o destaque ' + (i + 1) + ': ' + d.title"
+              [attr.aria-label]="('Ir para o destaque ' | t) + (i + 1) + ': ' + d.title"
               [attr.aria-current]="i === featuredIndex ? 'true' : null"
               (click)="goToFeatured(i)"><span class="dot-progresso" aria-hidden="true"></span></button>
     </div>
@@ -67,16 +67,16 @@
   <!-- Jogos Monitorados -->
   <section class="section" *ngIf="favoritesDeals.length">
     <div class="section-header">
-      <h2>Jogos Monitorados</h2>
-      <a routerLink="/monitorados">Ver todos</a>
+      <h2>{{ 'Jogos Monitorados' | t }}</h2>
+      <a routerLink="/monitorados">{{ 'Ver todos' | t }}</a>
     </div>
     <app-monitored-deals-carousel [games]="favoritesDeals"></app-monitored-deals-carousel>
   </section>
 
   <section class="section" *ngIf="preferredPlatformDeals.length">
     <div class="section-header">
-      <h2>Jogos da sua plataforma favorita</h2>
-      <a routerLink="/catalogo" [queryParams]="{ platform: preferredPlatformLabel.toLowerCase() }">Ver todos</a>
+      <h2>{{ 'Jogos da sua plataforma favorita' | t }}</h2>
+      <a routerLink="/catalogo" [queryParams]="{ platform: preferredPlatformLabel.toLowerCase() }">{{ 'Ver todos' | t }}</a>
     </div>
     <app-deals-carousel [deals]="preferredPlatformDeals"></app-deals-carousel>
   </section>
@@ -84,7 +84,7 @@
   <!-- Lancamentos em alta: com ou sem desconto (lancamento quase nunca esta em promocao) -->
   <section class="section" *ngIf="lancamentos.length">
     <div class="section-header">
-      <h2>Lançamentos em alta</h2>
+      <h2>{{ 'Lançamentos em alta' | t }}</h2>
     </div>
     <app-deals-carousel [deals]="lancamentos"></app-deals-carousel>
   </section>
@@ -92,8 +92,8 @@
   <!-- Promocoes nos mais populares (a partir de 20%) -->
   <section class="section" *ngIf="famousGames.length">
     <div class="section-header">
-      <h2>Promoções nos jogos mais populares</h2>
-      <a routerLink="/mais-vendidos">Ver todos</a>
+      <h2>{{ 'Promoções nos jogos mais populares' | t }}</h2>
+      <a routerLink="/mais-vendidos">{{ 'Ver todos' | t }}</a>
     </div>
     <app-deals-carousel [deals]="famousGames"></app-deals-carousel>
   </section>
@@ -101,8 +101,8 @@
   <!-- Grátis da semana -->
   <section class="section" *ngIf="loading || freeWeek.length">
     <div class="section-header">
-      <h2>Grátis da semana</h2>
-      <a routerLink="/gratuitos">Ver todos</a>
+      <h2>{{ 'Grátis da semana' | t }}</h2>
+      <a routerLink="/gratuitos">{{ 'Ver todos' | t }}</a>
     </div>
     <div class="deals-row" *ngIf="loading">
       <div class="deal-card skeleton" *ngFor="let i of [1,2,3,4,5,6,7,8]"></div>
@@ -113,8 +113,8 @@
   <!-- Maiores descontos (jogos) -->
   <section class="section" *ngIf="topDiscountGames.length">
     <div class="section-header">
-      <h2>Maiores descontos em Jogos</h2>
-      <a routerLink="/catalogo" [queryParams]="{ type: 'game', sort: 'discount' }">Ver todos</a>
+      <h2>{{ 'Maiores descontos em Jogos' | t }}</h2>
+      <a routerLink="/catalogo" [queryParams]="{ type: 'game', sort: 'discount' }">{{ 'Ver todos' | t }}</a>
     </div>
     <app-deals-carousel [deals]="topDiscountGames"></app-deals-carousel>
   </section>
@@ -122,8 +122,8 @@
   <!-- Maiores descontos (DLCs) -->
   <section class="section" *ngIf="topDiscountDlcs.length">
     <div class="section-header">
-      <h2>Maiores descontos em DLCs</h2>
-      <a routerLink="/catalogo" [queryParams]="{ type: 'dlc', sort: 'discount' }">Ver todos</a>
+      <h2>{{ 'Maiores descontos em DLCs' | t }}</h2>
+      <a routerLink="/catalogo" [queryParams]="{ type: 'dlc', sort: 'discount' }">{{ 'Ver todos' | t }}</a>
     </div>
     <app-deals-carousel [deals]="topDiscountDlcs"></app-deals-carousel>
   </section>

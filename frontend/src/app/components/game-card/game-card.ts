@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -12,6 +12,8 @@ import { trocarPorCapaPadrao } from '../../services/capa';
 import { FadeImagem } from '../../diretivas/fade-imagem';
 import { AvisosService } from '../../services/avisos';
 import { mensagemMeta } from '../../services/mensagem-monitoramento';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
+import { Moeda } from '../../i18n/moeda';
 
 /**
  * Card de oferta com monitoramento confirmado pelo servidor.
@@ -23,11 +25,13 @@ import { mensagemMeta } from '../../services/mensagem-monitoramento';
  */
 @Component({
   selector: 'app-game-card',
-  imports: [CommonModule, RouterModule, FadeImagem],
+  imports: [TraduzirPipe, CommonModule, RouterModule, FadeImagem],
   templateUrl: './game-card.html',
   styleUrl: './game-card.scss',
 })
 export class GameCard implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
+  private readonly moeda = inject(Moeda);
   salvandoMonitoramento = false;
   /** Liga por um instante depois de confirmar, so pra disparar a animacao de "pop" do botao. */
   confirmado = false;
@@ -86,7 +90,7 @@ export class GameCard implements OnInit, OnDestroy {
   formatPrice(price: number | string | null): string {
     const n = Number(price);
     if (price == null || isNaN(n)) return '—';
-    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return this.moeda.formatar(n);
   }
 
   storeLogo(storeName?: string | null): string {
@@ -112,10 +116,10 @@ export class GameCard implements OnInit, OnDestroy {
       await this.favoritesService.toggle(this.game);
       this.animarConfirmacao();
       // O aviso diz o que muda pra pessoa (o alerta de preco), nao so "salvo".
-      if (estavaMonitorando) this.avisos.info(`${this.game.title} não está mais sendo monitorado.`);
-      else this.avisos.sucesso(mensagemMeta(this.game.title, false, null));
+      if (estavaMonitorando) this.avisos.info(this.i18n.t('{titulo} não está mais sendo monitorado.', { titulo: this.game.title }));
+      else this.avisos.sucesso(mensagemMeta(this.game.title, false, null, this.i18n.t));
     } catch {
-      this.avisos.erro('Não foi possível alterar o monitoramento. Tente novamente.');
+      this.avisos.erro(this.i18n.t('Não foi possível alterar o monitoramento. Tente novamente.'));
     } finally {
       this.salvandoMonitoramento = false;
       this.cdr.markForCheck();

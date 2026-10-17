@@ -6,6 +6,6 @@
        [attr.role]="aviso.tipo === 'erro' ? 'alert' : 'status'">
     <span class="aviso-icone" aria-hidden="true">{{ icone(aviso.tipo) }}</span>
     <span class="aviso-texto">{{ aviso.texto }}</span>
-    <button type="button" class="aviso-fechar" (click)="servico.fechar(aviso.id)" aria-label="Fechar aviso">×</button>
+    <button type="button" class="aviso-fechar" (click)="servico.fechar(aviso.id)" [attr.aria-label]="'Fechar aviso' | t">{{ '×' | t }}</button>
   </div>
 </div>

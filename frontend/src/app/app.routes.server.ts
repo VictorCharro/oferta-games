@@ -19,7 +19,7 @@ const LISTAGEM = { 'Cache-Control': 'public, max-age=0, s-maxage=300, stale-whil
 // Pagina de jogo com janela menor: e o que o usuario recarrega logo depois de "Atualizar precos".
 const JOGO = { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' };
 
-export const serverRoutes: ServerRoute[] = [
+const rotasPortugues: ServerRoute[] = [
   { path: 'login', renderMode: RenderMode.Client },
   { path: 'redefinir-senha', renderMode: RenderMode.Client },
   { path: 'perfil', renderMode: RenderMode.Client },
@@ -39,4 +39,19 @@ export const serverRoutes: ServerRoute[] = [
   // Perfil publico (:handle), busca e o resto: SEM cache na CDN. O perfil muda quando o dono edita
   // e o visitante veria a versao velha por minutos; a busca tem uma URL por termo e nao ganha nada.
   { path: '**', renderMode: RenderMode.Server },
+];
+
+/**
+ * Mesmas regras em ingles, sob "/en" (16/10/2026, ver i18n/idioma.ts): mesmo modo de renderizacao e
+ * mesmo cache de CDN da rota em portugues. O "**" fica so no fim da lista final, senao engoliria
+ * as rotas em ingles.
+ */
+const curinga = rotasPortugues.filter(r => r.path === '**');
+const comPrefixo = (r: ServerRoute): ServerRoute =>
+  ({ ...r, path: r.path === '' ? 'en' : `en/${r.path}` }) as ServerRoute;
+
+export const serverRoutes: ServerRoute[] = [
+  ...rotasPortugues.filter(r => r.path !== '**'),
+  ...rotasPortugues.filter(r => r.path !== '**').map(comPrefixo),
+  ...curinga,
 ];

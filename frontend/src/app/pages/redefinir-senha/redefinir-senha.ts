@@ -1,10 +1,11 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { SeoService } from '../../services/seo';
 import { supabase } from '../../services/supabase';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
 
 /**
  * Destino do link de "Esqueci minha senha" (issue #17).
@@ -15,11 +16,12 @@ import { supabase } from '../../services/supabase';
  */
 @Component({
   selector: 'app-redefinir-senha',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterLink],
   templateUrl: './redefinir-senha.html',
   styleUrl: '../login/login.scss',
 })
 export class RedefinirSenha implements OnInit {
+  private readonly i18n = inject(Traducao);
   senha = '';
   confirmacao = '';
   erro = '';
@@ -36,7 +38,7 @@ export class RedefinirSenha implements OnInit {
   ) {}
 
   async ngOnInit() {
-    this.seo.set({ title: 'Criar nova senha', description: 'Defina uma nova senha para sua conta.', noindex: true });
+    this.seo.set({ title: this.i18n.t('Criar nova senha'), description: this.i18n.t('Defina uma nova senha para sua conta.'), noindex: true });
     await this.auth.aguardarSessaoInicial();
     // O token do link pode levar um instante pra virar sessao depois do carregamento.
     const { data } = await supabase.auth.getSession();
@@ -53,16 +55,16 @@ export class RedefinirSenha implements OnInit {
 
   async salvar() {
     this.erro = '';
-    if (this.senha.length < 8) { this.erro = 'A nova senha precisa ter pelo menos 8 caracteres.'; return; }
-    if (this.senha !== this.confirmacao) { this.erro = 'As senhas não conferem.'; return; }
+    if (this.senha.length < 8) { this.erro = this.i18n.t('A nova senha precisa ter pelo menos 8 caracteres.'); return; }
+    if (this.senha !== this.confirmacao) { this.erro = this.i18n.t('As senhas não conferem.'); return; }
     this.salvando = true;
     this.cdr.detectChanges();
     const falha = await this.auth.definirNovaSenha(this.senha);
     this.salvando = false;
     if (falha) {
       this.erro = falha.includes('different from the old')
-        ? 'A nova senha precisa ser diferente da anterior.'
-        : 'Não foi possível salvar a nova senha. Peça um novo link e tente de novo.';
+        ? this.i18n.t('A nova senha precisa ser diferente da anterior.')
+        : this.i18n.t('Não foi possível salvar a nova senha. Peça um novo link e tente de novo.');
     } else {
       this.sucesso = true;
       setTimeout(() => this.router.navigateByUrl('/'), 2500);

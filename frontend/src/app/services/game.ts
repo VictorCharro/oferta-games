@@ -1,8 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom, Observable } from 'rxjs';
 import { URL_API } from '../configuracao/url-api';
 import { supabase } from './supabase';
+import { Moeda } from '../i18n/moeda';
+import { IDIOMA } from '../i18n/idioma';
 
 export interface GameSummary {
   slug: string;
@@ -101,9 +103,12 @@ export interface RespostaAvaliacoesSteam {
   avaliacoes: AvaliacaoSteam[];
   proximoCursor: string | null;
   temMais: boolean;
-  idiomaConsulta: 'brazilian' | 'all';
+  idiomaConsulta: IdiomaAvaliacoes | 'all';
   ordenacao: 'recent' | 'all' | 'updated';
 }
+
+/** Idioma das avaliacoes da Steam pedido primeiro (o backend completa com os outros). */
+export type IdiomaAvaliacoes = 'brazilian' | 'english';
 
 export interface PontoHistoricoPreco {
   price: number;
@@ -127,8 +132,11 @@ export interface TopDeal {
 @Injectable({ providedIn: 'root' })
 export class GameService {
   private api = URL_API;
+  private readonly idioma = inject(IDIOMA);
+  /** Avaliacoes da Steam no idioma do site primeiro: portugues, ou ingles no /en. */
+  readonly idiomaAvaliacoes: IdiomaAvaliacoes = this.idioma === 'en' ? 'english' : 'brazilian';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private moeda: Moeda) {}
 
   getGames(page = 0, size = 20, filters: { sort?: string; minPrice?: number | null; maxPrice?: number | null; minDiscount?: number | null; type?: string; platform?: string; q?: string; stores?: string[] } = {}): Observable<GameSummary[]> {
     const params = new URLSearchParams({ page: String(page), size: String(size) });
@@ -140,15 +148,15 @@ export class GameService {
     if (filters.platform && filters.platform !== 'all') params.set('platform', filters.platform);
     if (filters.q && filters.q.trim()) params.set('q', filters.q.trim());
     if (filters.stores && filters.stores.length > 0) params.set('stores', filters.stores.join(','));
-    return this.http.get<GameSummary[]>(`${this.api}/games?${params}`);
+    return this.http.get<GameSummary[]>(this.moeda.naUrl(`${this.api}/games?${params}`));
   }
 
   getGame(slug: string): Observable<GameDetail> {
-    return this.http.get<GameDetail>(`${this.api}/games/${slug}`);
+    return this.http.get<GameDetail>(this.moeda.naUrl(`${this.api}/games/${slug}`));
   }
 
   searchGames(q: string): Observable<GameSummary[]> {
-    return this.http.get<GameSummary[]>(`${this.api}/games/search?q=${encodeURIComponent(q)}`);
+    return this.http.get<GameSummary[]>(this.moeda.naUrl(`${this.api}/games/search?q=${encodeURIComponent(q)}`));
   }
 
   refreshGame(slug: string): Observable<{ ok: boolean; updated: number }> {
@@ -156,20 +164,22 @@ export class GameService {
   }
 
   getPriceHistory(slug: string, dias = 90): Observable<PontoHistoricoPreco[]> {
-    return this.http.get<PontoHistoricoPreco[]>(`${this.api}/games/${slug}/historico-precos?dias=${dias}`);
+    return this.http.get<PontoHistoricoPreco[]>(this.moeda.naUrl(`${this.api}/games/${slug}/historico-precos?dias=${dias}`));
   }
 
   getTopDeals(size = 20, sort: 'discount' | 'rank' = 'discount', type: 'all' | 'game' | 'dlc' = 'all'): Observable<TopDeal[]> {
-    return this.http.get<TopDeal[]>(`${this.api}/deals/top?size=${size}&sort=${sort}&type=${type}`);
+    return this.http.get<TopDeal[]>(this.moeda.naUrl(`${this.api}/deals/top?size=${size}&sort=${sort}&type=${type}`));
   }
 
   /** Lancamentos e pre-vendas populares com o menor preco atual, com ou sem desconto. */
   getLancamentos(): Observable<TopDeal[]> {
-    return this.http.get<TopDeal[]>(`${this.api}/deals/lancamentos`);
+    return this.http.get<TopDeal[]>(this.moeda.naUrl(`${this.api}/deals/lancamentos`));
   }
 
+  /** No site em ingles, os textos da Steam em ingles (o backend cai no portugues enquanto nao tem). */
   getGameDetails(slug: string): Observable<GameDetails> {
-    return this.http.get<GameDetails>(`${this.api}/games/${slug}/detalhes`);
+    const idioma = this.idioma === 'en' ? '?idioma=en' : '';
+    return this.http.get<GameDetails>(`${this.api}/games/${slug}/detalhes${idioma}`);
   }
 
   getSteamReviews(
@@ -177,12 +187,12 @@ export class GameService {
     options: {
       cursor?: string | null;
       ordenacao?: 'recent' | 'all' | 'updated';
-      idioma?: 'brazilian' | 'all';
+      idioma?: IdiomaAvaliacoes | 'all';
     } = {}
   ): Observable<RespostaAvaliacoesSteam> {
     const params = new URLSearchParams({
       ordenacao: options.ordenacao ?? 'recent',
-      idioma: options.idioma ?? 'brazilian',
+      idioma: options.idioma ?? this.idiomaAvaliacoes,
     });
     if (options.cursor) params.set('cursor', options.cursor);
     return this.http.get<RespostaAvaliacoesSteam>(

@@ -5,9 +5,12 @@ import { AuthService } from './auth';
 import { supabase } from './supabase';
 import { GameSummary } from './game';
 import { URL_API } from '../configuracao/url-api';
+import { Moeda } from '../i18n/moeda';
 
 export interface FavoriteGame extends GameSummary {
   targetPrice: number | null;
+  /** Moeda do preco e da meta: a da regiao em que o jogo e monitorado ("BRL", "USD"). */
+  moeda?: string;
   favoritedAt: string;
 }
 
@@ -45,7 +48,7 @@ export class FavoritesService {
   private loadingPromise: Promise<void> | null = null;
   private revisao = 0;
 
-  constructor(private http: HttpClient, private auth: AuthService) {
+  constructor(private http: HttpClient, private auth: AuthService, private moeda: Moeda) {
     this.auth.user$.subscribe(async user => {
       const revisao = ++this.revisao;
       this._slugs.next(new Set());
@@ -142,7 +145,7 @@ export class FavoritesService {
     const headers = await this.authHeaders();
     if (!headers) throw new Error('Sessão não encontrada');
 
-    await firstValueFrom(this.http.post(`${this.api}/favorites`, { slug, targetPrice }, { headers }));
+    await firstValueFrom(this.http.post(`${this.api}/favorites`, { slug, targetPrice, regiao: this.moeda.regiao() }, { headers }));
     if (usuarioId !== this.auth.user?.id) return;
     this.revisao++;
 

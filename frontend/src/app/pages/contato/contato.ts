@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpEventType } from '@angular/common/http';
@@ -12,6 +12,7 @@ import { MinhaMensagem, NotificationsService } from '../../services/notification
 import { irParaLogin } from '../../services/ir-para-login';
 import { URL_API } from '../../configuracao/url-api';
 import { comportamentoDeRolagem } from '../../services/movimento';
+import { TraduzirPipe, Traducao } from '../../i18n/traducao';
 
 type TipoMensagem = MinhaMensagem['tipo'];
 
@@ -25,17 +26,18 @@ type TipoMensagem = MinhaMensagem['tipo'];
  */
 @Component({
   selector: 'app-contato',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterLink],
   templateUrl: './contato.html',
   styleUrl: './contato.scss',
 })
 export class Contato implements OnInit, OnDestroy {
+  private readonly i18n = inject(Traducao);
   readonly tipos: Array<{ id: TipoMensagem; rotulo: string; dica: string }> = [
-    { id: 'sugestao', rotulo: 'Sugestão', dica: 'O que faria o site ser mais útil pra você?' },
-    { id: 'problema', rotulo: 'Problema', dica: 'O que aconteceu e o que você esperava? Se puder, diga o jogo ou a página.' },
-    { id: 'elogio', rotulo: 'Elogio', dica: 'Conta o que você curtiu, ajuda a saber o que manter.' },
-    { id: 'denuncia', rotulo: 'Denúncia', dica: 'Preço errado, link suspeito, conteúdo impróprio.\nPra perfil, use também o ⚑ no próprio perfil.' },
-    { id: 'outro', rotulo: 'Outro', dica: 'Pode escrever o que quiser.' },
+    { id: 'sugestao', rotulo: this.i18n.t('Sugestão'), dica: this.i18n.t('O que faria o site ser mais útil pra você?') },
+    { id: 'problema', rotulo: this.i18n.t('Problema'), dica: this.i18n.t('O que aconteceu e o que você esperava? Se puder, diga o jogo ou a página.') },
+    { id: 'elogio', rotulo: this.i18n.t('Elogio'), dica: this.i18n.t('Conta o que você curtiu, ajuda a saber o que manter.') },
+    { id: 'denuncia', rotulo: this.i18n.t('Denúncia'), dica: this.i18n.t('Preço errado, link suspeito, conteúdo impróprio.\nPra perfil, use também o ⚑ no próprio perfil.') },
+    { id: 'outro', rotulo: this.i18n.t('Outro'), dica: this.i18n.t('Pode escrever o que quiser.') },
   ];
   readonly rotuloTipo = Object.fromEntries(this.tipos.map(t => [t.id, t.rotulo])) as Record<TipoMensagem, string>;
 
@@ -71,7 +73,7 @@ export class Contato implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
-    this.seo.set({ title: 'Fale conosco', description: 'Mande sugestões, elogios, problemas ou denúncias sobre o Oferta Games.', path: '/contato' });
+    this.seo.set({ title: this.i18n.t('Fale conosco'), description: this.i18n.t('Mande sugestões, elogios, problemas ou denúncias sobre o Oferta Games.'), path: '/contato' });
     await this.auth.aguardarSessaoInicial();
     this.sessaoPronta = true;
     this.sub = this.notificacoes.mensagens$.subscribe(lista => { this.minhas = lista; this.cdr.detectChanges(); });
@@ -102,14 +104,14 @@ export class Contato implements OnInit, OnDestroy {
   }
 
   entrar() {
-    irParaLogin(this.router, 'receber a resposta no site');
+    irParaLogin(this.router, this.i18n.t('receber a resposta no site'));
   }
 
   async enviar() {
     this.erro = '';
     const texto = this.mensagem.trim();
     if (texto.length < 10) {
-      this.erro = 'Escreva pelo menos 10 caracteres pra gente entender a mensagem.';
+      this.erro = this.i18n.t('Escreva pelo menos 10 caracteres pra gente entender a mensagem.');
       this.cdr.detectChanges();
       return;
     }
@@ -147,7 +149,7 @@ export class Contato implements OnInit, OnDestroy {
       this.limparAnexos();
       if (token) this.notificacoes.loadMensagens();
     } catch (erro) {
-      this.erro = mensagemDaApi(erro, 'Não foi possível enviar agora. Tente de novo em instantes.');
+      this.erro = mensagemDaApi(erro, this.i18n.t('Não foi possível enviar agora. Tente de novo em instantes.'), this.i18n.t);
     }
     this.enviando = false;
     this.progresso = null;
@@ -167,12 +169,12 @@ export class Contato implements OnInit, OnDestroy {
     input.value = '';
     this.erro = '';
     for (const arquivo of arquivos) {
-      if (this.anexos.length >= this.maxAnexos) { this.erro = `Envie no máximo ${this.maxAnexos} anexos.`; break; }
+      if (this.anexos.length >= this.maxAnexos) { this.erro = this.i18n.t('Envie no máximo {n} anexos.', { n: this.maxAnexos }); break; }
       const video = arquivo.type.startsWith('video/');
       const imagem = arquivo.type.startsWith('image/');
-      if (!video && !imagem) { this.erro = `"${arquivo.name}" não é imagem nem vídeo.`; continue; }
+      if (!video && !imagem) { this.erro = this.i18n.t('"{arquivo}" não é imagem nem vídeo.', { arquivo: arquivo.name }); continue; }
       const limiteMb = video ? 50 : 8;
-      if (arquivo.size > limiteMb * 1024 * 1024) { this.erro = `"${arquivo.name}" passa de ${limiteMb} MB.`; continue; }
+      if (arquivo.size > limiteMb * 1024 * 1024) { this.erro = this.i18n.t('"{arquivo}" passa de {limite} MB.', { arquivo: arquivo.name, limite: limiteMb }); continue; }
       this.anexos.push({ arquivo, url: URL.createObjectURL(arquivo), video });
     }
     this.cdr.detectChanges();
