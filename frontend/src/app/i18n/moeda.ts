@@ -111,6 +111,15 @@ export class Moeda {
     }
   }
 
+  /**
+   * Esquece a moeda escolhida: chamado ao trocar de idioma (17/10/2026). Quem volta pro portugues
+   * espera real e quem vai pro ingles espera dolar; manter a escolha antiga deixava o site em
+   * portugues em dolar sem a pessoa entender por que. A moeda so muda de novo pelo seletor.
+   */
+  esquecerPreferencia() {
+    try { localStorage.removeItem(CHAVE_PREFERENCIA); } catch { /* sem storage: nada salvo */ }
+  }
+
   private salvarPreferencia(regiao: Regiao) {
     try { localStorage.setItem(CHAVE_PREFERENCIA, regiao); } catch { /* sem storage: so nao lembra */ }
   }

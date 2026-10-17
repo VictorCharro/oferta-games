@@ -70,3 +70,11 @@ describe('textos com preco na moeda escolhida', () => {
     expect(tituloSeoJogo('Hades', [oferta], undefined, dolar)).toBe('Hades a partir de $9.99 (-60%)');
   });
 });
+
+describe('Moeda.esquecerPreferencia', () => {
+  it('apaga a moeda salva', () => {
+    localStorage.setItem('oferta-games-moeda', 'US');
+    criar('US').m.esquecerPreferencia();
+    expect(localStorage.getItem('oferta-games-moeda')).toBeNull();
+  });
+});

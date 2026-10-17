@@ -71,6 +71,8 @@ export class SeletorRegiao implements OnDestroy {
     this.aberto = false;
     this.sugestao = null;
     if (idioma === this.idioma) return;
+    // O idioma novo vem com a moeda dele (real/dolar), nao com a escolhida no outro.
+    this.moeda.esquecerPreferencia();
     location.assign(this.urlNoIdioma(idioma));
   }
 

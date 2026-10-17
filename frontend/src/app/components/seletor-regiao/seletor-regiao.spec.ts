@@ -48,3 +48,30 @@ describe('SeletorRegiao: sugestao de idioma', () => {
     expect(sugerido(criar('pt', '/'))).toBeNull();
   });
 });
+
+describe('SeletorRegiao.escolherIdioma', () => {
+  afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
+
+  it('trocar de idioma esquece a moeda escolhida (o idioma novo vem com a moeda dele)', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+    const esquecerPreferencia = vi.fn();
+    const s = criar('en', '/jogo/7-days-to-die');
+    Object.assign(s, { moeda: { esquecerPreferencia } });
+
+    s.escolherIdioma('pt');
+
+    expect(esquecerPreferencia).toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith('/jogo/7-days-to-die');
+  });
+
+  it('escolher o idioma que ja esta aberto nao mexe na moeda', () => {
+    const esquecerPreferencia = vi.fn();
+    const s = criar('pt', '/');
+    Object.assign(s, { moeda: { esquecerPreferencia } });
+
+    s.escolherIdioma('pt');
+
+    expect(esquecerPreferencia).not.toHaveBeenCalled();
+  });
+});
