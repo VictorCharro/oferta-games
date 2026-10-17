@@ -107,6 +107,11 @@ class ServicoPerfis {
 
   /** @param regiao mercado dos precos de favoritos e colecoes, o de quem esta vendo (ver Regiao) */
   PerfilPublico publico(String handle, String visitanteId, Regiao regiao) {
+    return publico(handle, visitanteId, regiao, false);
+  }
+
+  /** @param ingles nomes das conquistas recentes em ingles quando ja coletados (site em /en) */
+  PerfilPublico publico(String handle, String visitanteId, Regiao regiao, boolean ingles) {
     RepositorioPerfis.Perfil perfil = perfis.buscarPorHandle(normalizarHandleObrigatorio(handle)).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     // Privado ou bloqueado pela moderacao: 404 pra quem nao e o dono (sem revelar qual dos dois).
     if ((!perfil.publico() || perfil.bloqueado()) && !perfil.usuarioId().equals(visitanteId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -137,7 +142,7 @@ class ServicoPerfis {
     // Mesmo toggle dos contadores de conquista da faixa de estatisticas: quem esconde conquistas
     // nao deve expor quais foram as ultimas.
     List<ServicoConexoesSteam.ConquistaRecenteSteam> conquistasRecentes =
-        dono || perfil.mostrarConquistas() ? steam.conquistasRecentes(perfil.usuarioId(), 20) : List.of();
+        dono || perfil.mostrarConquistas() ? steam.conquistasRecentes(perfil.usuarioId(), 20, ingles) : List.of();
     boolean mostrarAtividades = dono || perfil.mostrarAtividades();
     List<AtividadePerfil> atividadeRecente = mostrarAtividades ? carregarAtividades(perfil.usuarioId()) : List.of();
     if (!mostrarConquistas) atividadeRecente = atividadeRecente.stream()

@@ -48,6 +48,32 @@ class ServicoDetalhesInglesSobDemandaTest {
     verify(catalogo, times(1)).coletarDetalhesIngles(3L, 10);
   }
 
+  @Test void conquistasSoSaoColetadasQuandoFaltaOIngles() {
+    when(jogos.buscarSteamAppId(5L)).thenReturn(Optional.of(30));
+    when(jogos.precisaConquistasEmIngles(5L)).thenReturn(false);
+    var servico = new ServicoDetalhesInglesSobDemanda(catalogo, jogos, new SyncTaskExecutor());
+
+    servico.agendarConquistas(5L);
+    verify(catalogo, never()).coletarConquistasIngles(5L, 30);
+
+    when(jogos.precisaConquistasEmIngles(5L)).thenReturn(true);
+    servico.agendarConquistas(5L);
+    verify(catalogo, times(1)).coletarConquistasIngles(5L, 30);
+  }
+
+  @Test void detalhesEConquistasTemTentativasSeparadas() {
+    when(jogos.buscarSteamAppId(6L)).thenReturn(Optional.of(40));
+    when(jogos.precisaConquistasEmIngles(6L)).thenReturn(true);
+    var servico = new ServicoDetalhesInglesSobDemanda(catalogo, jogos, new SyncTaskExecutor());
+
+    // Ter tentado os detalhes ha pouco nao pode segurar as conquistas do mesmo jogo.
+    servico.agendar(6L);
+    servico.agendarConquistas(6L);
+
+    verify(catalogo, times(1)).coletarDetalhesIngles(6L, 40);
+    verify(catalogo, times(1)).coletarConquistasIngles(6L, 40);
+  }
+
   @Test void erroNaColetaNaoEscapaDaVisita() {
     when(jogos.buscarSteamAppId(4L)).thenReturn(Optional.of(20));
     when(catalogo.coletarDetalhesIngles(4L, 20)).thenThrow(new IllegalStateException("Steam fora"));

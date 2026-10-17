@@ -564,6 +564,21 @@ public class ServicoCatalogo {
     return true;
   }
 
+  /**
+   * Nome e descricao das conquistas de um jogo em ingles (site em /en; icone e percentual ficam so
+   * no portugues).
+   *
+   * @return {@code false} quando a Steam nao devolveu nada: nada e gravado
+   */
+  public boolean coletarConquistasIngles(long jogoId, int steamAppId) {
+    var esquema = steam.buscarEsquemaConquistasEmIngles(String.valueOf(steamAppId));
+    if (esquema.isEmpty()) return false;
+    jogos.salvarConquistasIngles(jogoId, esquema.stream()
+        .map(conquista -> new RepositorioJogos.ConquistaIngles(conquista.nome(), conquista.tituloExibicao(), conquista.descricao()))
+        .toList());
+    return true;
+  }
+
   // Schema (nomes/descricoes/icones) muda raramente; percentual global e' mesclado na mesma passada.
   public int preencherConquistas(int limite) {
     int atualizados = 0;

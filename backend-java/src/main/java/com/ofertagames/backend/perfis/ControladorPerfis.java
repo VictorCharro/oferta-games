@@ -61,8 +61,9 @@ public class ControladorPerfis {
 
   @GetMapping("/{handle}")
   ServicoPerfis.PerfilPublico publico(@PathVariable String handle, @RequestHeader(value = "Authorization", required = false) String autorizacao,
-      @RequestParam(required = false) String regiao) {
-    return perfis.publico(handle, autenticacao.buscarUsuarioPeloCabecalho(autorizacao).orElse(null), Regiao.deParametro(regiao));
+      @RequestParam(required = false) String regiao, @RequestParam(required = false) String idioma) {
+    return perfis.publico(handle, autenticacao.buscarUsuarioPeloCabecalho(autorizacao).orElse(null), Regiao.deParametro(regiao),
+        "en".equalsIgnoreCase(idioma));
   }
 
   @PostMapping("/{handle}/atualizar")

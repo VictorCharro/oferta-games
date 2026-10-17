@@ -407,6 +407,15 @@ public class ServicoSteam {
    * obrigou a zerar e reprocessar a tabela inteira de conquistas.
    */
   public List<ConquistaEsquemaSteam> buscarEsquemaConquistas(String appId) {
+    return buscarEsquemaConquistas(appId, "brazilian");
+  }
+
+  /** O mesmo esquema em ingles (17/10/2026), pro site em /en: so nome e descricao sao usados. */
+  public List<ConquistaEsquemaSteam> buscarEsquemaConquistasEmIngles(String appId) {
+    return buscarEsquemaConquistas(appId, "english");
+  }
+
+  private List<ConquistaEsquemaSteam> buscarEsquemaConquistas(String appId, String idioma) {
     if (chaveApi == null || chaveApi.isBlank()) {
       return List.of();
     }
@@ -417,7 +426,7 @@ public class ServicoSteam {
               .path("/ISteamUserStats/GetSchemaForGame/v2/")
               .queryParam("key", chaveApi)
               .queryParam("appid", appId)
-              .queryParam("l", "brazilian")
+              .queryParam("l", idioma)
               .build())
           .retrieve()
           .body(new ParameterizedTypeReference<Map<String, Object>>() {});

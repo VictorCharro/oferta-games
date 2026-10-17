@@ -316,6 +316,23 @@ class ServicoCatalogoTest {
   }
 
   @Test
+  void conquistasEmInglesGravamNomeEDescricaoPorApiName() {
+    when(steam.buscarEsquemaConquistasEmIngles("251570")).thenReturn(List.of(
+        new com.ofertagames.backend.steam.ServicoSteam.ConquistaEsquemaSteam("ACH_DAY7", "Survive 7 Days", "Survive the first horde", "icone", null)));
+
+    assertEquals(true, servico.coletarConquistasIngles(7L, 251570));
+
+    verify(jogos).salvarConquistasIngles(7L, List.of(new RepositorioJogos.ConquistaIngles("ACH_DAY7", "Survive 7 Days", "Survive the first horde")));
+  }
+
+  @Test
+  void conquistasEmInglesSemRespostaDaSteamNaoGravamNada() {
+    when(steam.buscarEsquemaConquistasEmIngles("1")).thenReturn(List.of());
+    assertEquals(false, servico.coletarConquistasIngles(1L, 1));
+    verify(jogos, never()).salvarConquistasIngles(anyLong(), anyList());
+  }
+
+  @Test
   void steamSemRespostaEmInglesNaoGravaNada() {
     when(steam.buscarDetalhesAplicativoEmIngles("1")).thenReturn(Optional.empty());
     assertEquals(false, servico.coletarDetalhesIngles(1L, 1));

@@ -4,6 +4,7 @@ import com.ofertagames.backend.atividadesperfil.RepositorioAtividadesPerfil;
 import com.ofertagames.backend.colecoesperfil.RepositorioColecoesPerfil;
 import com.ofertagames.backend.jogos.RepositorioJogos;
 import com.ofertagames.backend.jogos.ServicoConquistasSobDemanda;
+import com.ofertagames.backend.jogos.ServicoDetalhesInglesSobDemanda;
 import com.ofertagames.backend.steam.DetalhesAplicativoSteam;
 import com.ofertagames.backend.steam.ServicoSteam;
 import java.net.URLEncoder;
@@ -57,6 +58,7 @@ public class ServicoConexoesSteam {
   private final RepositorioColecoesPerfil colecoes;
   private final RepositorioJogos jogos;
   private final ServicoConquistasSobDemanda conquistasSobDemanda;
+  private final ServicoDetalhesInglesSobDemanda detalhesInglesSobDemanda;
   private final RestClient restClient;
   private final String urlFrontend;
   private final String urlBackend;
@@ -69,6 +71,7 @@ public class ServicoConexoesSteam {
       RepositorioColecoesPerfil colecoes,
       RepositorioJogos jogos,
       ServicoConquistasSobDemanda conquistasSobDemanda,
+      ServicoDetalhesInglesSobDemanda detalhesInglesSobDemanda,
       RestClient.Builder restClientBuilder,
       @Value("${app.steam.frontend-url}") String urlFrontend,
       @Value("${app.public-backend-url:}") String urlBackend
@@ -80,6 +83,7 @@ public class ServicoConexoesSteam {
     this.colecoes = colecoes;
     this.jogos = jogos;
     this.conquistasSobDemanda = conquistasSobDemanda;
+    this.detalhesInglesSobDemanda = detalhesInglesSobDemanda;
     this.restClient = restClientBuilder.build();
     this.urlFrontend = removerBarraFinal(urlFrontend);
     this.urlBackend = removerBarraFinal(urlBackend);
@@ -244,13 +248,26 @@ public class ServicoConexoesSteam {
    *     data registrada
    */
   public java.util.List<ConquistaRecenteSteam> conquistasRecentes(String usuarioId, int limite) {
+    return conquistasRecentes(usuarioId, limite, false);
+  }
+
+  /** @param ingles nomes em ingles quando ja coletados; os que faltam sao agendados (site em /en) */
+  public java.util.List<ConquistaRecenteSteam> conquistasRecentes(String usuarioId, int limite, boolean ingles) {
     java.util.List<RepositorioConexoesSteam.ConquistaRecente> recentes = conexoes.listarConquistasRecentes(usuarioId, limite);
     if (recentes.isEmpty()) return java.util.List.of();
 
     java.util.Map<String, RepositorioJogos.ConquistaDoCatalogo> doCatalogo =
         jogos.buscarConquistasDoCatalogo(
             recentes.stream().map(RepositorioConexoesSteam.ConquistaRecente::appId).distinct().toList(),
-            recentes.stream().map(RepositorioConexoesSteam.ConquistaRecente::apiName).distinct().toList());
+            recentes.stream().map(RepositorioConexoesSteam.ConquistaRecente::apiName).distinct().toList(),
+            ingles);
+    if (ingles) {
+      detalhesInglesSobDemanda.agendarConquistas(doCatalogo.values().stream()
+          .filter(conquista -> !conquista.emIngles())
+          .map(RepositorioJogos.ConquistaDoCatalogo::jogoId)
+          .distinct()
+          .toList());
+    }
 
     // Conquista sem linha no catalogo = catalogo velho pra esse jogo (tipico de live-service, que
     // adiciona conquista depois da nossa coleta). Refaz o jogo inteiro em background, igual ao

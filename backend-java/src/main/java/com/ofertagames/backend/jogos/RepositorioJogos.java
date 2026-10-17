@@ -718,30 +718,61 @@ public class RepositorioJogos {
    * ({@code WAKE_UP} existe em varios); o par com o {@code steam_app_id} e que identifica.
    */
   public Map<String, ConquistaDoCatalogo> buscarConquistasDoCatalogo(List<Integer> appIds, List<String> apiNames) {
+    return buscarConquistasDoCatalogo(appIds, apiNames, false);
+  }
+
+  /**
+   * @param ingles nome em ingles quando ja coletado (site em /en, ver sql/catalogo/006); sem ele,
+   *     o portugues, com {@code emIngles = false} pra quem chama agendar a coleta
+   */
+  public Map<String, ConquistaDoCatalogo> buscarConquistasDoCatalogo(List<Integer> appIds, List<String> apiNames, boolean ingles) {
     if (appIds.isEmpty() || apiNames.isEmpty()) {
       return Map.of();
     }
-    Map<String, ConquistaDoCatalogo> resultado = new HashMap<>();
-    for (ConquistaDoCatalogo conquista : jdbc.sql("""
-        SELECT g.steam_app_id, ga.api_name, ga.display_name, ga.icon_url
+    String sqlIngles = """
+        SELECT g.id AS game_id, g.steam_app_id, ga.api_name, COALESCE(en.display_name, ga.display_name) AS display_name,
+               ga.icon_url, en.api_name IS NOT NULL AS em_ingles
+        FROM game_achievements ga
+        JOIN games g ON g.id = ga.game_id
+        LEFT JOIN game_achievements_en en ON en.game_id = ga.game_id AND en.api_name = ga.api_name
+        WHERE g.steam_app_id IN (:appIds) AND ga.api_name IN (:apiNames)
+        """;
+    String sqlPortugues = """
+        SELECT g.id AS game_id, g.steam_app_id, ga.api_name, ga.display_name, ga.icon_url, false AS em_ingles
         FROM game_achievements ga
         JOIN games g ON g.id = ga.game_id
         WHERE g.steam_app_id IN (:appIds) AND ga.api_name IN (:apiNames)
-        """)
+        """;
+    List<ConquistaDoCatalogo> linhas;
+    try {
+      linhas = consultarConquistasDoCatalogo(ingles ? sqlIngles : sqlPortugues, appIds, apiNames);
+    } catch (org.springframework.jdbc.BadSqlGrammarException semTabela) {
+      if (!ingles) throw semTabela;
+      linhas = consultarConquistasDoCatalogo(sqlPortugues, appIds, apiNames);
+    }
+    Map<String, ConquistaDoCatalogo> resultado = new HashMap<>();
+    for (ConquistaDoCatalogo conquista : linhas) {
+      resultado.put(conquista.steamAppId() + "|" + conquista.apiName(), conquista);
+    }
+    return resultado;
+  }
+
+  private List<ConquistaDoCatalogo> consultarConquistasDoCatalogo(String sql, List<Integer> appIds, List<String> apiNames) {
+    return jdbc.sql(sql)
         .param("appIds", appIds)
         .param("apiNames", apiNames)
         .query((rs, linha) -> new ConquistaDoCatalogo(
             rs.getInt("steam_app_id"),
             rs.getString("api_name"),
             rs.getString("display_name"),
-            IconeConquista.expandir(rs.getString("icon_url"))))
-        .list()) {
-      resultado.put(conquista.steamAppId() + "|" + conquista.apiName(), conquista);
-    }
-    return resultado;
+            IconeConquista.expandir(rs.getString("icon_url")),
+            rs.getLong("game_id"),
+            rs.getBoolean("em_ingles")))
+        .list();
   }
 
-  public record ConquistaDoCatalogo(int steamAppId, String apiName, String nome, String iconeUrl) {}
+  /** {@code emIngles}: o nome ja veio em ingles (so faz sentido na consulta com ingles). */
+  public record ConquistaDoCatalogo(int steamAppId, String apiName, String nome, String iconeUrl, long jogoId, boolean emIngles) {}
 
   public void salvarOferta(OfertaParaSalvar oferta) {
     if (lojaBloqueada(oferta.loja())) {
@@ -1447,6 +1478,74 @@ public class RepositorioJogos {
               percentual == null ? null : percentual.doubleValue());
         })
         .list();
+  }
+
+  /**
+   * Conquistas com nome e descricao em ingles quando ja coletados (game_achievements_en, ver
+   * sql/catalogo/006); conquista sem a linha em ingles fica em portugues. Sem a tabela (backend
+   * antes da migration) cai no portugues em vez de dar erro.
+   */
+  public List<ConquistaJogo> listarConquistasEmIngles(long jogoId) {
+    try {
+      return jdbc.sql("""
+          SELECT ga.api_name,
+                 CASE WHEN en.api_name IS NULL THEN ga.display_name ELSE en.display_name END AS display_name,
+                 CASE WHEN en.api_name IS NULL THEN ga.description ELSE en.description END AS description,
+                 ga.icon_url, ga.global_percent
+          FROM game_achievements ga
+          LEFT JOIN game_achievements_en en ON en.game_id = ga.game_id AND en.api_name = ga.api_name
+          WHERE ga.game_id = :jogoId
+          ORDER BY ga.position ASC
+          """)
+          .param("jogoId", jogoId)
+          .query((rs, linha) -> {
+            BigDecimal percentual = rs.getBigDecimal("global_percent");
+            return new ConquistaJogo(
+                rs.getString("api_name"),
+                rs.getString("display_name"),
+                rs.getString("description"),
+                IconeConquista.expandir(rs.getString("icon_url")),
+                percentual == null ? null : percentual.doubleValue());
+          })
+          .list();
+    } catch (org.springframework.jdbc.BadSqlGrammarException semTabela) {
+      return listarConquistas(jogoId);
+    }
+  }
+
+  /** O jogo tem conquistas no catalogo e ainda nenhuma em ingles (gatilho da coleta sob demanda). */
+  public boolean precisaConquistasEmIngles(long jogoId) {
+    try {
+      return Boolean.TRUE.equals(jdbc.sql("""
+          SELECT EXISTS (SELECT 1 FROM game_achievements WHERE game_id = :jogoId)
+             AND NOT EXISTS (SELECT 1 FROM game_achievements_en WHERE game_id = :jogoId)
+          """)
+          .param("jogoId", jogoId)
+          .query(Boolean.class)
+          .single());
+    } catch (org.springframework.jdbc.BadSqlGrammarException semTabela) {
+      return false;
+    }
+  }
+
+  public record ConquistaIngles(String apiName, String nome, String descricao) {}
+
+  @Transactional("transactionManagerCatalogo")
+  public void salvarConquistasIngles(long jogoId, List<ConquistaIngles> conquistas) {
+    for (ConquistaIngles conquista : conquistas) {
+      jdbc.sql("""
+          INSERT INTO game_achievements_en (game_id, api_name, display_name, description)
+          VALUES (:jogoId, :apiName, :nome, :descricao)
+          ON CONFLICT (game_id, api_name) DO UPDATE
+            SET display_name = EXCLUDED.display_name,
+                description = EXCLUDED.description
+          """)
+          .param("jogoId", jogoId)
+          .param("apiName", conquista.apiName())
+          .param("nome", conquista.nome())
+          .param("descricao", conquista.descricao())
+          .update();
+    }
   }
 
   public Optional<JogoESteamAppId> buscarIdESteamAppIdPorSlug(String slug) {

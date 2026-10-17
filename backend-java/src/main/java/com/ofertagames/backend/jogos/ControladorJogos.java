@@ -174,14 +174,18 @@ public class ControladorJogos {
   @GetMapping("/{slug}/conquistas")
   ResponseEntity<RespostaConquistas> conquistas(
       @PathVariable String slug,
-      @RequestHeader(value = "Authorization", required = false) String autorizacao
+      @RequestHeader(value = "Authorization", required = false) String autorizacao,
+      @RequestParam(required = false) String idioma
   ) {
     // A pagina do jogo chama esta rota ao abrir, entao ela e o gatilho da coleta sob demanda que
     // substituiu a varredura agendada. Nao bloqueia: agenda, marca "coletando" e responde na hora —
     // o frontend reconsulta sozinho quando essa marca vem, sem precisar de F5.
     boolean coletando = conquistasSobDemanda.agendarSeNecessario(slug);
     String visitanteId = autenticacao.buscarUsuarioPeloCabecalho(autorizacao).orElse(null);
-    return conquistasJogo.buscar(slug, visitanteId)
+    boolean ingles = "en".equalsIgnoreCase(idioma);
+    // Site em /en: conquistas sem traducao ainda saem em portugues e a coleta em ingles e agendada.
+    if (ingles) jogos.buscarIdPorSlug(slug).ifPresent(detalhesInglesSobDemanda::agendarConquistas);
+    return conquistasJogo.buscar(slug, visitanteId, ingles)
         .map(resposta -> ResponseEntity.ok(resposta.comColeta(coletando)))
         .orElseGet(() -> ResponseEntity.ok(new RespostaConquistas(0, 0, 0, null, List.of(), coletando)));
   }

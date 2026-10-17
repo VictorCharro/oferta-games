@@ -19,12 +19,17 @@ public class ServicoConquistasJogo {
   }
 
   public Optional<RespostaConquistas> buscar(String slug, String visitanteId) {
+    return buscar(slug, visitanteId, false);
+  }
+
+  /** @param ingles nome e descricao em ingles quando ja coletados (site em /en) */
+  public Optional<RespostaConquistas> buscar(String slug, String visitanteId, boolean ingles) {
     Optional<JogoESteamAppId> jogo = jogos.buscarIdESteamAppIdPorSlug(slug);
     if (jogo.isEmpty()) {
       return Optional.empty();
     }
 
-    List<ConquistaJogo> catalogo = jogos.listarConquistas(jogo.get().id());
+    List<ConquistaJogo> catalogo = ingles ? jogos.listarConquistasEmIngles(jogo.get().id()) : jogos.listarConquistas(jogo.get().id());
     Integer steamAppId = jogo.get().steamAppId();
     Map<String, Instant> desbloqueadas = visitanteId != null && steamAppId != null
         ? conexoesSteam.conquistasDesbloqueadas(visitanteId, steamAppId)

@@ -202,7 +202,7 @@ export class GameService {
 
   async getGameAchievements(slug: string): Promise<RespostaConquistas> {
     const headers = await this.authHeadersOpcional();
-    return firstValueFrom(this.http.get<RespostaConquistas>(`${this.api}/games/${slug}/conquistas`, { headers }));
+    return firstValueFrom(this.http.get<RespostaConquistas>(`${this.api}/games/${slug}/conquistas${this.idioma === 'en' ? '?idioma=en' : ''}`, { headers }));
   }
 
   private async authHeadersOpcional(): Promise<{ Authorization: string } | undefined> {

@@ -38,7 +38,7 @@ nao o reconstroi. A consulta usa `title ~*`, portanto o indice e sobre `title`.
 as duas tambem **sem `--single-transaction`** (`CONCURRENTLY`), com a mesma regra do indice invalido.
 Na VM: `docker exec -i oferta-games-catalogo-db psql -U catalogo -d catalogo -v ON_ERROR_STOP=1 < 003_regiao_precos.sql`.
 
-`005` (detalhes da Steam em ingles) cria uma tabela nova e pode rodar antes do deploy.
+`005` (detalhes da Steam em ingles) e `006` (conquistas em ingles) criam tabelas novas e podem rodar antes do deploy.
 
 ## Validacao local
 
