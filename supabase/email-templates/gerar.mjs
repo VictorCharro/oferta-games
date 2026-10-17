@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const pasta = dirname(fileURLToPath(import.meta.url));
 // Trocar pelo dominio proprio na migracao (#19).
-const SITE = 'https://ofertagames.vercel.app';
+const SITE = 'https://ofertagames.com';
 
 function layout({ preheader, titulo, paragrafos, botao, link = '{{ .ConfirmationURL }}', codigo, aviso }) {
   const blocoBotao = botao ? `

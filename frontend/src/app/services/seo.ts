@@ -20,7 +20,7 @@ export interface SeoConfig {
 const SITE_NAME = 'Oferta Games';
 // Unico lugar com o dominio publico do site: og:url, canonical e JSON-LD saem daqui. Na troca pro
 // dominio proprio (issue #19) e so mudar esta constante.
-export const SITE_URL = 'https://ofertagames.vercel.app';
+export const SITE_URL = 'https://ofertagames.com';
 // Arte 1200x630 (proporcao que WhatsApp, Discord e X esperam no card grande). Jogo e perfil passam a
 // propria imagem; o resto usa esta.
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;

@@ -12,8 +12,11 @@
     a conta do Search Console. Nao remover — apagar a tag derruba a verificacao e o site perde o
     acesso aos relatorios de indexacao.
 
-    Esta amarrada ao dominio ofertagames.vercel.app. Na migracao pro dominio proprio (#19), a
-    propriedade nova gera OUTRA tag; trocar aqui na hora da migracao.
+    Esta amarrada a propriedade antiga, ofertagames.vercel.app. Desde a migracao pro dominio
+    proprio (17/10/2026), ofertagames.vercel.app redireciona (301) pra ofertagames.com, entao o
+    Google deixa de ler esta tag la: a propriedade antiga fica verificada pelo arquivo
+    googleXXXX.html (fora do redirect, ver vercel.json) e a nova, ofertagames.com, pelo registro
+    TXT no DNS da Hostinger. A tag fica so de reserva.
   -->
   <meta name="google-site-verification" content="GrBdmXx852UWq2-ofyQsuSvU_sLr3LgOHCBt7uldkdM">
 
@@ -32,17 +35,17 @@
   <meta name="description" content="Compare preços de jogos nas melhores lojas e encontre as maiores promoções.">
   <meta property="og:title" content="Oferta Games">
   <meta property="og:description" content="Compare preços de jogos nas melhores lojas e encontre as maiores promoções.">
-  <meta property="og:image" content="https://ofertagames.vercel.app/og-image.png">
+  <meta property="og:image" content="https://ofertagames.com/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:url" content="https://ofertagames.vercel.app">
+  <meta property="og:url" content="https://ofertagames.com">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Oferta Games">
   <meta property="og:locale" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Oferta Games">
   <meta name="twitter:description" content="Compare preços de jogos nas melhores lojas e encontre as maiores promoções.">
-  <meta name="twitter:image" content="https://ofertagames.vercel.app/og-image.png">
+  <meta name="twitter:image" content="https://ofertagames.com/og-image.png">
 
   <!--
     Icone do resultado de busca do Google (22/09/2026). O Google so aceita favicon com lado MULTIPLO

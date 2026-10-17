@@ -46,7 +46,7 @@ jobs:
             done
             problemas="${problemas}- **${nome}** fora do ar ou com erro: \`${url}\` respondeu HTTP ${status:-sem resposta}\n"
           }
-          checar "Site (SSR na Vercel)" "https://ofertagames.vercel.app/" "Oferta Games"
+          checar "Site (SSR na Vercel)" "https://ofertagames.com/" "Oferta Games"
           checar "API (backend na Oracle)" "https://api.163.176.220.243.sslip.io/actuator/health" '"UP"'
           checar "Ofertas da Home (API + banco do catalogo)" "https://api.163.176.220.243.sslip.io/api/deals/top?size=1" "slug"
           if [ "${{ inputs.simular_falha }}" = "true" ]; then

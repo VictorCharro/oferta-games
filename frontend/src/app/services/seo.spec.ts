@@ -31,7 +31,7 @@ describe('SeoService', () => {
 
   it('monta a og:url absoluta a partir do path', () => {
     seo.set({ title: 'Jogo X', description: 'Desc', path: '/jogo/jogo-x' });
-    expect(meta.getTag('property="og:url"')?.content).toBe('https://ofertagames.vercel.app/jogo/jogo-x');
+    expect(meta.getTag('property="og:url"')?.content).toBe('https://ofertagames.com/jogo/jogo-x');
   });
 
   it('reset() volta pro título/descrição genéricos do site', () => {
@@ -44,7 +44,7 @@ describe('SeoService', () => {
   it('define canonical só quando a página informa o path, e tira em página noindex', () => {
     seo.set({ title: 'Jogo X', description: 'Desc', path: '/jogo/jogo-x' });
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'))
-      .toBe('https://ofertagames.vercel.app/jogo/jogo-x');
+      .toBe('https://ofertagames.com/jogo/jogo-x');
 
     seo.naoEncontrado();
     expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
@@ -90,7 +90,7 @@ describe('SeoService', () => {
     const dados = JSON.parse(document.getElementById('seo-json-ld')!.textContent!);
     expect(dados['@type']).toBe('WebSite');
     expect(dados.name).toBe('Oferta Games');
-    expect(dados.url).toBe('https://ofertagames.vercel.app/');
+    expect(dados.url).toBe('https://ofertagames.com/');
 
     // Outra página não pode herdar o WebSite: o Google lê esse dado da pagina inicial.
     seo.set({ title: 'Jogo X', description: 'Desc' });

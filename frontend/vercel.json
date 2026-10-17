@@ -20,6 +20,14 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/((?!google[0-9a-f]+\\.html$).*)",
+      "has": [{ "type": "host", "value": "ofertagames.vercel.app" }],
+      "destination": "https://ofertagames.com/$1",
+      "statusCode": 301
+    }
+  ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "https://api.163.176.220.243.sslip.io/sitemap.xml" },
     { "source": "/sitemap-estatico.xml", "destination": "https://api.163.176.220.243.sslip.io/sitemap-estatico.xml" },

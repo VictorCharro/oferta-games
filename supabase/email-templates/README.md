@@ -26,5 +26,4 @@ Os assuntos tambem estao em `assuntos.json`.
   Supabase e precisam ficar exatamente assim.
 - O rodape "powered by Supabase" e o remetente `noreply@mail.app.supabase.io` so saem com SMTP
   proprio (issue #20). O servidor padrao do Supabase tambem limita o envio a poucos e-mails por hora.
-- Imagem do logo e links apontam pra `https://ofertagames.vercel.app`: trocar `SITE` no
-  `gerar.mjs` na migracao pro dominio proprio (#19) e colar de novo.
+- Imagem do logo e links apontam pra `https://ofertagames.com` (`SITE` no `gerar.mjs`, desde 17/10/2026).

@@ -4,7 +4,7 @@ Comparador de preços de jogos para o Brasil. Junta as ofertas das principais lo
 
 Também tem perfil gamer compartilhável, com biblioteca, horas jogadas e conquistas importadas da Steam e do Xbox.
 
-Site: https://ofertagames.vercel.app
+Site: https://ofertagames.com
 
 ![Home do Oferta Games](docs/prints/home.png)
 

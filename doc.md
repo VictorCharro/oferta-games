@@ -21,7 +21,7 @@ O produto tambem tem contas, Jogos Monitorados para alertas de preco, perfis pub
 
 URLs de producao atuais:
 
-- Frontend: `https://ofertagames.vercel.app`
+- Frontend: `https://ofertagames.com` (desde 17/10/2026; `ofertagames.vercel.app` redireciona com 301, ver "Dominio proprio")
 - Backend Oracle temporario: `https://api.163.176.220.243.sslip.io`
 - Health check Oracle: `https://api.163.176.220.243.sslip.io/actuator/health`
 
@@ -708,6 +708,18 @@ Os endpoints autenticados recebem token Bearer do Supabase. A administracao exig
 - **Login (26/09/2026):** link "← Voltar ao site" (a tela nao tem topbar, e sem ele so dava pra sair pelo voltar do navegador); fundo do modo ativo desliza entre Entrar e Criar conta; olho pra mostrar/esconder a senha; placeholder da senha virou texto ("Sua senha" / "Minimo de 6 caracteres") em vez de "••••••••", que parecia campo ja preenchido; enviar mostra um giro ao lado do texto em vez de trocar por "Aguarde..."; erro balanca o cartao (`falhar()` em `login.ts`, que tambem preenche a mensagem; a classe `tremer` sai no `animationend` pra poder repetir).
 - **Notificacoes em tablet (26/09/2026):** ate 900px o painel e `position: fixed` e ocupava a largura toda (~740px em 768). Agora limita a ~380px encostado a direita (`left: max(12px, calc(100vw - 392px))`, celular continua com 12px de margem) e ganha fundo escurecido (`.notifications-fundo`, fecha no clique). O fundo fica dentro do `.notifications-menu`, entao o "clique fora" do document nao o ve: fecha pelo proprio `(click)`.
 
+### Dominio proprio: ofertagames.com (17/10/2026)
+
+Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (o dominio era `*.vercel.app`; os sinais na pagina, de 05/10/2026, nao bastaram).
+
+- **DNS (Hostinger, nameservers padrao dela):** A `@` -> `216.198.79.1` e `64.29.17.1`; CNAME `www` -> `28795d11876aeefe.vercel-dns-017.com` (valores recomendados pela Vercel). Na Vercel o projeto tem `ofertagames.com` e `www.ofertagames.com` (este redireciona 308 pro sem www).
+- **`security.allowedHosts`** (`angular.json`) precisou do dominio novo: sem ele o SSR responde 400 ("Header host ... is not allowed").
+- **Endereco oficial no codigo:** `SITE_URL` (`services/seo.ts`: canonical, hreflang, og), `index.html` (og/twitter), `robots.txt`, e-mails do Supabase (`supabase/email-templates/gerar.mjs`; colar de novo no painel) e monitoramento. No backend, o sitemap usa `FRONTEND_URL` do `.env` da VM.
+- **301 de `ofertagames.vercel.app`** (`frontend/vercel.json`, `redirects` com `has: host`), pagina por pagina e com a query. Exceto `google*.html`: e o arquivo que mantem a propriedade antiga verificada no Search Console (a tag do `<head>` deixa de ser lida com o redirect), exigencia da ferramenta "Mudanca de endereco". Previews (`*-git-*.vercel.app`) nao sao afetados.
+- **Ordem que evita quebra:** (1) VM: `CORS_ALLOWED_ORIGINS` com o dominio novo (mantendo o antigo) e `FRONTEND_URL` novo, backend recriado; (2) Supabase Auth: Site URL e Redirect URLs com o dominio novo; (3) so entao o codigo com o 301. Sem (1) o navegador no dominio novo recebe 403 da API.
+- **Sessao:** o login fica no `localStorage`, que e por dominio: quem estava logado no endereco antigo entra de novo uma vez.
+- **OpenXBL:** o endereco de retorno do "Conectar Xbox" e cadastrado no painel deles; ate ser trocado, o antigo chega no mesmo lugar pelo 301.
+
 ### Idiomas: portugues e ingles (16/10/2026)
 
 Design completo em `docs/superpowers/specs/2026-10-16-internacionalizacao-design.md`. Resumo do que existe:
@@ -861,7 +873,7 @@ Os dropdowns de tamanho e fundo devem seguir o mesmo padrao visual do filtro de 
 - **Xbox implementado (06/08/2026)** via OpenXBL (xbl.io), usando o recurso "Xbox App" deles (nao a API key pessoal, que so serve pra consultar dados publicos de qualquer gamertag com uma chave do dono do site). O fluxo:
   1. O usuario cria um "Xbox App" no painel do OpenXBL — isso exige registrar tambem um app no Azure AD (Application/Client ID + Client Secret, tipo de conta "Somente contas pessoais", redirect URI `https://api.xbl.io/app/callback`) e colar essas credenciais de volta no OpenXBL. So precisa ser feito uma vez; gera a `app_key` ("Public Key") usada em `XBL_APP_KEY`.
   2. No site, o botao "Conectar" em Configuracoes > Conexoes busca a `app_key` (`GET /api/conexoes/xbox/app-key`, publico) e redireciona o navegador pra `https://api.xbl.io/app/auth/{app_key}` — o usuario loga com a conta Microsoft dele la.
-  3. A OpenXBL redireciona de volta pra `https://ofertagames.vercel.app/configuracoes?code=...`. Como o usuario continua logado no site (sessao Supabase no localStorage sobrevive ao redirect), o frontend so chama `POST /api/conexoes/xbox/concluir` com esse `code` e o bearer token normal — sem precisar de uma tabela de "state"/CSRF como o OpenID do Steam usa, porque a correlacao com o usuario acontece direto pelo bearer.
+  3. A OpenXBL redireciona de volta pra `https://ofertagames.com/configuracoes?code=...` (endereco cadastrado no painel da OpenXBL; ate ser trocado la, o antigo `ofertagames.vercel.app` chega no mesmo lugar pelo 301). Como o usuario continua logado no site (sessao Supabase no localStorage sobrevive ao redirect), o frontend so chama `POST /api/conexoes/xbox/concluir` com esse `code` e o bearer token normal — sem precisar de uma tabela de "state"/CSRF como o OpenID do Steam usa, porque a correlacao com o usuario acontece direto pelo bearer.
   4. O backend troca o `code` por xuid/gamertag/avatar/gamerscore/token (`POST https://api.xbl.io/app/claim`) e salva em `xbox_connections`. O `token` devolvido e usado depois pra chamar a API da OpenXBL em nome desse usuario.
   - **Biblioteca**: `GET https://api.xbl.io/v2/player/titleHistory` devolve a biblioteca inteira numa unica chamada, ja com progresso de conquistas por jogo (`currentGamerscore`/`totalGamerscore`, mapeados pros mesmos campos de conquistas que a Steam usa — a OpenXBL as vezes devolve `totalAchievements=0` mesmo com progresso, mas o gamerscore bate certo com o `progressPercentage` que ela mesma reporta). Isso evita bater no rate limit apertado da OpenXBL (60 req/5min no free tier), que uma chamada por jogo estouraria rapido.
   - **Minutos jogados**: nao vem no `titleHistory` (so tem `lastTimePlayed`). Precisa de `POST https://api.xbl.io/v2/player/stats` com um item `{name: "MinutesPlayed", titleId}` por jogo — mas aceita todos em lote numa unica chamada (dividido em blocos de 200), entao ainda e barato. Esse endpoint **nao aparece na documentacao renderizada** (`api.xbl.io/docs`, um app JS que nao lista as rotas via scraping simples); foi encontrado no spec OpenAPI bruto do repositorio publico `github.com/OpenXBL/Docs`. Testado ao vivo e confere exatamente com o tempo jogado real.

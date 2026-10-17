@@ -24,9 +24,9 @@ describe('idiomaDoCaminho', () => {
 
 describe('urlNoIdioma', () => {
   it('portugues na raiz, ingles sob /en, Home em ingles sem barra no fim', () => {
-    expect(urlNoIdioma('/jogo/hades', 'pt')).toBe('https://ofertagames.vercel.app/jogo/hades');
-    expect(urlNoIdioma('/jogo/hades', 'en')).toBe('https://ofertagames.vercel.app/en/jogo/hades');
-    expect(urlNoIdioma('/', 'en')).toBe('https://ofertagames.vercel.app/en');
+    expect(urlNoIdioma('/jogo/hades', 'pt')).toBe('https://ofertagames.com/jogo/hades');
+    expect(urlNoIdioma('/jogo/hades', 'en')).toBe('https://ofertagames.com/en/jogo/hades');
+    expect(urlNoIdioma('/', 'en')).toBe('https://ofertagames.com/en');
   });
 });
 
