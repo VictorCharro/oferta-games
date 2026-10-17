@@ -1,2 +1,2 @@
-// URL publica da API. Quando houver dominio proprio, altere somente este valor.
-export const URL_API = 'https://api.163.176.220.243.sslip.io/api';
+// URL publica da API (dominio proprio desde 17/10/2026; o antigo sslip.io ainda responde no Caddy).
+export const URL_API = 'https://api.ofertagames.com/api';

@@ -719,6 +719,7 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **Ordem que evita quebra:** (1) VM: `CORS_ALLOWED_ORIGINS` com o dominio novo (mantendo o antigo) e `FRONTEND_URL` novo, backend recriado; (2) Supabase Auth: Site URL e Redirect URLs com o dominio novo; (3) so entao o codigo com o 301. Sem (1) o navegador no dominio novo recebe 403 da API.
 - **Sessao:** o login fica no `localStorage`, que e por dominio: quem estava logado no endereco antigo entra de novo uma vez.
 - **OpenXBL:** o endereco de retorno do "Conectar Xbox" e cadastrado no painel deles; ate ser trocado, o antigo chega no mesmo lugar pelo 301.
+- **API em `api.ofertagames.com`** (17/10/2026): registro A `api` -> `163.176.220.243` na Hostinger; o `Caddyfile` atende o endereco novo e o antigo `api.163.176.220.243.sslip.io` (fixos no arquivo; `API_DOMAIN` do `.env` deixou de ser lido), com certificado Let's Encrypt automatico. `PUBLIC_BACKEND_URL` (retorno do login da Steam e indice do sitemap) e `URL_API` do frontend, CSP, rewrites do sitemap, workflows e `scripts/deploy-oracle.ps1` usam o novo. **Pendente:** tirar o `sslip.io` do `Caddyfile` algumas semanas depois, quando nao houver mais aba aberta de antes da troca.
 
 ### Idiomas: portugues e ingles (16/10/2026)
 

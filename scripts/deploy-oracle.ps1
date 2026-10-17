@@ -4,7 +4,7 @@ param(
 
     [string] $HostOracle = "163.176.220.243",
     [string] $UsuarioOracle = "ubuntu",
-    [string] $UrlSaude = "https://api.163.176.220.243.sslip.io/actuator/health"
+    [string] $UrlSaude = "https://api.ofertagames.com/actuator/health"
 )
 
 $ErrorActionPreference = "Stop"

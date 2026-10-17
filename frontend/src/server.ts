@@ -45,7 +45,7 @@ const CSP_RELATORIO = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://api.163.176.220.243.sslip.io https://*.supabase.co wss://*.supabase.co https:",
+  "connect-src 'self' https://api.ofertagames.com https://*.supabase.co wss://*.supabase.co https:",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
