@@ -1,4 +1,9 @@
-{$API_DOMAIN} {
+# Dominio proprio da API (17/10/2026): api.ofertagames.com (registro A na Hostinger apontando pra
+# esta VM). O endereco antigo, api.163.176.220.243.sslip.io, continua atendido por um tempo pra aba
+# aberta de antes da troca e cache de SSR nao quebrarem; sai daqui depois (ver doc.md, "Dominio
+# proprio"). Os dois fixos aqui, e nao via API_DOMAIN do .env: com a variavel repetindo um deles,
+# o Caddy recusaria o endereco duplicado e nao subiria.
+api.ofertagames.com, api.163.176.220.243.sslip.io {
     encode zstd gzip
 
     # Blue-green (16/10/2026, ver compose.yml): as duas cores do backend, e o Caddy manda pra
