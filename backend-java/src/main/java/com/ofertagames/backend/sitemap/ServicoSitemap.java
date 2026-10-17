@@ -77,8 +77,7 @@ public class ServicoSitemap {
       // Estas quatro mudam de conteudo sozinhas (preco novo a cada 10 min), sem uma data unica que
       // as represente, entao aqui o changefreq e o unico sinal possivel. Nas paginas de jogo e o
       // contrario: existe uma data real, e ai vale lastmod (ver adicionarUrlDeJogo).
-      xml.append("  <url><loc>").append(frontendUrl).append(caminho)
-          .append("</loc><changefreq>daily</changefreq></url>\n");
+      adicionarNosDoisIdiomas(xml, caminho, "<changefreq>daily</changefreq>");
     }
     fecharUrlset(xml);
     return xml.toString();
@@ -102,7 +101,29 @@ public class ServicoSitemap {
 
   private void abrirUrlset(StringBuilder xml) {
     xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    xml.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+    xml.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n");
+  }
+
+  /**
+   * Site em dois idiomas (16/10/2026): portugues na raiz, ingles sob "/en" (ver
+   * frontend/src/app/i18n/idioma.ts). Cada pagina entra duas vezes, uma por idioma, e as duas listam
+   * as mesmas alternativas (pt-BR, en e x-default = portugues), que e o formato que o Google pede pra
+   * hreflang em sitemap: sem isso ele so acha as paginas em ingles pelos links, devagar.
+   *
+   * <p>Dobra as URLs por arquivo: 10 mil jogos viram 20 mil {@code <url>}, ainda abaixo do limite de
+   * 50 mil e de 50 MB do protocolo (TAMANHO_PAGINA).
+   *
+   * @param extra tags depois do {@code <loc>} (changefreq ou lastmod), iguais nos dois idiomas
+   */
+  private void adicionarNosDoisIdiomas(StringBuilder xml, String caminho, String extra) {
+    String portugues = frontendUrl + caminho;
+    String ingles = frontendUrl + "/en" + caminho;
+    String alternativas = "<xhtml:link rel=\"alternate\" hreflang=\"pt-BR\" href=\"" + portugues + "\"/>"
+        + "<xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"" + ingles + "\"/>"
+        + "<xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"" + portugues + "\"/>";
+    for (String loc : List.of(portugues, ingles)) {
+      xml.append("  <url><loc>").append(loc).append("</loc>").append(extra).append(alternativas).append("</url>\n");
+    }
   }
 
   private void fecharUrlset(StringBuilder xml) {
@@ -119,12 +140,8 @@ public class ServicoSitemap {
    * crawler puder confiar nele.
    */
   private void adicionarUrlDeJogo(StringBuilder xml, RepositorioJogos.JogoParaSitemap jogo) {
-    xml.append("  <url><loc>").append(frontendUrl).append("/jogo/").append(jogo.slug()).append("</loc>");
-    if (jogo.atualizadoEm() != null) {
-      xml.append("<lastmod>")
-          .append(DateTimeFormatter.ISO_LOCAL_DATE.format(jogo.atualizadoEm().atZone(ZoneOffset.UTC)))
-          .append("</lastmod>");
-    }
-    xml.append("</url>\n");
+    String lastmod = jogo.atualizadoEm() == null ? ""
+        : "<lastmod>" + DateTimeFormatter.ISO_LOCAL_DATE.format(jogo.atualizadoEm().atZone(ZoneOffset.UTC)) + "</lastmod>";
+    adicionarNosDoisIdiomas(xml, "/jogo/" + jogo.slug(), lastmod);
   }
 }

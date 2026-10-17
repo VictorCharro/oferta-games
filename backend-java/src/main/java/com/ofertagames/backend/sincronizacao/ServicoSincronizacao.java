@@ -37,6 +37,8 @@ public class ServicoSincronizacao {
   private static final int TAMANHO_LOTE_PRECOS = 200;
   private static final int LIMITE_METADADOS_STEAM = 60;
   private static final int LIMITE_DETALHES_JOGOS = 60;
+  /** Detalhes em ingles por rodada (1 chamada a Steam cada): os ~6 mil do ranking em ~2 dias. */
+  private static final int LIMITE_DETALHES_INGLES = 40;
   private static final int RETENCAO_HISTORICO_PRECOS_DIAS = 90;
   // Acelerado temporariamente em 09/08/2026: apos corrigir o bug que travava a fila em jogos sem
   // conquistas de verdade (ver games.achievements_checked_at), o backlog real subiu pra 12k+
@@ -144,6 +146,9 @@ public class ServicoSincronizacao {
   public ResultadoRodadaColeta sincronizarRodadaDetalhes() {
     int atualizados = catalogo.preencherDetalhesJogos(LIMITE_DETALHES_JOGOS);
     logger.info("Coleta agendada de detalhes (sobre/reviews) concluida: {} jogos atualizados", atualizados);
+    // Site em /en: textos da Steam em ingles dos jogos do ranking (o resto vem sob demanda).
+    int emIngles = catalogo.preencherDetalhesIngles(LIMITE_DETALHES_INGLES);
+    logger.info("Coleta agendada de detalhes em ingles concluida: {} jogos atualizados", emIngles);
     return new ResultadoRodadaColeta(atualizados, 0);
   }
 

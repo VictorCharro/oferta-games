@@ -113,8 +113,33 @@ class ServicoSitemapTest {
   void jogoSemDataConhecidaSaiSemLastmod() {
     when(jogos.listarJogosParaSitemap(0, ServicoSitemap.TAMANHO_PAGINA)).thenReturn(List.of(jogo("jogo-novo", null)));
     String xml = servico.gerarPaginaDeJogos(1);
-    assertTrue(xml.contains("<loc>" + FRONTEND + "/jogo/jogo-novo</loc></url>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/jogo/jogo-novo</loc><xhtml:link"));
     assertFalse(xml.contains("<lastmod>"));
+  }
+
+  /**
+   * Site em portugues e ingles (16/10/2026): cada pagina sai duas vezes, e as duas entradas listam as
+   * mesmas alternativas hreflang (pt-BR, en, x-default = portugues), formato que o Google pede.
+   */
+  @Test
+  void cadaPaginaSaiNosDoisIdiomasComAsAlternativas() {
+    when(jogos.listarJogosParaSitemap(0, ServicoSitemap.TAMANHO_PAGINA))
+        .thenReturn(List.of(jogo("hades", Instant.parse("2026-09-14T10:00:00Z"))));
+    String xml = servico.gerarPaginaDeJogos(1);
+    assertTrue(xml.contains("xmlns:xhtml=\"http://www.w3.org/1999/xhtml\""));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/jogo/hades</loc><lastmod>2026-09-14</lastmod>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/en/jogo/hades</loc><lastmod>2026-09-14</lastmod>"));
+    String alternativas = "<xhtml:link rel=\"alternate\" hreflang=\"pt-BR\" href=\"" + FRONTEND + "/jogo/hades\"/>"
+        + "<xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"" + FRONTEND + "/en/jogo/hades\"/>"
+        + "<xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"" + FRONTEND + "/jogo/hades\"/>";
+    assertEquals(2, xml.split(java.util.regex.Pattern.quote(alternativas), -1).length - 1, "as duas entradas listam as alternativas");
+  }
+
+  @Test
+  void homeEmInglesESoBarraEn() {
+    String xml = servico.gerarEstatico();
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/en</loc>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/en/catalogo</loc>"));
   }
 
   /** O Google ignora changefreq; deixar nas paginas de jogo so competia com o lastmod. */

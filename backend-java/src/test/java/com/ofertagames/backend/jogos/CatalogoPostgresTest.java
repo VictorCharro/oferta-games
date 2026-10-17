@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ofertagames.backend.comum.LimiteConsultasPesadas;
+import com.ofertagames.backend.comum.Regiao;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -58,7 +59,7 @@ class CatalogoPostgresTest {
     template.update("INSERT INTO price_history(game_id,price,captured_at) VALUES (-99001,10,now()-interval '120 days'),(-99001,20,now()-interval '100 days'),(-99001,30,now()-interval '10 days')");
     jogos.podarHistoricoDePrecos(90);
     assertEquals(2, template.queryForObject("SELECT count(*) FROM price_history WHERE game_id=-99001", Integer.class));
-    var pontos = jogos.listarHistoricoDePrecos(-99001, 90);
+    var pontos = jogos.listarHistoricoDePrecos(-99001, 90, Regiao.BR);
     assertEquals(new BigDecimal("20.00"), pontos.getFirst().price());
     assertTrue(Duration.between(pontos.getFirst().capturadoEm(), Instant.now()).toDays() >= 89);
     assertEquals(new BigDecimal("30.00"), pontos.getLast().price());
@@ -78,10 +79,10 @@ class CatalogoPostgresTest {
   @Test void substituicaoVaziaMantemOutraFonteERegistraPrecoNovo() {
     template.update("INSERT INTO games(id,title,slug) VALUES (-99001,'Teste ofertas','teste-ofertas-revisao')");
     template.update("INSERT INTO offers(game_id,source,store_name,price,url,updated_at) VALUES (-99001,'itad','Steam',10,'https://example.com',now()),(-99001,'instant_gaming','Instant Gaming',20,'https://example.com',now())");
-    jogos.registrarHistoricoDePrecos(List.of(-99001L));
-    jogos.substituirOfertasItad(-99001L, List.of());
-    assertEquals(new BigDecimal("20.00"), jogos.precosMinimos(List.of(-99001L)).get(-99001L));
-    assertEquals(2, jogos.listarHistoricoDePrecos(-99001L, 90).size());
+    jogos.registrarHistoricoDePrecos(List.of(-99001L), Regiao.BR);
+    jogos.substituirOfertasItad(-99001L, List.of(), Regiao.BR);
+    assertEquals(new BigDecimal("20.00"), jogos.precosMinimos(List.of(-99001L), Regiao.BR).get(-99001L));
+    assertEquals(2, jogos.listarHistoricoDePrecos(-99001L, 90, Regiao.BR).size());
   }
 
   /**
@@ -143,7 +144,7 @@ class CatalogoPostgresTest {
   }
 
   private List<ResumoJogo> medir(String termo, String etapa) {
-    var resultado = jogos.listar(0,20,"rank","all","all",null,null,null,termo,List.of());
+    var resultado = jogos.listar(0,20,"rank","all","all",null,null,null,termo,List.of(),Regiao.BR);
     var plano = nomeados.queryForList("EXPLAIN (ANALYZE, BUFFERS) " + consulta, parametros, String.class);
     System.out.println("BUSCA " + etapa + " " + termo + ": " + String.join(" | ", plano.stream()
         .filter(l -> l.contains("Execution Time") || l.contains("idx_games_title_trgm")).toList()));

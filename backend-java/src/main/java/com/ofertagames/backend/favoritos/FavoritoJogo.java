@@ -11,5 +11,7 @@ public record FavoritoJogo(
     BigDecimal regularPrice,
     String storeName,
     BigDecimal targetPrice,
-    String favoritedAt
+    String favoritedAt,
+    /** Moeda do preco e da meta (BRL/USD): a da regiao em que o jogo e monitorado. */
+    String moeda
 ) {}

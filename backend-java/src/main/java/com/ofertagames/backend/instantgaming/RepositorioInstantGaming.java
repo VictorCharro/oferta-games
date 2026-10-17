@@ -1,5 +1,6 @@
 package com.ofertagames.backend.instantgaming;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.ConteudosNaoJogos;
 import com.ofertagames.backend.comum.JogosBloqueados;
 import com.ofertagames.backend.comum.LojasBloqueadas;
@@ -152,18 +153,21 @@ class RepositorioInstantGaming {
         .list();
   }
 
-  /** Menor preco visivel antes/depois da escrita, para alertas tambem nesta fonte. */
+  /**
+   * Menor preco visivel no Brasil antes/depois da escrita, para alertas tambem nesta fonte. A
+   * Instant Gaming so vende pro Brasil aqui (preco em BRL): toda oferta dela e da regiao BR.
+   */
   BigDecimal precoMinimo(long jogoId) {
     return jdbcCatalogo.sql("SELECT MIN(o.price) FROM offers o WHERE o.game_id = :id "
-        + LojasBloqueadas.filtroSql("o"))
+        + LojasBloqueadas.filtroSql("o") + Regiao.BR.filtroSql("o"))
         .param("id", jogoId).query(BigDecimal.class).optional().orElse(null);
   }
 
   void salvarPreco(long jogoId, BigDecimal preco, String moeda, String url) {
     jdbcCatalogo.sql("""
-        INSERT INTO offers (game_id, source, store_name, price, regular_price, currency, url, updated_at)
-        VALUES (:jogoId, 'instant_gaming', 'Instant Gaming', :preco, NULL, :moeda, :url, now())
-        ON CONFLICT (game_id, source, store_name) DO UPDATE
+        INSERT INTO offers (game_id, source, store_name, price, regular_price, currency, url, region, updated_at)
+        VALUES (:jogoId, 'instant_gaming', 'Instant Gaming', :preco, NULL, :moeda, :url, 'BR', now())
+        ON CONFLICT (game_id, source, store_name, region) DO UPDATE
           SET price = EXCLUDED.price, currency = EXCLUDED.currency, url = EXCLUDED.url, updated_at = EXCLUDED.updated_at
         """)
         .param("jogoId", jogoId)
@@ -185,7 +189,7 @@ class RepositorioInstantGaming {
    * poderia continuar sendo anunciado como a melhor oferta do jogo.
    */
   void removerOferta(long jogoId) {
-    jdbcCatalogo.sql("DELETE FROM offers WHERE game_id = :jogoId AND source = 'instant_gaming'")
+    jdbcCatalogo.sql("DELETE FROM offers WHERE game_id = :jogoId AND source = 'instant_gaming' AND region = 'BR'")
         .param("jogoId", jogoId)
         .update();
     jdbcCatalogo.sql("UPDATE games SET last_instant_gaming_sync_at = now() WHERE id = :id")
@@ -204,8 +208,8 @@ class RepositorioInstantGaming {
    */
   private void registrarHistoricoDePreco(long jogoId) {
     jdbcCatalogo.sql("""
-        INSERT INTO price_history (game_id, price)
-        SELECT atual.game_id, atual.preco
+        INSERT INTO price_history (game_id, price, region)
+        SELECT atual.game_id, atual.preco, 'BR'
         FROM (
           SELECT o.game_id, MIN(o.price) AS preco
           FROM offers o
@@ -216,13 +220,13 @@ class RepositorioInstantGaming {
         LEFT JOIN LATERAL (
           SELECT ph.price
           FROM price_history ph
-          WHERE ph.game_id = atual.game_id
+          WHERE ph.game_id = atual.game_id AND ph.region = 'BR'
           ORDER BY ph.captured_at DESC
           LIMIT 1
         ) ultimo ON true
         WHERE %s
         """.formatted(
-            LojasBloqueadas.filtroSql("o"),
+            LojasBloqueadas.filtroSql("o") + Regiao.BR.filtroSql("o"),
             VariacaoPrecoRelevante.condicaoSql("atual.preco", "ultimo.price")))
         .param("jogoId", jogoId)
         .update();

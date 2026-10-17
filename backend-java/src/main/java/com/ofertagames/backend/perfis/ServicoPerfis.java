@@ -1,5 +1,6 @@
 package com.ofertagames.backend.perfis;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.conexoes.ServicoConexoesSteam;
 import com.ofertagames.backend.conexoes.ServicoConexoesXbox;
 import com.ofertagames.backend.atividadesperfil.AtividadePerfil;
@@ -104,7 +105,8 @@ class ServicoPerfis {
     blocos.substituir(usuarioId, entrada);
   }
 
-  PerfilPublico publico(String handle, String visitanteId) {
+  /** @param regiao mercado dos precos de favoritos e colecoes, o de quem esta vendo (ver Regiao) */
+  PerfilPublico publico(String handle, String visitanteId, Regiao regiao) {
     RepositorioPerfis.Perfil perfil = perfis.buscarPorHandle(normalizarHandleObrigatorio(handle)).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     // Privado ou bloqueado pela moderacao: 404 pra quem nao e o dono (sem revelar qual dos dois).
     if ((!perfil.publico() || perfil.bloqueado()) && !perfil.usuarioId().equals(visitanteId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -118,9 +120,9 @@ class ServicoPerfis {
     List<ServicoConexoesSteam.JogoBibliotecaSteam> jogosXbox = mostrarBiblioteca ? xbox.biblioteca(perfil.usuarioId()) : List.of();
     List<ServicoConexoesSteam.JogoBibliotecaSteam> jogos = java.util.stream.Stream.concat(jogosSteam.stream(), jogosXbox.stream())
         .map(j -> protegerJogo(j, mostrarHoras, mostrarConquistas)).toList();
-    List<FavoritoPerfilJogo> favoritos = dono || perfil.mostrarFavoritos() ? favoritosPerfil.listarPorUsuario(perfil.usuarioId()) : List.of();
+    List<FavoritoPerfilJogo> favoritos = dono || perfil.mostrarFavoritos() ? favoritosPerfil.listarPorUsuario(perfil.usuarioId(), regiao) : List.of();
     favoritos = favoritos.stream().map(j -> protegerFavorito(j, mostrarHoras, mostrarConquistas)).toList();
-    List<ColecaoPerfil> colecoesBrutas = dono || perfil.mostrarColecoes() ? colecoesPerfil.listarPorUsuario(perfil.usuarioId()) : List.of();
+    List<ColecaoPerfil> colecoesBrutas = dono || perfil.mostrarColecoes() ? colecoesPerfil.listarPorUsuario(perfil.usuarioId(), regiao) : List.of();
     // A wishlist da Steam tem toggle proprio (dentro do Organizar da aba Colecoes, nao em
     // Privacidade). Desmarcado, some pra todo mundo, inclusive o dono - ele ve exatamente o que
     // um visitante veria. O checkbox continua visivel de qualquer forma (fica no cabecalho do

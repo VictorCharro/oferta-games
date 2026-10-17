@@ -1,5 +1,6 @@
 package com.ofertagames.backend.colecoesperfil;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.ConteudosNaoJogos;
 import com.ofertagames.backend.comum.JogosBloqueados;
 import com.ofertagames.backend.comum.LojasBloqueadas;
@@ -35,8 +36,9 @@ public class RepositorioColecoesPerfil {
     this.jdbcCatalogo = jdbcCatalogo;
   }
 
-  public List<ColecaoPerfil> listarPorUsuario(String usuarioId) {
-    Map<Long, List<FavoritoPerfilJogo>> jogosPorColecao = agruparItens(usuarioId);
+  /** Colecoes com o preco dos jogos na {@code regiao} de quem esta vendo (ver Regiao). */
+  public List<ColecaoPerfil> listarPorUsuario(String usuarioId, Regiao regiao) {
+    Map<Long, List<FavoritoPerfilJogo>> jogosPorColecao = agruparItens(usuarioId, regiao);
     return jdbc.sql("SELECT id, name, origem FROM profile_collections WHERE user_id = CAST(:usuarioId AS uuid) ORDER BY position ASC, created_at ASC")
         .param("usuarioId", usuarioId)
         .query((rs, linha) -> {
@@ -48,9 +50,9 @@ public class RepositorioColecoesPerfil {
   }
 
   // Uma consulta unica com os itens de todas as colecoes do usuario, agrupada em memoria (evita N+1).
-  private Map<Long, List<FavoritoPerfilJogo>> agruparItens(String usuarioId) {
+  private Map<Long, List<FavoritoPerfilJogo>> agruparItens(String usuarioId, Regiao regiao) {
     Map<Long, List<FavoritoPerfilJogo>> agrupado = new LinkedHashMap<>();
-    for (ItemColecao item : listarItens(usuarioId)) {
+    for (ItemColecao item : listarItens(usuarioId, regiao)) {
       agrupado.computeIfAbsent(item.colecaoId(), chave -> new ArrayList<>()).add(item.jogo());
     }
     return agrupado;
@@ -59,7 +61,7 @@ public class RepositorioColecoesPerfil {
   // Os dois ramos (jogo do catalogo / jogo da biblioteca Steam) sao independentes: game_id nulo
   // num item nunca casa com o outro ramo. O ramo de jogo do catalogo busca no banco do catalogo
   // (separado desde a migracao das tabelas de jogo pra fora do Supabase) e junta em Java.
-  private List<ItemColecao> listarItens(String usuarioId) {
+  private List<ItemColecao> listarItens(String usuarioId, Regiao regiao) {
     List<ItemDeJogoBruto> itensDeJogo = jdbc.sql("""
         SELECT i.collection_id, i.game_id, i.created_at::text AS added_at, i.position AS position
         FROM profile_collection_items i
@@ -72,7 +74,7 @@ public class RepositorioColecoesPerfil {
         .list();
 
     Map<Long, DadosJogoCatalogo> dadosPorJogo = buscarDadosCatalogo(
-        itensDeJogo.stream().map(ItemDeJogoBruto::gameId).distinct().toList());
+        itensDeJogo.stream().map(ItemDeJogoBruto::gameId).distinct().toList(), regiao);
 
     List<ItemComOrdem> itens = new ArrayList<>();
     for (ItemDeJogoBruto i : itensDeJogo) {
@@ -128,7 +130,7 @@ public class RepositorioColecoesPerfil {
         .toList();
   }
 
-  private Map<Long, DadosJogoCatalogo> buscarDadosCatalogo(List<Long> ids) {
+  private Map<Long, DadosJogoCatalogo> buscarDadosCatalogo(List<Long> ids, Regiao regiao) {
     if (ids.isEmpty()) {
       return Map.of();
     }
@@ -154,7 +156,7 @@ public class RepositorioColecoesPerfil {
         WHERE g.id IN (:ids)
           %s
           %s
-        """.formatted(LojasBloqueadas.filtroSql("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
+        """.formatted(LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
         .param("ids", ids)
         .query((rs, linha) -> new DadosJogoCatalogo(
             rs.getLong("id"),

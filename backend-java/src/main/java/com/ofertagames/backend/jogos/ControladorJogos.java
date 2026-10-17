@@ -1,12 +1,15 @@
 package com.ofertagames.backend.jogos;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.autenticacao.ServicoAutenticacao;
 import com.ofertagames.backend.comum.CacheHttp;
 import com.ofertagames.backend.comum.ParametrosPublicos;
 import com.ofertagames.backend.steam.RespostaAvaliacoesSteam;
 import com.ofertagames.backend.steam.ServicoSteam;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,6 +28,7 @@ public class ControladorJogos {
   private final ServicoAutenticacao autenticacao;
   private final ServicoSteam steam;
   private final ServicoConquistasSobDemanda conquistasSobDemanda;
+  private final ServicoDetalhesInglesSobDemanda detalhesInglesSobDemanda;
 
   ControladorJogos(
       RepositorioJogos jogos,
@@ -32,13 +36,15 @@ public class ControladorJogos {
       ServicoConquistasJogo conquistasJogo,
       ServicoAutenticacao autenticacao,
       ServicoSteam steam,
-      ServicoConquistasSobDemanda conquistasSobDemanda) {
+      ServicoConquistasSobDemanda conquistasSobDemanda,
+      ServicoDetalhesInglesSobDemanda detalhesInglesSobDemanda) {
     this.jogos = jogos;
     this.catalogo = catalogo;
     this.conquistasJogo = conquistasJogo;
     this.autenticacao = autenticacao;
     this.steam = steam;
     this.conquistasSobDemanda = conquistasSobDemanda;
+    this.detalhesInglesSobDemanda = detalhesInglesSobDemanda;
   }
 
   /**
@@ -57,7 +63,8 @@ public class ControladorJogos {
       @RequestParam(required = false) Double maxPrice,
       @RequestParam(required = false) Double minDiscount,
       @RequestParam(required = false) String q,
-      @RequestParam(required = false) String stores
+      @RequestParam(required = false) String stores,
+      @RequestParam(required = false) String regiao
   ) {
     // Tudo normalizado ANTES de virar chave do @Cacheable em RepositorioJogos.listar: valor
     // desconhecido cai no padrao, precos em reais inteiros, lojas ordenadas e sem repeticao. Ver
@@ -74,13 +81,14 @@ public class ControladorJogos {
             ParametrosPublicos.precoMaximo(maxPrice),
             ParametrosPublicos.descontoMinimo(minDiscount),
             ParametrosPublicos.busca(q),
-            ParametrosPublicos.lojas(stores)));
+            ParametrosPublicos.lojas(stores),
+            Regiao.deParametro(regiao)));
   }
 
   @GetMapping("/search")
-  ResponseEntity<?> buscar(@RequestParam(defaultValue = "") String q) {
+  ResponseEntity<?> buscar(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) String regiao) {
     try {
-      return ResponseEntity.ok(catalogo.buscarComFallbackItad(q));
+      return ResponseEntity.ok(catalogo.buscarComFallbackItad(q, Regiao.deParametro(regiao)));
     } catch (ServicoCatalogo.BuscaCurtaException erro) {
       return ResponseEntity.badRequest().body(Map.of("error", "Busca muito curta"));
     }
@@ -92,8 +100,8 @@ public class ControladorJogos {
    * que a atualizacao nao funcionou. Ver {@link CacheHttp}.
    */
   @GetMapping("/{slug}")
-  ResponseEntity<DetalheJogo> detalhar(@PathVariable String slug) {
-    return jogos.buscarPorSlug(slug)
+  ResponseEntity<DetalheJogo> detalhar(@PathVariable String slug, @RequestParam(required = false) String regiao) {
+    return jogos.buscarPorSlug(slug, Regiao.deParametro(regiao))
         .map(ResponseEntity::ok)
         .orElseGet(() -> ResponseEntity.notFound().build());
   }
@@ -102,11 +110,13 @@ public class ControladorJogos {
   @GetMapping("/{slug}/historico-precos")
   ResponseEntity<List<RepositorioJogos.PontoHistoricoPreco>> historicoPrecos(
       @PathVariable String slug,
-      @RequestParam(defaultValue = "90") int dias
+      @RequestParam(defaultValue = "90") int dias,
+      @RequestParam(required = false) String regiao
   ) {
     int diasSeguro = Math.min(90, Math.max(1, dias));
+    Regiao mercado = Regiao.deParametro(regiao);
     return jogos.buscarIdPorSlug(slug)
-        .map(id -> ResponseEntity.ok(jogos.listarHistoricoDePrecos(id, diasSeguro)))
+        .map(id -> ResponseEntity.ok(jogos.listarHistoricoDePrecos(id, diasSeguro, mercado)))
         .orElseGet(() -> ResponseEntity.notFound().build());
   }
 
@@ -114,13 +124,27 @@ public class ControladorJogos {
    * Metadados da Steam (descricao, generos, midia, requisitos). Cacheavel: nao tem preco, entao o
    * botao "Atualizar precos" nao mexe nisso, e o job que preenche so revisita cada jogo a cada
    * 30 dias.
+   *
+   * <p>{@code ?idioma=en} (site em /en, 17/10/2026): textos em ingles quando ja coletados. Sem eles
+   * devolve o portugues, agenda a coleta e nao deixa a resposta em cache, pra proxima visita ja
+   * pegar o ingles (ver ServicoDetalhesInglesSobDemanda).
    */
   @GetMapping("/{slug}/detalhes")
-  ResponseEntity<DetalhesJogo> detalhes(@PathVariable String slug) {
-    return jogos.buscarIdPorSlug(slug)
-        .flatMap(jogos::buscarDetalhesJogo)
-        .map(detalhe -> ResponseEntity.ok().cacheControl(CacheHttp.publico()).body(detalhe))
-        .orElseGet(() -> ResponseEntity.notFound().build());
+  ResponseEntity<DetalhesJogo> detalhes(@PathVariable String slug, @RequestParam(required = false) String idioma) {
+    Optional<Long> jogoId = jogos.buscarIdPorSlug(slug);
+    if (jogoId.isEmpty()) return ResponseEntity.notFound().build();
+    if (!"en".equalsIgnoreCase(idioma)) {
+      return jogos.buscarDetalhesJogo(jogoId.get())
+          .map(detalhe -> ResponseEntity.ok().cacheControl(CacheHttp.publico()).body(detalhe))
+          .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+    var noIdioma = jogos.buscarDetalhesJogoEmIngles(jogoId.get()).orElse(null);
+    if (noIdioma == null) return ResponseEntity.notFound().build();
+    if (noIdioma.emIngles()) {
+      return ResponseEntity.ok().cacheControl(CacheHttp.publico()).body(noIdioma.detalhes());
+    }
+    detalhesInglesSobDemanda.agendar(jogoId.get());
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(noIdioma.detalhes());
   }
 
   @GetMapping("/{slug}/avaliacoes/steam")

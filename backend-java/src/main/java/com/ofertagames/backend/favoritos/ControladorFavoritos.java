@@ -1,5 +1,6 @@
 package com.ofertagames.backend.favoritos;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.autenticacao.ServicoAutenticacao;
 import com.ofertagames.backend.atividadesperfil.RepositorioAtividadesPerfil;
 import com.ofertagames.backend.jogos.RepositorioJogos;
@@ -54,7 +55,7 @@ public class ControladorFavoritos {
       return ResponseEntity.status(404).body(Map.of("error", "Jogo não encontrado"));
     }
 
-    if (favoritos.adicionar(usuarioId.get(), jogoId.get(), requisicao.targetPrice())) {
+    if (favoritos.adicionar(usuarioId.get(), jogoId.get(), requisicao.targetPrice(), Regiao.deParametro(requisicao.regiao()))) {
       atividades.registrar(usuarioId.get(), "MONITORAMENTO_ADICIONADO", jogoId.get());
     }
     return ResponseEntity.status(201).body(Map.of("ok", true));

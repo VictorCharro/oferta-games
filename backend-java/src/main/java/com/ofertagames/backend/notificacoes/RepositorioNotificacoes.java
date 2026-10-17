@@ -1,6 +1,7 @@
 package com.ofertagames.backend.notificacoes;
 
 import com.ofertagames.backend.comum.LojasBloqueadas;
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.VariacaoPrecoRelevante;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -51,33 +52,42 @@ public class RepositorioNotificacoes {
    * @param precoAnterior menor preco antes de gravar as ofertas; {@code null} (jogo sem oferta
    *     antes) nao gera notificacao, pra estreia no catalogo nao virar "queda"
    */
-  public void registrarQueda(long jogoId, BigDecimal precoAnterior, BigDecimal precoAtual) {
+  public void registrarQueda(long jogoId, BigDecimal precoAnterior, BigDecimal precoAtual, Regiao regiao) {
     if (precoAnterior == null || precoAtual == null || precoAtual.compareTo(precoAnterior) >= 0) return;
-    registrarQuedas(Map.of(jogoId, precoAnterior), Map.of(jogoId, precoAtual));
+    registrarQuedas(Map.of(jogoId, precoAnterior), Map.of(jogoId, precoAtual), regiao);
   }
 
-  /** Uma leitura no Supabase por lote; so procura loja/grava alerta para jogos monitorados. */
-  public void registrarQuedas(Map<Long, BigDecimal> anteriores, Map<Long, BigDecimal> atuais) {
+  /**
+   * Uma leitura no Supabase por lote; so procura loja/grava alerta para jogos monitorados.
+   *
+   * <p>Por regiao (17/10/2026): cada monitoramento guarda a regiao em que foi criado
+   * ({@code favorites.region}, a moeda da meta). Queda no preco dos EUA so avisa quem monitora em
+   * dolar, e a do Brasil so quem monitora em real — comparar meta em reais com preco em dolar daria
+   * alerta falso.
+   */
+  public void registrarQuedas(Map<Long, BigDecimal> anteriores, Map<Long, BigDecimal> atuais, Regiao regiao) {
     List<Long> quedas = atuais.keySet().stream().filter(id -> anteriores.get(id) != null
         && atuais.get(id) != null && atuais.get(id).compareTo(anteriores.get(id)) < 0).toList();
     if (quedas.isEmpty()) return;
-    List<Long> monitorados = jdbc.sql("SELECT DISTINCT game_id FROM favorites WHERE game_id IN (:ids)")
-        .param("ids", quedas).query(Long.class).list();
-    for (Long id : monitorados) registrarQuedaMonitorada(id, anteriores.get(id), atuais.get(id));
+    List<Long> monitorados = jdbc.sql("SELECT DISTINCT game_id FROM favorites WHERE game_id IN (:ids) AND region = :regiao")
+        .param("ids", quedas).param("regiao", regiao.codigo()).query(Long.class).list();
+    for (Long id : monitorados) registrarQuedaMonitorada(id, anteriores.get(id), atuais.get(id), regiao);
   }
 
-  private void registrarQuedaMonitorada(long jogoId, BigDecimal precoAnterior, BigDecimal precoAtual) {
+  private void registrarQuedaMonitorada(long jogoId, BigDecimal precoAnterior, BigDecimal precoAtual, Regiao regiao) {
     boolean quedaRelevante = VariacaoPrecoRelevante.relevante(precoAnterior, precoAtual);
-    String lojaMaisBarata = buscarLojaMaisBarata(jogoId);
+    String lojaMaisBarata = buscarLojaMaisBarata(jogoId, regiao);
     jdbc.sql("""
-        INSERT INTO price_notifications (user_id, game_id, previous_price, current_price, store_name, tipo)
+        INSERT INTO price_notifications (user_id, game_id, previous_price, current_price, store_name, tipo, region)
         SELECT f.user_id, f.game_id, :precoAnterior, :precoAtual, :lojaMaisBarata,
           CASE WHEN f.target_price IS NOT NULL
                     AND :precoAtual <= f.target_price
                     AND :precoAnterior > f.target_price
-               THEN 'meta_atingida' ELSE 'queda' END
+               THEN 'meta_atingida' ELSE 'queda' END,
+          :regiao
         FROM favorites f
         WHERE f.game_id = :jogoId
+          AND f.region = :regiao
           AND (
             (f.target_price IS NOT NULL
                AND :precoAtual <= f.target_price
@@ -90,10 +100,11 @@ public class RepositorioNotificacoes {
         .param("precoAtual", precoAtual)
         .param("quedaRelevante", quedaRelevante)
         .param("lojaMaisBarata", lojaMaisBarata)
+        .param("regiao", regiao.codigo())
         .update();
   }
 
-  private String buscarLojaMaisBarata(long jogoId) {
+  private String buscarLojaMaisBarata(long jogoId, Regiao regiao) {
     return jdbcCatalogo.sql("""
         SELECT o.store_name
         FROM offers o
@@ -101,7 +112,7 @@ public class RepositorioNotificacoes {
           %s
         ORDER BY o.price ASC, o.store_name ASC
         LIMIT 1
-        """.formatted(LojasBloqueadas.filtroSql("o")))
+        """.formatted(LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o")))
         .param("jogoId", jogoId)
         .query(String.class)
         .optional()
@@ -110,7 +121,7 @@ public class RepositorioNotificacoes {
 
   public List<NotificacaoPreco> listar(String usuarioId, int limite) {
     List<NotificacaoBruta> notificacoes = jdbc.sql("""
-        SELECT id, game_id, previous_price, current_price, store_name, tipo,
+        SELECT id, game_id, previous_price, current_price, store_name, tipo, region,
                read_at IS NOT NULL AS lida, created_at::text AS criada_em
         FROM price_notifications
         WHERE user_id = CAST(:usuarioId AS uuid)
@@ -121,7 +132,7 @@ public class RepositorioNotificacoes {
         .query((rs, linha) -> new NotificacaoBruta(
             rs.getLong("id"), rs.getLong("game_id"), rs.getBigDecimal("previous_price"),
             rs.getBigDecimal("current_price"), rs.getString("store_name"), rs.getString("tipo"),
-            rs.getBoolean("lida"), rs.getString("criada_em")))
+            rs.getBoolean("lida"), rs.getString("criada_em"), Regiao.deParametro(rs.getString("region"))))
         .list();
 
     Map<Long, String[]> slugETituloPorJogo = buscarSlugETitulo(
@@ -134,7 +145,7 @@ public class RepositorioNotificacoes {
       if (slugETitulo == null) continue;
       resultado.add(new NotificacaoPreco(
           n.id(), slugETitulo[0], slugETitulo[1], n.previousPrice(), n.currentPrice(), n.storeName(),
-          n.tipo(), n.lida(), n.criadaEm()));
+          n.tipo(), n.lida(), n.criadaEm(), n.regiao().moeda()));
     }
     return resultado;
   }
@@ -175,5 +186,5 @@ public class RepositorioNotificacoes {
 
   private record NotificacaoBruta(
       long id, long gameId, BigDecimal previousPrice, BigDecimal currentPrice, String storeName,
-      String tipo, boolean lida, String criadaEm) {}
+      String tipo, boolean lida, String criadaEm, Regiao regiao) {}
 }

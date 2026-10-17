@@ -11,6 +11,7 @@ import com.ofertagames.backend.comum.JogosBloqueados;
 import com.ofertagames.backend.comum.LimiteConsultasPesadas;
 import com.ofertagames.backend.comum.LojasBloqueadas;
 import com.ofertagames.backend.comum.LojasCatalogo;
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.VariacaoPrecoRelevante;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -105,6 +106,8 @@ public class RepositorioJogos {
    *     preferidas"). Lista vazia ou so com chaves invalidas <b>nao filtra</b> — nao devolve vazio.
    *     Quando filtra, restringe tanto quais jogos aparecem quanto quais ofertas contam pro preco
    *     exibido
+   * @param regiao mercado dos precos (ver {@link Regiao}); entra na chave do cache como os demais,
+   *     entao Brasil e EUA nunca dividem uma entrada
    * <p>Os parametros chegam normalizados por {@code ParametrosPublicos} (ver ControladorJogos) — e
    * isso que mantem finito o numero de chaves do cache. {@code sync = true} faz requisicoes
    * simultaneas pela mesma chave esperarem uma execucao so. O caminho que agrega o catalogo inteiro
@@ -113,7 +116,7 @@ public class RepositorioJogos {
    * @return no maximo {@code tamanho} itens; lista vazia quando a pagina passa do fim
    */
   @Cacheable(value = ConfiguracaoCache.CACHE_CATALOGO, sync = true)
-  public List<ResumoJogo> listar(int pagina, int tamanho, String ordenacao, String tipo, String plataforma, Double precoMinimo, Double precoMaximo, Double descontoMinimo, String busca, List<String> lojas) {
+  public List<ResumoJogo> listar(int pagina, int tamanho, String ordenacao, String tipo, String plataforma, Double precoMinimo, Double precoMaximo, Double descontoMinimo, String busca, List<String> lojas, Regiao regiao) {
     int deslocamento = pagina * tamanho;
     String filtroTipo = switch (tipo) {
       case "dlc" -> "AND " + ClassificadorDlc.condicaoDlcSql("g");
@@ -125,20 +128,20 @@ public class RepositorioJogos {
     // Grand Theft Auto.
     List<String> termosBusca = ApelidosBusca.expandir(busca);
     String filtroBusca = termosBusca.isEmpty() ? "" : "AND g.title ~* ANY(CAST(:termosRegex AS text[]))";
-    String filtroPlataforma = filtroPlataforma(plataforma);
+    String filtroPlataforma = filtroPlataforma(plataforma, regiao);
     String filtroOfertaPlataforma = filtroOfertaPlataforma(plataforma);
     String filtroLojaBloqueada = filtroLojaBloqueada("o");
     String filtroConteudoNaoJogo = ConteudosNaoJogos.filtroSql("g");
     String filtroJogoBloqueado = JogosBloqueados.filtroSql("g");
     String filtroPreco = filtroPreco(precoMinimo, precoMaximo, descontoMinimo);
     String regexLojas = LojasCatalogo.regexParaChaves(lojas);
-    String filtroLojasPreferidas = filtroLojasPreferidas(regexLojas);
+    String filtroLojasPreferidas = filtroLojasPreferidas(regexLojas, regiao);
     String filtroOfertaLojasPreferidas = filtroOfertaLojasPreferidas(regexLojas);
 
     String filtrosDeJogo = String.join("\n", filtroTipo, filtroBusca, filtroPlataforma,
         filtroLojasPreferidas, filtroConteudoNaoJogo, filtroJogoBloqueado);
     String filtrosDeOferta = String.join(" ", filtroOfertaPlataforma, filtroLojaBloqueada,
-        filtroOfertaLojasPreferidas);
+        filtroOfertaLojasPreferidas, regiao.filtroSql("o"));
 
     // Busca por titulo ordena por RELEVANCIA antes de qualquer outra coisa: titulo igual ao termo,
     // depois titulo que comeca com ele, depois o resto (ai sim pelo rank). Sem isso, procurar
@@ -327,7 +330,8 @@ public class RepositorioJogos {
         """.formatted(cteDestaque, filtrosDeJogo, excluirDestaque, uniaoDestaque, filtrosDeOferta);
   }
 
-  public Optional<DetalheJogo> buscarPorSlug(String slug) {
+  /** Jogo com as ofertas, DLCs e jogos base com os precos da {@code regiao} (ver {@link Regiao}). */
+  public Optional<DetalheJogo> buscarPorSlug(String slug, Regiao regiao) {
     Optional<LinhaJogo> jogo = jdbc.sql("""
         SELECT id, slug, title, cover_url
         FROM games
@@ -344,8 +348,8 @@ public class RepositorioJogos {
         .optional();
 
     return jogo.map(linha -> new DetalheJogo(
-        linha.id(), linha.slug(), linha.title(), linha.coverUrl(), listarOfertas(linha.id()),
-        listarDlcsDoJogo(linha.id()), listarJogosBaseDaDlc(linha.id())));
+        linha.id(), linha.slug(), linha.title(), linha.coverUrl(), listarOfertas(linha.id(), regiao),
+        listarDlcsDoJogo(linha.id(), regiao), listarJogosBaseDaDlc(linha.id(), regiao)));
   }
 
   /**
@@ -359,7 +363,7 @@ public class RepositorioJogos {
    * @return lista vazia quando o jogo base ainda nao foi detalhado ou nenhuma DLC dele esta no
    *     catalogo — nos dois casos a secao inteira fica oculta na interface
    */
-  public List<ResumoJogo> listarDlcsDoJogo(long jogoId) {
+  public List<ResumoJogo> listarDlcsDoJogo(long jogoId, Regiao regiao) {
     List<Integer> appIds = jdbc.sql("SELECT dlc_steam_app_ids FROM game_details WHERE game_id = :jogoId")
         .param("jogoId", jogoId)
         .query((rs, linha) -> {
@@ -397,7 +401,7 @@ public class RepositorioJogos {
           %s
         GROUP BY g.id, g.slug, g.title, g.cover_url, g.is_dlc
         ORDER BY g.title
-        """.formatted(filtroLojaBloqueada("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
+        """.formatted(filtroLojaBloqueada("o") + regiao.filtroSql("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
         .param("appIds", appIds)
         .query(RepositorioJogos::mapearResumo)
         .list();
@@ -411,7 +415,7 @@ public class RepositorioJogos {
    * demais, entao so encontra algo depois que o <b>jogo base</b> foi detalhado. Devolve lista (nao
    * um item so) porque a mesma DLC pode constar em mais de um jogo base, como edicoes/bundles.
    */
-  public List<ResumoJogo> listarJogosBaseDaDlc(long jogoId) {
+  public List<ResumoJogo> listarJogosBaseDaDlc(long jogoId, Regiao regiao) {
     Integer steamAppId = jdbc.sql("SELECT steam_app_id FROM games WHERE id = :jogoId")
         .param("jogoId", jogoId)
         .query(Integer.class)
@@ -439,7 +443,7 @@ public class RepositorioJogos {
           %s
         GROUP BY g.id, g.slug, g.title, g.cover_url, g.is_dlc
         ORDER BY g.title
-        """.formatted(filtroLojaBloqueada("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
+        """.formatted(filtroLojaBloqueada("o") + regiao.filtroSql("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
         .param("steamAppId", steamAppId)
         .query(RepositorioJogos::mapearResumo)
         .list();
@@ -627,7 +631,7 @@ public class RepositorioJogos {
         .toList();
   }
 
-  public List<ResumoJogo> listarPorItadIds(List<String> itadIds) {
+  public List<ResumoJogo> listarPorItadIds(List<String> itadIds, Regiao regiao) {
     return jdbc.sql("""
         SELECT
           g.slug,
@@ -646,7 +650,7 @@ public class RepositorioJogos {
         GROUP BY g.id, g.slug, g.title, g.cover_url, g.is_dlc
         ORDER BY g.title
         """.formatted(
-            filtroLojaBloqueada("o"),
+            filtroLojaBloqueada("o") + regiao.filtroSql("o"),
             ConteudosNaoJogos.filtroSql("g"),
             JogosBloqueados.filtroSql("g")))
         .param("itadIds", itadIds)
@@ -744,9 +748,9 @@ public class RepositorioJogos {
       return;
     }
     jdbc.sql("""
-        INSERT INTO offers (game_id, source, store_name, price, regular_price, currency, url, voucher_code, updated_at)
-        VALUES (:jogoId, :fonte, :loja, :preco, :precoNormal, :moeda, :url, :cupom, now())
-        ON CONFLICT (game_id, source, store_name) DO UPDATE
+        INSERT INTO offers (game_id, source, store_name, price, regular_price, currency, url, voucher_code, region, updated_at)
+        VALUES (:jogoId, :fonte, :loja, :preco, :precoNormal, :moeda, :url, :cupom, :regiao, now())
+        ON CONFLICT (game_id, source, store_name, region) DO UPDATE
           SET price = EXCLUDED.price,
               regular_price = EXCLUDED.regular_price,
               currency = EXCLUDED.currency,
@@ -762,6 +766,7 @@ public class RepositorioJogos {
         .param("moeda", oferta.moeda())
         .param("url", oferta.url())
         .param("cupom", oferta.cupom())
+        .param("regiao", oferta.regiao().codigo())
         .update();
   }
 
@@ -787,9 +792,9 @@ public class RepositorioJogos {
     }
 
     String sql = """
-        INSERT INTO offers (game_id, source, store_name, price, regular_price, currency, url, voucher_code, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())
-        ON CONFLICT (game_id, source, store_name) DO UPDATE
+        INSERT INTO offers (game_id, source, store_name, price, regular_price, currency, url, voucher_code, region, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now())
+        ON CONFLICT (game_id, source, store_name, region) DO UPDATE
           SET price = EXCLUDED.price,
               regular_price = EXCLUDED.regular_price,
               currency = EXCLUDED.currency,
@@ -806,9 +811,14 @@ public class RepositorioJogos {
       ps.setString(6, o.moeda());
       ps.setString(7, o.url());
       ps.setString(8, o.cupom());
+      ps.setString(9, o.regiao().codigo());
     });
 
-    registrarHistoricoDePrecos(ofertasPermitidas.stream().map(OfertaParaSalvar::jogoId).toList());
+    // Historico por regiao: o "menor preco" do Brasil e o dos EUA sao series separadas.
+    ofertasPermitidas.stream()
+        .collect(java.util.stream.Collectors.groupingBy(OfertaParaSalvar::regiao,
+            java.util.stream.Collectors.mapping(OfertaParaSalvar::jogoId, java.util.stream.Collectors.toList())))
+        .forEach((regiao, ids) -> registrarHistoricoDePrecos(ids, regiao));
 
     return Arrays.stream(updateCounts)
         .flatMapToInt(Arrays::stream)
@@ -839,7 +849,7 @@ public class RepositorioJogos {
    *
    * <p>Normalmente nao e chamado direto — {@link #salvarOfertas} ja invoca.
    */
-  public void registrarHistoricoDePrecos(List<Long> jogosIds) {
+  public void registrarHistoricoDePrecos(List<Long> jogosIds, Regiao regiao) {
     if (jogosIds == null || jogosIds.isEmpty()) {
       return;
     }
@@ -847,8 +857,8 @@ public class RepositorioJogos {
     // Ignora lojas bloqueadas (mesmo filtro da tabela de ofertas da pagina do jogo) - senao o
     // "menor preco" do historico podia vir de uma loja que o usuario nem consegue ver na pagina.
     jdbc.sql("""
-        INSERT INTO price_history (game_id, price, store_name)
-        SELECT atual.game_id, atual.preco, atual.loja
+        INSERT INTO price_history (game_id, price, store_name, region)
+        SELECT atual.game_id, atual.preco, atual.loja, :regiao
         FROM (
           SELECT DISTINCT ON (o.game_id) o.game_id, o.price AS preco, o.store_name AS loja
           FROM offers o
@@ -859,15 +869,16 @@ public class RepositorioJogos {
         LEFT JOIN LATERAL (
           SELECT ph.price
           FROM price_history ph
-          WHERE ph.game_id = atual.game_id
+          WHERE ph.game_id = atual.game_id AND ph.region = :regiao
           ORDER BY ph.captured_at DESC, ph.id DESC
           LIMIT 1
         ) ultimo ON true
         WHERE %s
         """.formatted(
-            LojasBloqueadas.filtroSql("o"),
+            LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"),
             VariacaoPrecoRelevante.condicaoSql("atual.preco", "ultimo.price")))
         .param("jogosIds", idsUnicos)
+        .param("regiao", regiao.codigo())
         .update();
   }
 
@@ -883,23 +894,24 @@ public class RepositorioJogos {
    *     {@code captured_at >= now() - dias}
    * @return lista vazia quando o jogo nao tem historico na janela — nunca {@code null}
    */
-  public List<PontoHistoricoPreco> listarHistoricoDePrecos(long jogoId, int dias) {
+  public List<PontoHistoricoPreco> listarHistoricoDePrecos(long jogoId, int dias, Regiao regiao) {
     return jdbc.sql("""
         WITH limite AS (SELECT now() - make_interval(days => :dias) AS inicio),
         anterior AS (
           SELECT price, store_name, captured_at
           FROM price_history, limite
-          WHERE game_id = :jogoId AND captured_at < inicio
+          WHERE game_id = :jogoId AND region = :regiao AND captured_at < inicio
           ORDER BY captured_at DESC, id DESC LIMIT 1
         )
         SELECT price, store_name, captured_at FROM price_history, limite
-        WHERE game_id = :jogoId AND captured_at >= inicio
+        WHERE game_id = :jogoId AND region = :regiao AND captured_at >= inicio
         UNION ALL
         SELECT price, store_name, inicio AS captured_at FROM anterior, limite
         ORDER BY captured_at ASC
         """)
         .param("jogoId", jogoId)
         .param("dias", dias)
+        .param("regiao", regiao.codigo())
         .query((rs, linha) -> new PontoHistoricoPreco(
             rs.getBigDecimal("price"),
             rs.getString("store_name"),
@@ -920,7 +932,7 @@ public class RepositorioJogos {
     // Guarda a ultima mudanca anterior a janela: ela define o preco vigente no inicio dos 90 dias.
     return jdbc.sql("""
         WITH antigos AS (
-          SELECT id, row_number() OVER (PARTITION BY game_id ORDER BY captured_at DESC, id DESC) AS posicao
+          SELECT id, row_number() OVER (PARTITION BY game_id, region ORDER BY captured_at DESC, id DESC) AS posicao
           FROM price_history WHERE captured_at < now() - make_interval(days => :dias)
         )
         DELETE FROM price_history ph USING antigos a WHERE ph.id = a.id AND a.posicao > 1
@@ -939,13 +951,15 @@ public class RepositorioJogos {
    * caso a insercao falhe.
    */
   @Transactional("transactionManagerCatalogo")
-  public int substituirOfertasItad(long jogoId, List<OfertaParaSalvar> ofertas) {
-    jdbc.sql("DELETE FROM offers WHERE game_id = :jogoId AND source = 'itad'")
+  public int substituirOfertasItad(long jogoId, List<OfertaParaSalvar> ofertas, Regiao regiao) {
+    // So a regiao que esta sendo atualizada: trocar o Brasil nunca apaga os EUA, e vice-versa.
+    jdbc.sql("DELETE FROM offers WHERE game_id = :jogoId AND source = 'itad' AND region = :regiao")
         .param("jogoId", jogoId)
+        .param("regiao", regiao.codigo())
         .update();
     int gravadas = salvarOfertas(ofertas);
     // A remocao da ITAD pode deixar outra fonte como menor preco, mesmo sem novos INSERTs.
-    if (ofertas.isEmpty()) registrarHistoricoDePrecos(List.of(jogoId));
+    if (ofertas.isEmpty()) registrarHistoricoDePrecos(List.of(jogoId), regiao);
     return gravadas;
   }
 
@@ -957,13 +971,14 @@ public class RepositorioJogos {
    * nenhuma inserida no lugar — e assim que um jogo delistado perde as ofertas.
    */
   @Transactional("transactionManagerCatalogo")
-  public int substituirOfertasItadEmLote(Map<Long, List<OfertaParaSalvar>> ofertasPorJogo) {
+  public int substituirOfertasItadEmLote(Map<Long, List<OfertaParaSalvar>> ofertasPorJogo, Regiao regiao) {
     if (ofertasPorJogo.isEmpty()) {
       return 0;
     }
     List<Long> jogosIds = List.copyOf(ofertasPorJogo.keySet());
-    jdbc.sql("DELETE FROM offers WHERE source = 'itad' AND game_id IN (:jogosIds)")
+    jdbc.sql("DELETE FROM offers WHERE source = 'itad' AND region = :regiao AND game_id IN (:jogosIds)")
         .param("jogosIds", jogosIds)
+        .param("regiao", regiao.codigo())
         .update();
     List<OfertaParaSalvar> ofertas = ofertasPorJogo.values().stream()
         .flatMap(List::stream)
@@ -971,7 +986,7 @@ public class RepositorioJogos {
     int gravadas = salvarOfertas(ofertas);
     registrarHistoricoDePrecos(ofertasPorJogo.entrySet().stream()
         .filter(entrada -> entrada.getValue().isEmpty())
-        .map(Map.Entry::getKey).toList());
+        .map(Map.Entry::getKey).toList(), regiao);
     return gravadas;
   }
 
@@ -987,7 +1002,7 @@ public class RepositorioJogos {
    * @return mapa so com os jogos que tem ao menos uma oferta em loja visivel; jogo sem oferta fica
    *     ausente (nao vem com valor nulo)
    */
-  public Map<Long, BigDecimal> precosMinimos(List<Long> jogosIds) {
+  public Map<Long, BigDecimal> precosMinimos(List<Long> jogosIds, Regiao regiao) {
     if (jogosIds == null || jogosIds.isEmpty()) return Map.of();
     Map<Long, BigDecimal> precos = new HashMap<>();
     jdbc.sql("""
@@ -996,7 +1011,7 @@ public class RepositorioJogos {
         WHERE o.game_id IN (:jogosIds)
           %s
         GROUP BY o.game_id
-        """.formatted(LojasBloqueadas.filtroSql("o")))
+        """.formatted(LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o")))
         .param("jogosIds", jogosIds)
         .query((rs, linha) -> new PrecoMinimo(rs.getLong("game_id"), rs.getBigDecimal("preco")))
         .list()
@@ -1178,7 +1193,7 @@ public class RepositorioJogos {
     return jdbc.sql("""
         SELECT g.id, g.title, o.url
         FROM games g
-        JOIN offers o ON o.game_id = g.id AND o.store_name = 'Steam'
+        JOIN offers o ON o.game_id = g.id AND o.store_name = 'Steam' AND o.region = 'BR'
         WHERE (g.is_dlc IS NULL OR g.cover_url IS NULL OR g.steam_app_id IS NULL)
           %s
           %s
@@ -1307,7 +1322,7 @@ public class RepositorioJogos {
     return jdbc.sql("""
         SELECT g.id, g.title, o.url
         FROM games g
-        JOIN offers o ON o.game_id = g.id AND o.store_name = 'Steam'
+        JOIN offers o ON o.game_id = g.id AND o.store_name = 'Steam' AND o.region = 'BR'
         WHERE g.id = :jogoId
         LIMIT 1
         """)
@@ -1453,24 +1468,134 @@ public class RepositorioJogos {
         WHERE game_id = :jogoId
         """)
         .param("jogoId", jogoId)
-        .query((rs, linha) -> new DetalhesJogo(
-            rs.getString("short_description"),
-            listaDeArray(rs.getArray("genres")),
-            listaDeArray(rs.getArray("developers")),
-            listaDeArray(rs.getArray("publishers")),
-            rs.getString("release_date"),
-            listaDeArray(rs.getArray("screenshots")),
-            rs.getString("review_score_desc"),
-            rs.getObject("review_positive", Integer.class),
-            rs.getObject("review_negative", Integer.class),
-            rs.getString("trailer_url"),
-            rs.getString("trailer_thumbnail"),
-            rs.getString("about_full"),
-            listaDeDestaques(rs.getString("feature_highlights")),
-            listaDeArray(rs.getArray("categories")),
-            rs.getString("requirements_min"),
-            rs.getString("requirements_rec")))
+        .query((rs, linha) -> detalhesDaLinha(rs))
         .optional();
+  }
+
+  /** Detalhes em ingles (site em /en) e se a traducao existia; sem ela, o portugues. */
+  public record DetalhesNoIdioma(DetalhesJogo detalhes, boolean emIngles) {}
+
+  /**
+   * Detalhes do jogo com os textos em ingles quando ja coletados (game_details_en, ver
+   * sql/catalogo/005). A troca e da linha inteira, nao campo a campo: misturar "Sobre" em portugues
+   * com generos em ingles ficaria pior que tudo em portugues ate a traducao chegar.
+   *
+   * <p>Sem a tabela (backend novo antes da migration 005) cai no portugues em vez de dar erro.
+   */
+  public Optional<DetalhesNoIdioma> buscarDetalhesJogoEmIngles(long jogoId) {
+    String texto = "CASE WHEN en.game_id IS NULL THEN gd.%1$s ELSE en.%1$s END AS %1$s";
+    String textos = String.join(",\n               ", List.of("short_description", "genres", "release_date",
+        "about_full", "feature_highlights", "categories", "requirements_min", "requirements_rec").stream()
+        .map(texto::formatted).toList());
+    try {
+      return jdbc.sql("""
+          SELECT %s,
+                 gd.developers, gd.publishers, gd.screenshots,
+                 gd.review_score_desc, gd.review_positive, gd.review_negative,
+                 gd.trailer_url, gd.trailer_thumbnail,
+                 en.game_id IS NOT NULL AS em_ingles
+          FROM game_details gd
+          LEFT JOIN game_details_en en ON en.game_id = gd.game_id
+          WHERE gd.game_id = :jogoId
+          """.formatted(textos))
+          .param("jogoId", jogoId)
+          .query((rs, linha) -> new DetalhesNoIdioma(detalhesDaLinha(rs), rs.getBoolean("em_ingles")))
+          .optional();
+    } catch (org.springframework.jdbc.BadSqlGrammarException semTabela) {
+      return buscarDetalhesJogo(jogoId).map(detalhes -> new DetalhesNoIdioma(detalhes, false));
+    }
+  }
+
+  private DetalhesJogo detalhesDaLinha(ResultSet rs) throws SQLException {
+    return new DetalhesJogo(
+        rs.getString("short_description"),
+        listaDeArray(rs.getArray("genres")),
+        listaDeArray(rs.getArray("developers")),
+        listaDeArray(rs.getArray("publishers")),
+        rs.getString("release_date"),
+        listaDeArray(rs.getArray("screenshots")),
+        rs.getString("review_score_desc"),
+        rs.getObject("review_positive", Integer.class),
+        rs.getObject("review_negative", Integer.class),
+        rs.getString("trailer_url"),
+        rs.getString("trailer_thumbnail"),
+        rs.getString("about_full"),
+        listaDeDestaques(rs.getString("feature_highlights")),
+        listaDeArray(rs.getArray("categories")),
+        rs.getString("requirements_min"),
+        rs.getString("requirements_rec"));
+  }
+
+  /** Textos da pagina da Steam em ingles (so os que mudam com o idioma; ver sql/catalogo/005). */
+  public record DetalhesIngles(
+      long jogoId,
+      String descricaoCurta,
+      List<String> generos,
+      String dataLancamento,
+      String sobreCompleto,
+      List<DetalhesJogo.DestaqueJogo> destaques,
+      List<String> categorias,
+      String requisitosMinimos,
+      String requisitosRecomendados) {}
+
+  public void salvarDetalhesIngles(DetalhesIngles dados) {
+    String destaquesJson;
+    try {
+      destaquesJson = dados.destaques() == null ? null : objectMapper.writeValueAsString(dados.destaques());
+    } catch (com.fasterxml.jackson.core.JsonProcessingException erro) {
+      destaquesJson = null;
+    }
+    jdbc.sql("""
+        INSERT INTO game_details_en (
+          game_id, short_description, genres, release_date, about_full, feature_highlights, categories,
+          requirements_min, requirements_rec, updated_at)
+        VALUES (:jogoId, :descricao, :generos, :dataLancamento, :sobreCompleto, CAST(:destaques AS jsonb), :categorias,
+          :requisitosMinimos, :requisitosRecomendados, now())
+        ON CONFLICT (game_id) DO UPDATE
+          SET short_description = EXCLUDED.short_description,
+              genres = EXCLUDED.genres,
+              release_date = EXCLUDED.release_date,
+              about_full = EXCLUDED.about_full,
+              feature_highlights = EXCLUDED.feature_highlights,
+              categories = EXCLUDED.categories,
+              requirements_min = EXCLUDED.requirements_min,
+              requirements_rec = EXCLUDED.requirements_rec,
+              updated_at = now()
+        """)
+        .param("jogoId", dados.jogoId())
+        .param("descricao", dados.descricaoCurta())
+        .param("generos", dados.generos() == null ? null : dados.generos().toArray(new String[0]))
+        .param("dataLancamento", dados.dataLancamento())
+        .param("sobreCompleto", dados.sobreCompleto())
+        .param("destaques", destaquesJson)
+        .param("categorias", dados.categorias() == null ? null : dados.categorias().toArray(new String[0]))
+        .param("requisitosMinimos", dados.requisitosMinimos())
+        .param("requisitosRecomendados", dados.requisitosRecomendados())
+        .update();
+  }
+
+  /**
+   * Fila do job de detalhes em ingles: so jogos do ranking (os que mais aparecem e o Google mais
+   * visita), sem traducao ou com ela vencida (30 dias, igual ao portugues). O resto do catalogo
+   * ganha ingles sob demanda, quando alguem abre o jogo em /en (ServicoDetalhesInglesSobDemanda).
+   */
+  public List<JogoDetalhesPendente> listarPendentesDetalhesIngles(int limite) {
+    return jdbc.sql("""
+        SELECT g.id, g.steam_app_id
+        FROM games g
+        JOIN game_details gd ON gd.game_id = g.id
+        LEFT JOIN game_details_en en ON en.game_id = g.id
+        WHERE g.steam_app_id IS NOT NULL
+          AND g.rank IS NOT NULL
+          AND (en.game_id IS NULL OR en.updated_at < now() - interval '30 days')
+          %s
+          %s
+        ORDER BY g.rank ASC, g.id ASC
+        LIMIT :limite
+        """.formatted(ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
+        .param("limite", limite)
+        .query((rs, linha) -> new JogoDetalhesPendente(rs.getLong("id"), rs.getInt("steam_app_id")))
+        .list();
   }
 
   private List<DetalhesJogo.DestaqueJogo> listaDeDestaques(String json) {
@@ -1492,14 +1617,14 @@ public class RepositorioJogos {
     return resultado;
   }
 
-  private List<OfertaJogo> listarOfertas(long jogoId) {
+  private List<OfertaJogo> listarOfertas(long jogoId, Regiao regiao) {
     return jdbc.sql("""
         SELECT o.store_name, o.price, o.regular_price, o.currency, o.url, o.voucher_code
         FROM offers o
         WHERE o.game_id = :jogoId
           %s
         ORDER BY price ASC
-        """.formatted(filtroLojaBloqueada("o")))
+        """.formatted(filtroLojaBloqueada("o") + regiao.filtroSql("o")))
         .param("jogoId", jogoId)
         .query((rs, linha) -> new OfertaJogo(
             rs.getString("store_name"),
@@ -1523,10 +1648,12 @@ public class RepositorioJogos {
         rs.getString("url"));
   }
 
-  private static String filtroPlataforma(String plataforma) {
+  // Regiao tambem no EXISTS: "tem oferta pra Xbox" so vale se for no mercado que esta sendo exibido.
+  private static String filtroPlataforma(String plataforma, Regiao regiao) {
     String condicao = condicaoPlataforma("op", plataforma);
     if (condicao.isBlank()) return "";
-    return "AND EXISTS (SELECT 1 FROM offers op WHERE op.game_id = g.id " + filtroLojaBloqueada("op") + " AND " + condicao + ")";
+    return "AND EXISTS (SELECT 1 FROM offers op WHERE op.game_id = g.id " + filtroLojaBloqueada("op")
+        + regiao.filtroSql("op") + " AND " + condicao + ")";
   }
 
   private static String filtroLojaBloqueada(String alias) {
@@ -1545,10 +1672,10 @@ public class RepositorioJogos {
   // "Lojas preferidas" (preferencias do usuario, ver LojasCatalogo): filtra tanto quais jogos entram
   // no resultado (EXISTS) quanto quais ofertas contam pro MIN(price)/store_name exibidos, senao um
   // jogo so em loja nao-preferida apareceria com preco de uma loja que o usuario nao quer ver.
-  private static String filtroLojasPreferidas(String regexLojas) {
+  private static String filtroLojasPreferidas(String regexLojas, Regiao regiao) {
     if (regexLojas == null) return "";
     return "AND EXISTS (SELECT 1 FROM offers ol WHERE ol.game_id = g.id " + filtroLojaBloqueada("ol")
-        + " AND ol.store_name ~* :lojasRegex)";
+        + regiao.filtroSql("ol") + " AND ol.store_name ~* :lojasRegex)";
   }
 
   private static String filtroOfertaLojasPreferidas(String regexLojas) {

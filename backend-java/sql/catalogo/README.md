@@ -34,6 +34,12 @@ instalar `pg_trgm` e deve rodar **sem `--single-transaction`**: cria o indice co
 um indice invalido deve ser removido antes da nova tentativa, pois `IF NOT EXISTS`
 nao o reconstroi. A consulta usa `title ~*`, portanto o indice e sobre `title`.
 
+`003` (precos por regiao) roda **antes** do backend que usa `region` e `004` **depois** dele;
+as duas tambem **sem `--single-transaction`** (`CONCURRENTLY`), com a mesma regra do indice invalido.
+Na VM: `docker exec -i oferta-games-catalogo-db psql -U catalogo -d catalogo -v ON_ERROR_STOP=1 < 003_regiao_precos.sql`.
+
+`005` (detalhes da Steam em ingles) cria uma tabela nova e pode rodar antes do deploy.
+
 ## Validacao local
 
 `CatalogoPostgresTest` usa PostgreSQL real e desfaz os dados e DDL de cada teste.

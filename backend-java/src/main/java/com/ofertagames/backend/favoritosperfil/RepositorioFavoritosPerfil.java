@@ -1,5 +1,6 @@
 package com.ofertagames.backend.favoritosperfil;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.ConteudosNaoJogos;
 import com.ofertagames.backend.comum.JogosBloqueados;
 import com.ofertagames.backend.comum.LojasBloqueadas;
@@ -39,7 +40,8 @@ public class RepositorioFavoritosPerfil {
     this.jdbcCatalogo = jdbcCatalogo;
   }
 
-  public List<FavoritoPerfilJogo> listarPorUsuario(String usuarioId) {
+  /** Favoritos do perfil com o preco da {@code regiao} de quem esta vendo (ver Regiao). */
+  public List<FavoritoPerfilJogo> listarPorUsuario(String usuarioId, Regiao regiao) {
     List<FavoritoDeJogo> favoritosDeJogo = jdbc.sql("""
         SELECT game_id, position, created_at::text AS favorited_at
         FROM profile_favorites
@@ -50,7 +52,7 @@ public class RepositorioFavoritosPerfil {
         .list();
 
     Map<Long, DadosJogoCatalogo> dadosPorJogo = buscarDadosCatalogo(
-        favoritosDeJogo.stream().map(FavoritoDeJogo::gameId).toList());
+        favoritosDeJogo.stream().map(FavoritoDeJogo::gameId).toList(), regiao);
 
     List<ItemComOrdem> itens = new ArrayList<>();
     for (FavoritoDeJogo f : favoritosDeJogo) {
@@ -140,7 +142,7 @@ public class RepositorioFavoritosPerfil {
       int steamAppId, String title, String coverUrl, String iconHash, Integer playtimeMinutes,
       Integer unlockedCount, Integer totalCount, int position, String favoritedAt) {}
 
-  private Map<Long, DadosJogoCatalogo> buscarDadosCatalogo(List<Long> ids) {
+  private Map<Long, DadosJogoCatalogo> buscarDadosCatalogo(List<Long> ids, Regiao regiao) {
     if (ids.isEmpty()) {
       return Map.of();
     }
@@ -166,7 +168,7 @@ public class RepositorioFavoritosPerfil {
         WHERE g.id IN (:ids)
           %s
           %s
-        """.formatted(LojasBloqueadas.filtroSql("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
+        """.formatted(LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"), ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g")))
         .param("ids", ids)
         .query((rs, linha) -> new DadosJogoCatalogo(
             rs.getLong("id"),

@@ -1,10 +1,12 @@
 package com.ofertagames.backend.colecoesperfil;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.autenticacao.ServicoAutenticacao;
 import com.ofertagames.backend.jogos.RepositorioJogos;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,10 +35,11 @@ public class ControladorColecoesPerfil {
   }
 
   @GetMapping
-  ResponseEntity<?> listar(@RequestHeader(value = "Authorization", required = false) String autorizacao) {
+  ResponseEntity<?> listar(@RequestHeader(value = "Authorization", required = false) String autorizacao,
+      @RequestParam(required = false) String regiao) {
     Optional<String> usuarioId = autenticacao.buscarUsuarioPeloCabecalho(autorizacao);
     if (usuarioId.isEmpty()) return naoAutenticado();
-    return ResponseEntity.ok(colecoes.listarPorUsuario(usuarioId.get()));
+    return ResponseEntity.ok(colecoes.listarPorUsuario(usuarioId.get(), Regiao.deParametro(regiao)));
   }
 
   @PostMapping

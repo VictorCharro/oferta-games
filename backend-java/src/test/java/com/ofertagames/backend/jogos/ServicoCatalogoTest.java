@@ -7,11 +7,13 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.instantgaming.ServicoInstantGaming;
 import com.ofertagames.backend.itad.ClienteItad;
 import com.ofertagames.backend.itad.DinheiroItad;
@@ -72,13 +74,13 @@ class ServicoCatalogoTest {
   void refreshManualEncerraOfertasAusentesEEmiteAlerta() {
     when(jogos.buscarParaAtualizar("jogo")).thenReturn(Optional.of(jogo(1L, "itad-1", null)));
     when(itad.buscarPrecos("itad-1")).thenReturn(List.of(new ResultadoPrecoItad("itad-1", List.of())));
-    when(jogos.precosMinimos(List.of(1L))).thenReturn(
+    when(jogos.precosMinimos(List.of(1L), Regiao.BR)).thenReturn(
         java.util.Map.of(1L, BigDecimal.TEN), java.util.Map.of(1L, BigDecimal.ONE));
 
     servico.atualizarPrecos("jogo");
 
-    verify(jogos).substituirOfertasItad(1L, List.of());
-    verify(notificacoes).registrarQueda(1L, BigDecimal.TEN, BigDecimal.ONE);
+    verify(jogos).substituirOfertasItad(1L, List.of(), Regiao.BR);
+    verify(notificacoes).registrarQueda(1L, BigDecimal.TEN, BigDecimal.ONE, Regiao.BR);
   }
 
   @Test
@@ -86,8 +88,8 @@ class ServicoCatalogoTest {
     when(jogos.buscarParaAtualizar("jogo")).thenReturn(Optional.of(jogo(1L, "itad-1", null)));
     when(itad.buscarPrecos("itad-1")).thenReturn(List.of());
     servico.atualizarPrecos("jogo");
-    verify(jogos, never()).substituirOfertasItad(anyLong(), anyList());
-    verify(notificacoes, never()).registrarQueda(anyLong(), any(), any());
+    verify(jogos, never()).substituirOfertasItad(anyLong(), anyList(), any());
+    verify(notificacoes, never()).registrarQueda(anyLong(), any(), any(), any());
   }
 
   @Test
@@ -110,8 +112,8 @@ class ServicoCatalogoTest {
     JogoParaAtualizar jogo = jogo(1L, "itad-1", Instant.now().minusSeconds(400));
     when(jogos.buscarParaAtualizar("jogo")).thenReturn(Optional.of(jogo));
     when(itad.buscarPrecos("itad-1")).thenReturn(List.of(ofertaItad("itad-1", BigDecimal.TEN)));
-    when(jogos.substituirOfertasItad(anyLong(), anyList())).thenReturn(1);
-    when(jogos.listarDlcsDoJogo(1L)).thenReturn(List.of());
+    when(jogos.substituirOfertasItad(anyLong(), anyList(), any())).thenReturn(1);
+    when(jogos.listarDlcsDoJogo(1L, Regiao.BR)).thenReturn(List.of());
     when(instantGaming.atualizarPrecoImediato(anyLong(), anyString())).thenReturn(false);
 
     ResultadoAtualizacaoJogo resultado = servico.atualizarPrecos("jogo");
@@ -126,8 +128,8 @@ class ServicoCatalogoTest {
     JogoParaAtualizar jogo = jogo(1L, "itad-1", null);
     when(jogos.buscarParaAtualizar("jogo")).thenReturn(Optional.of(jogo));
     when(itad.buscarPrecos("itad-1")).thenReturn(List.of(ofertaItad("itad-1", BigDecimal.TEN)));
-    when(jogos.substituirOfertasItad(anyLong(), anyList())).thenReturn(1);
-    when(jogos.listarDlcsDoJogo(1L)).thenReturn(List.of());
+    when(jogos.substituirOfertasItad(anyLong(), anyList(), any())).thenReturn(1);
+    when(jogos.listarDlcsDoJogo(1L, Regiao.BR)).thenReturn(List.of());
     when(instantGaming.atualizarPrecoImediato(anyLong(), anyString())).thenReturn(false);
 
     ResultadoAtualizacaoJogo resultado = servico.atualizarPrecos("jogo");
@@ -142,7 +144,7 @@ class ServicoCatalogoTest {
     JogoParaAtualizar dlc2 = jogo(3L, "itad-dlc2", null);
 
     when(jogos.buscarParaAtualizar("jogo-base")).thenReturn(Optional.of(base));
-    when(jogos.listarDlcsDoJogo(1L)).thenReturn(List.of(
+    when(jogos.listarDlcsDoJogo(1L, Regiao.BR)).thenReturn(List.of(
         new ResumoJogo("dlc-1", "DLC 1", null, true, null, null, null, null),
         new ResumoJogo("dlc-2", "DLC 2", null, true, null, null, null, null)));
     when(jogos.buscarParaAtualizarPorSlugs(List.of("dlc-1", "dlc-2"))).thenReturn(List.of(dlc1, dlc2));
@@ -150,7 +152,7 @@ class ServicoCatalogoTest {
     when(itad.buscarPrecos("itad-base")).thenReturn(List.of(ofertaItad("itad-base", BigDecimal.TEN)));
     when(itad.buscarPrecos(List.of("itad-dlc1", "itad-dlc2"))).thenReturn(List.of(ofertaItad("itad-dlc1", BigDecimal.ONE)));
 
-    when(jogos.substituirOfertasItad(anyLong(), anyList())).thenReturn(1);
+    when(jogos.substituirOfertasItad(anyLong(), anyList(), any())).thenReturn(1);
     when(instantGaming.atualizarPrecoImediato(anyLong(), anyString())).thenReturn(false);
 
     ResultadoAtualizacaoJogo resultado = servico.atualizarPrecos("jogo-base");
@@ -171,12 +173,12 @@ class ServicoCatalogoTest {
     JogoParaAtualizar dlcSemPreco = new JogoParaAtualizar(2L, "DLC sem preco", null, null, true, null, null);
 
     when(jogos.buscarParaAtualizar("jogo-base")).thenReturn(Optional.of(base));
-    when(jogos.listarDlcsDoJogo(1L)).thenReturn(List.of(
+    when(jogos.listarDlcsDoJogo(1L, Regiao.BR)).thenReturn(List.of(
         new ResumoJogo("dlc-sem-preco", "DLC sem preco", null, true, null, null, null, null)));
     when(jogos.buscarParaAtualizarPorSlugs(List.of("dlc-sem-preco"))).thenReturn(List.of(dlcSemPreco));
 
     when(itad.buscarPrecos("itad-base")).thenReturn(List.of(ofertaItad("itad-base", BigDecimal.TEN)));
-    when(jogos.substituirOfertasItad(anyLong(), anyList())).thenReturn(1);
+    when(jogos.substituirOfertasItad(anyLong(), anyList(), any())).thenReturn(1);
     when(instantGaming.atualizarPrecoImediato(anyLong(), anyString())).thenReturn(false);
 
     ResultadoAtualizacaoJogo resultado = servico.atualizarPrecos("jogo-base");
@@ -256,12 +258,12 @@ class ServicoCatalogoTest {
   // caixa/espacos, que a normalizacao junta na mesma chave).
   @Test
   void buscaSemResultadoNaITADNaoConsultaDeNovoOMesmoTermo() {
-    when(jogos.listar(anyInt(), anyInt(), anyString(), anyString(), anyString(), any(), any(), any(), any(), anyList()))
+    when(jogos.listar(anyInt(), anyInt(), anyString(), anyString(), anyString(), any(), any(), any(), any(), anyList(), any()))
         .thenReturn(List.of());
     when(itad.buscarJogos(anyString())).thenReturn(List.of());
 
-    assertEquals(List.of(), servico.buscarComFallbackItad("jogo que nao existe"));
-    assertEquals(List.of(), servico.buscarComFallbackItad("  Jogo   que NAO existe "));
+    assertEquals(List.of(), servico.buscarComFallbackItad("jogo que nao existe", Regiao.BR));
+    assertEquals(List.of(), servico.buscarComFallbackItad("  Jogo   que NAO existe ", Regiao.BR));
 
     verify(itad, times(1)).buscarJogos(anyString());
     verify(jogos, never()).salvarJogosItad(anyList());
@@ -274,12 +276,12 @@ class ServicoCatalogoTest {
     var lote = List.of(
         new RepositorioJogos.JogoParaSincronizar(1L, "itad-1"),
         new RepositorioJogos.JogoParaSincronizar(2L, "itad-2"));
-    when(itad.buscarPrecos(anyList())).thenReturn(List.of());
+    when(itad.buscarPrecos(anyList(), eq(Regiao.BR))).thenReturn(List.of());
 
     var resultado = servico.atualizarPrecosEmLote(lote);
 
     assertEquals(0, resultado.jogosAtualizados());
-    verify(jogos, never()).substituirOfertasItadEmLote(any());
+    verify(jogos, never()).substituirOfertasItadEmLote(any(), any());
     verify(jogos).marcarPrecosSincronizados(List.of(1L, 2L));
   }
 
@@ -288,14 +290,70 @@ class ServicoCatalogoTest {
     var lote = List.of(
         new RepositorioJogos.JogoParaSincronizar(1L, "itad-1"),
         new RepositorioJogos.JogoParaSincronizar(2L, "itad-sem-preco-no-br"));
-    when(itad.buscarPrecos(anyList())).thenReturn(List.of(ofertaItad("itad-1", BigDecimal.TEN)));
-    when(jogos.substituirOfertasItadEmLote(any())).thenReturn(1);
+    when(itad.buscarPrecos(anyList(), eq(Regiao.BR))).thenReturn(List.of(ofertaItad("itad-1", BigDecimal.TEN)));
+    when(jogos.substituirOfertasItadEmLote(any(), eq(Regiao.BR))).thenReturn(1);
 
     var resultado = servico.atualizarPrecosEmLote(lote);
 
     assertEquals(1, resultado.jogosAtualizados());
     // So o jogo devolvido tem as ofertas substituidas; o omitido e so marcado.
-    verify(jogos).substituirOfertasItadEmLote(org.mockito.ArgumentMatchers.argThat(mapa -> mapa.keySet().equals(java.util.Set.of(1L))));
+    verify(jogos).substituirOfertasItadEmLote(org.mockito.ArgumentMatchers.argThat(mapa -> mapa.keySet().equals(java.util.Set.of(1L))), eq(Regiao.BR));
     verify(jogos).marcarPrecosSincronizados(List.of(1L, 2L));
+  }
+
+  @Test
+  void detalhesEmInglesGravamSoOsTextosDaPaginaEmIngles() {
+    var destaque = new com.ofertagames.backend.steam.DetalhesAplicativoSteam.DestaqueSteam("Survive", "Build and craft.");
+    when(steam.buscarDetalhesAplicativoEmIngles("251570")).thenReturn(Optional.of(new com.ofertagames.backend.steam.DetalhesAplicativoSteam(
+        false, null, "Survival horde crafting game", List.of("Action"), List.of("The Fun Pimps"), List.of(), "Jul 25, 2024",
+        List.of(), null, null, "About text", List.of(destaque), List.of("Single-player"), "min", "rec", List.of())));
+
+    assertEquals(true, servico.coletarDetalhesIngles(7L, 251570));
+
+    verify(jogos).salvarDetalhesIngles(new RepositorioJogos.DetalhesIngles(7L, "Survival horde crafting game",
+        List.of("Action"), "Jul 25, 2024", "About text", List.of(new DetalhesJogo.DestaqueJogo("Survive", "Build and craft.")),
+        List.of("Single-player"), "min", "rec"));
+  }
+
+  @Test
+  void steamSemRespostaEmInglesNaoGravaNada() {
+    when(steam.buscarDetalhesAplicativoEmIngles("1")).thenReturn(Optional.empty());
+    assertEquals(false, servico.coletarDetalhesIngles(1L, 1));
+    verify(jogos, never()).salvarDetalhesIngles(any());
+  }
+
+  @Test
+  void jobDeInglesSemATabelaNaoQuebraARodada() {
+    when(jogos.listarPendentesDetalhesIngles(anyInt()))
+        .thenThrow(new org.springframework.jdbc.BadSqlGrammarException("x", "SELECT", new java.sql.SQLException("relation does not exist")));
+    assertEquals(0, servico.preencherDetalhesIngles(40));
+  }
+
+  // 17/10/2026: o lote coleta Brasil e EUA; falha so nos EUA nao pode derrubar o Brasil ja gravado
+  // nem impedir a marcacao (senao o lote inteiro seria re-tentado 3x pelo job).
+  @Test
+  void falhaNosPrecosDosEuaNaoDerrubaOLoteDoBrasil() {
+    var lote = List.of(new RepositorioJogos.JogoParaSincronizar(1L, "itad-1"));
+    when(itad.buscarPrecos(anyList(), eq(Regiao.BR))).thenReturn(List.of(ofertaItad("itad-1", BigDecimal.TEN)));
+    when(itad.buscarPrecos(anyList(), eq(Regiao.US))).thenThrow(new IllegalStateException("ITAD fora"));
+    when(jogos.substituirOfertasItadEmLote(any(), eq(Regiao.BR))).thenReturn(1);
+
+    var resultado = servico.atualizarPrecosEmLote(lote);
+
+    assertEquals(1, resultado.jogosAtualizados());
+    verify(jogos, never()).substituirOfertasItadEmLote(any(), eq(Regiao.US));
+    verify(jogos).marcarPrecosSincronizados(List.of(1L));
+  }
+
+  @Test
+  void loteGravaOfertasDosEuaEmDolarNaRegiaoDosEua() {
+    var lote = List.of(new RepositorioJogos.JogoParaSincronizar(1L, "itad-1"));
+    when(itad.buscarPrecos(anyList(), eq(Regiao.US))).thenReturn(List.of(ofertaItad("itad-1", BigDecimal.ONE)));
+
+    servico.atualizarPrecosEmLote(lote);
+
+    verify(jogos).substituirOfertasItadEmLote(org.mockito.ArgumentMatchers.argThat(mapa -> mapa.get(1L).stream()
+        .allMatch(oferta -> "USD".equals(oferta.moeda()) && oferta.regiao() == Regiao.US)), eq(Regiao.US));
+    verify(notificacoes).registrarQuedas(any(), any(), eq(Regiao.US));
   }
 }

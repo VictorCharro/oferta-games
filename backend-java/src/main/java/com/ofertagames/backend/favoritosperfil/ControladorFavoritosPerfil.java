@@ -1,10 +1,12 @@
 package com.ofertagames.backend.favoritosperfil;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.autenticacao.ServicoAutenticacao;
 import com.ofertagames.backend.atividadesperfil.RepositorioAtividadesPerfil;
 import com.ofertagames.backend.jogos.RepositorioJogos;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +33,10 @@ public class ControladorFavoritosPerfil {
   }
 
   @GetMapping
-  ResponseEntity<?> listar(@RequestHeader(value = "Authorization", required = false) String autorizacao) {
+  ResponseEntity<?> listar(@RequestHeader(value = "Authorization", required = false) String autorizacao,
+      @RequestParam(required = false) String regiao) {
     return autenticacao.buscarUsuarioPeloCabecalho(autorizacao)
-        .<ResponseEntity<?>>map(usuarioId -> ResponseEntity.ok(favoritos.listarPorUsuario(usuarioId)))
+        .<ResponseEntity<?>>map(usuarioId -> ResponseEntity.ok(favoritos.listarPorUsuario(usuarioId, Regiao.deParametro(regiao))))
         .orElseGet(() -> ResponseEntity.status(401).body(Map.of("error", "Não autenticado")));
   }
 

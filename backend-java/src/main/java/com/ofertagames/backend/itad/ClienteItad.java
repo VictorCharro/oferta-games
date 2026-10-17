@@ -1,5 +1,6 @@
 package com.ofertagames.backend.itad;
 
+import com.ofertagames.backend.comum.Regiao;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -95,13 +96,22 @@ public class ClienteItad {
   }
 
   public List<ResultadoPrecoItad> buscarPrecos(List<String> idsItad) {
+    return buscarPrecos(idsItad, Regiao.BR);
+  }
+
+  /**
+   * Precos no mercado de {@code regiao} ({@code country=BR} ou {@code US}). A ITAD devolve o preco
+   * regional de verdade, na moeda do pais, e so as lojas que vendem la (a Nuuvem, por exemplo, nao
+   * aparece nos EUA).
+   */
+  public List<ResultadoPrecoItad> buscarPrecos(List<String> idsItad, Regiao regiao) {
     if (idsItad == null || idsItad.isEmpty()) {
       return List.of();
     }
     return restClient.post()
         // vouchers=true: inclui ofertas com cupom aplicado (o price/cut ja vem calculado com o
         // desconto do cupom), pra mostrar o menor preco real em vez de so o preco de tabela da loja.
-        .uri("/games/prices/v3?country=BR&vouchers=true")
+        .uri("/games/prices/v3?country=" + regiao.codigo() + "&vouchers=true")
         .header("ITAD-API-Key", chaveApi)
         .body(idsItad)
         .retrieve()

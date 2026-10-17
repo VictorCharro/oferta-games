@@ -1,5 +1,6 @@
 package com.ofertagames.backend.sincronizacao;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.ConfiguracaoCache;
 import com.ofertagames.backend.descontos.RepositorioDescontos;
 import com.ofertagames.backend.jogos.RepositorioJogos;
@@ -67,18 +68,23 @@ class ServicoAquecimentoCache {
   }
 
   private void popular() {
-    // Catalogo (pagina 1, filtros default) e Mais Vendidos (mesmo endpoint, tamanho maior).
-    jogos.listar(0, 20, "rank", "all", "all", null, null, null, null, java.util.List.of());
-    jogos.listar(0, 40, "rank", "all", "all", null, null, null, null, java.util.List.of());
-    // Home, secao "ofertas pra sua plataforma" sem preferencia salva (o caso de todo visitante).
-    jogos.listar(0, 20, "discount", "all", "all", null, null, null, null, java.util.List.of());
+    // As duas regioes: o site em ingles abre em dolar (EUA), o em portugues em real (Brasil).
+    for (Regiao regiao : Regiao.values()) {
+      // Catalogo (pagina 1, filtros default) e Mais Vendidos (mesmo endpoint, tamanho maior).
+      jogos.listar(0, 20, "rank", "all", "all", null, null, null, null, java.util.List.of(), regiao);
+      jogos.listar(0, 40, "rank", "all", "all", null, null, null, null, java.util.List.of(), regiao);
+      // Home, secao "ofertas pra sua plataforma" sem preferencia salva (o caso de todo visitante).
+      jogos.listar(0, 20, "discount", "all", "all", null, null, null, null, java.util.List.of(), regiao);
+    }
 
     // Descontos: o topo e cacheado por ordenacao/tipo, e cada tamanho pedido e fatiado dele — entao
     // 3 chaves cobrem Home (rank 100, discount 200, dlc 50) e Gratuitos (discount 100).
-    descontos.listarTopo("rank", "all");
-    descontos.listarTopo("discount", "all");
-    descontos.listarTopo("discount", "dlc");
-    descontos.listarLancamentos();
+    for (Regiao regiao : Regiao.values()) {
+      descontos.listarTopo("rank", "all", regiao);
+      descontos.listarTopo("discount", "all", regiao);
+      descontos.listarTopo("discount", "dlc", regiao);
+      descontos.listarLancamentos(regiao);
+    }
   }
 
   private void limpar(String nomeCache) {

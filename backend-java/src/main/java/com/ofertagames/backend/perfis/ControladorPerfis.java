@@ -1,10 +1,12 @@
 package com.ofertagames.backend.perfis;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.autenticacao.ServicoAutenticacao;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -58,8 +60,9 @@ public class ControladorPerfis {
   void salvarBlocos(@RequestHeader(value = "Authorization", required = false) String autorizacao, @RequestBody java.util.List<RepositorioBlocosPerfil.BlocoPerfil> blocos) { perfis.salvarBlocos(usuario(autorizacao), blocos); }
 
   @GetMapping("/{handle}")
-  ServicoPerfis.PerfilPublico publico(@PathVariable String handle, @RequestHeader(value = "Authorization", required = false) String autorizacao) {
-    return perfis.publico(handle, autenticacao.buscarUsuarioPeloCabecalho(autorizacao).orElse(null));
+  ServicoPerfis.PerfilPublico publico(@PathVariable String handle, @RequestHeader(value = "Authorization", required = false) String autorizacao,
+      @RequestParam(required = false) String regiao) {
+    return perfis.publico(handle, autenticacao.buscarUsuarioPeloCabecalho(autorizacao).orElse(null), Regiao.deParametro(regiao));
   }
 
   @PostMapping("/{handle}/atualizar")

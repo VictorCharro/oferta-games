@@ -1,5 +1,6 @@
 package com.ofertagames.backend.instantgaming;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.GeradorSlug;
 import com.ofertagames.backend.notificacoes.RepositorioNotificacoes;
 import java.util.Optional;
@@ -145,7 +146,7 @@ public class ServicoInstantGaming {
     }
     var anterior = repositorio.precoMinimo(jogoId);
     repositorio.salvarPreco(jogoId, produto.get().preco(), produto.get().moeda(), comLinkAfiliado(produto.get().url()));
-    notificacoes.registrarQueda(jogoId, anterior, repositorio.precoMinimo(jogoId));
+    notificacoes.registrarQueda(jogoId, anterior, repositorio.precoMinimo(jogoId), Regiao.BR);
     return true;
   }
 

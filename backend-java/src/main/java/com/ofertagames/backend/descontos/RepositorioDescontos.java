@@ -1,5 +1,6 @@
 package com.ofertagames.backend.descontos;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.ClassificadorDlc;
 import com.ofertagames.backend.comum.ConfiguracaoCache;
 import com.ofertagames.backend.comum.ConteudosNaoJogos;
@@ -70,13 +71,16 @@ public class RepositorioDescontos {
    * @param ordenacao {@code rank} ou {@code discount}, ja normalizada por
    *     {@link ParametrosPublicos#ordenacaoDescontos}
    * @param tipo {@code all}, {@code game} ou {@code dlc}, ja normalizado
+   * @param regiao mercado dos precos (ver Regiao); entra na chave do cache, entao sao no maximo 6
+   *     entradas por regiao
    */
   @Cacheable(value = ConfiguracaoCache.CACHE_DESCONTOS, sync = true)
-  public List<DescontoJogo> listarTopo(String ordenacao, String tipo) {
-    return limite.executar("descontos " + ordenacao + "/" + tipo, () -> consultarTopo(ordenacao, tipo));
+  public List<DescontoJogo> listarTopo(String ordenacao, String tipo, Regiao regiao) {
+    return limite.executar("descontos " + ordenacao + "/" + tipo + "/" + regiao,
+        () -> consultarTopo(ordenacao, tipo, regiao));
   }
 
-  private List<DescontoJogo> consultarTopo(String ordenacao, String tipo) {
+  private List<DescontoJogo> consultarTopo(String ordenacao, String tipo, Regiao regiao) {
     String ordenarPor = "rank".equals(ordenacao)
         ? "rank ASC NULLS LAST, discount_pct DESC"
         : "discount_pct DESC, rank ASC NULLS LAST";
@@ -135,13 +139,13 @@ public class RepositorioDescontos {
         ) barato ON true
         ORDER BY %s
         """.formatted(
-            LojasBloqueadas.filtroSql("pago"),
-            LojasBloqueadas.filtroSql("o"),
+            LojasBloqueadas.filtroSql("pago") + regiao.filtroSql("pago"),
+            LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"),
             ConteudosNaoJogos.filtroSql("g"),
             JogosBloqueados.filtroSql("g"),
             filtroTipo,
             ordenarPor,
-            LojasBloqueadas.filtroSql("o"),
+            LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"),
             ordenarPor);
 
     return jdbc.sql(sql)
@@ -171,8 +175,8 @@ public class RepositorioDescontos {
    * <p>{@code game_details.release_date} e texto da Steam em pt-BR ("24/set./2026"). O formato e
    * interpretado aqui; o que nao bate ("Em breve", "2027", "4º trimestre") fica de fora.
    */
-  @Cacheable(value = ConfiguracaoCache.CACHE_DESCONTOS, key = "'lancamentos'", sync = true)
-  public List<DescontoJogo> listarLancamentos() {
+  @Cacheable(value = ConfiguracaoCache.CACHE_DESCONTOS, key = "'lancamentos-' + #regiao", sync = true)
+  public List<DescontoJogo> listarLancamentos(Regiao regiao) {
     String sql = """
         WITH datas AS (
           SELECT gd.game_id,
@@ -209,7 +213,7 @@ public class RepositorioDescontos {
         ORDER BY g.rank ASC, d.lancamento DESC
         LIMIT 30
         """.formatted(
-            LojasBloqueadas.filtroSql("o"),
+            LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"),
             ConteudosNaoJogos.filtroSql("g"),
             JogosBloqueados.filtroSql("g"),
             ClassificadorDlc.filtroApenasJogosSql("g"));

@@ -38,7 +38,8 @@ import org.springframework.web.client.RestClient;
  * um jogo problematico nao pode derrubar a rodada — mas significa que <b>nao da pra distinguir
  * "nao existe" de "falhou"</b>.
  *
- * <p>Tudo e pedido em pt-BR ({@code l=brazilian}, {@code cc=br}). Esquecer esse parametro ja
+ * <p>Tudo e pedido em pt-BR ({@code l=brazilian}, {@code cc=br}), menos os detalhes do site em
+ * ingles ({@link #buscarDetalhesAplicativoEmIngles}). Esquecer esse parametro ja
  * causou o catalogo inteiro de conquistas ser gravado em ingles (corrigido em 19/07/2026, exigiu
  * reprocessar a tabela).
  */
@@ -140,10 +141,23 @@ public class ServicoSteam {
   }
 
   public Optional<DetalhesAplicativoSteam> buscarDetalhesAplicativo(String appId) {
+    return buscarDetalhesAplicativo(appId, "brazilian", "br");
+  }
+
+  /**
+   * A mesma pagina da loja em ingles (17/10/2026), pro site em /en: descricao, sobre, generos,
+   * categorias, data e requisitos vem traduzidos pela propria Steam (ver
+   * RepositorioJogos#salvarDetalhesIngles).
+   */
+  public Optional<DetalhesAplicativoSteam> buscarDetalhesAplicativoEmIngles(String appId) {
+    return buscarDetalhesAplicativo(appId, "english", "us");
+  }
+
+  private Optional<DetalhesAplicativoSteam> buscarDetalhesAplicativo(String appId, String idioma, String pais) {
     try {
       @SuppressWarnings("unchecked")
       Map<String, Object> resposta = restClient.get()
-          .uri("https://store.steampowered.com/api/appdetails?appids={appId}&l=brazilian&cc=br", appId)
+          .uri("https://store.steampowered.com/api/appdetails?appids={appId}&l={idioma}&cc={pais}", appId, idioma, pais)
           .retrieve()
           .body(Map.class);
       if (resposta == null) {
@@ -229,15 +243,16 @@ public class ServicoSteam {
     String idiomaConsulta = normalizarIdioma(idioma);
     PaginaAvaliacoes pagina;
 
-    if ((cursor == null || cursor.isBlank()) && "brazilian".equals(idiomaConsulta)) {
-      PaginaAvaliacoes brasileiras = buscarPaginaAvaliacoes(appId, "brazilian", filtro, "*", 10);
-      if (brasileiras.avaliacoes().size() >= 10) {
-        pagina = brasileiras;
+    // Idioma do site primeiro (portugues, ou ingles no /en), completando com os outros idiomas.
+    if ((cursor == null || cursor.isBlank()) && !"all".equals(idiomaConsulta)) {
+      PaginaAvaliacoes doIdioma = buscarPaginaAvaliacoes(appId, idiomaConsulta, filtro, "*", 10);
+      if (doIdioma.avaliacoes().size() >= 10) {
+        pagina = doIdioma;
       } else {
-        int faltantes = 10 - brasileiras.avaliacoes().size();
+        int faltantes = 10 - doIdioma.avaliacoes().size();
         PaginaAvaliacoes outras = buscarPaginaAvaliacoes(appId, "all", filtro, "*", faltantes);
         Map<String, Map<?, ?>> unicas = new LinkedHashMap<>();
-        brasileiras.avaliacoes().forEach(item ->
+        doIdioma.avaliacoes().forEach(item ->
             unicas.put(comoTexto(item.get("recommendationid")), item));
         outras.avaliacoes().forEach(item ->
             unicas.putIfAbsent(comoTexto(item.get("recommendationid")), item));
@@ -252,7 +267,7 @@ public class ServicoSteam {
           cursor == null || cursor.isBlank() ? "*" : cursor,
           10);
       if (pagina.avaliacoes().isEmpty()
-          && "brazilian".equals(idiomaConsulta)
+          && !"all".equals(idiomaConsulta)
           && cursor != null
           && !cursor.isBlank()) {
         pagina = buscarPaginaAvaliacoes(appId, "all", filtro, "*", 10);
@@ -344,7 +359,8 @@ public class ServicoSteam {
   }
 
   private String normalizarIdioma(String idioma) {
-    return "all".equalsIgnoreCase(idioma) ? "all" : "brazilian";
+    if ("all".equalsIgnoreCase(idioma)) return "all";
+    return "english".equalsIgnoreCase(idioma) ? "english" : "brazilian";
   }
 
   private Map<String, PerfilAutorSteam> buscarAutores(List<String> autoresIds) {

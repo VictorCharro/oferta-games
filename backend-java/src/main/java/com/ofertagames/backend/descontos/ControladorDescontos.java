@@ -1,5 +1,6 @@
 package com.ofertagames.backend.descontos;
 
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.CacheHttp;
 import com.ofertagames.backend.comum.ParametrosPublicos;
 import java.util.List;
@@ -28,10 +29,11 @@ public class ControladorDescontos {
   ResponseEntity<List<DescontoJogo>> listarMelhores(
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(defaultValue = "discount") String sort,
-      @RequestParam(defaultValue = "all") String type
+      @RequestParam(defaultValue = "all") String type,
+      @RequestParam(required = false) String regiao
   ) {
     List<DescontoJogo> topo = descontos.listarTopo(
-        ParametrosPublicos.ordenacaoDescontos(sort), ParametrosPublicos.tipo(type));
+        ParametrosPublicos.ordenacaoDescontos(sort), ParametrosPublicos.tipo(type), Regiao.deParametro(regiao));
     int tamanho = Math.min(ParametrosPublicos.tamanhoDescontos(size), topo.size());
     return ResponseEntity.ok()
         .cacheControl(CacheHttp.publico())
@@ -40,9 +42,9 @@ public class ControladorDescontos {
 
   /** Lancamentos e pre-vendas populares, com o menor preco atual (secao "Lancamentos em alta" da Home). */
   @GetMapping("/lancamentos")
-  ResponseEntity<List<DescontoJogo>> listarLancamentos() {
+  ResponseEntity<List<DescontoJogo>> listarLancamentos(@RequestParam(required = false) String regiao) {
     return ResponseEntity.ok()
         .cacheControl(CacheHttp.publico())
-        .body(descontos.listarLancamentos());
+        .body(descontos.listarLancamentos(Regiao.deParametro(regiao)));
   }
 }

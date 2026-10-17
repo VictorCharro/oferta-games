@@ -5,6 +5,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.ofertagames.backend.comum.GeradorSlug;
 import com.ofertagames.backend.comum.LimitePorJanela;
 import com.ofertagames.backend.comum.ParametrosPublicos;
+import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.itad.ClienteItad;
 import com.ofertagames.backend.itad.ItemOfertaItad;
 import com.ofertagames.backend.itad.OfertaPrecoItad;
@@ -99,7 +100,7 @@ public class ServicoCatalogo {
    * @return resultados locais quando houver; senao os recem-importados da ITAD; senao lista vazia
    * @throws BuscaCurtaException quando o termo tem menos de 2 caracteres
    */
-  public List<ResumoJogo> buscarComFallbackItad(String busca) {
+  public List<ResumoJogo> buscarComFallbackItad(String busca, Regiao regiao) {
     String termo = busca == null ? "" : busca.trim();
     if (termo.length() < 2) {
       throw new BuscaCurtaException();
@@ -108,7 +109,7 @@ public class ServicoCatalogo {
     // Mesma normalizacao do GET /api/games (caixa e espacos nao mudam o ILIKE), pra "Zelda" e
     // "zelda  " caírem na mesma entrada de cache.
     String normalizado = ParametrosPublicos.busca(termo);
-    List<ResumoJogo> locais = jogos.listar(0, 20, "rank", "all", "all", null, null, null, normalizado, List.of());
+    List<ResumoJogo> locais = jogos.listar(0, 20, "rank", "all", "all", null, null, null, normalizado, List.of(), regiao);
     if (!locais.isEmpty()) {
       return locais;
     }
@@ -142,7 +143,7 @@ public class ServicoCatalogo {
 
     jogos.salvarJogosItad(jogosParaSalvar);
 
-    return jogos.listarPorItadIds(encontrados.stream().map(ResultadoBuscaItad::id).toList());
+    return jogos.listarPorItadIds(encontrados.stream().map(ResultadoBuscaItad::id).toList(), regiao);
   }
 
   /**
@@ -177,11 +178,12 @@ public class ServicoCatalogo {
     jogos.marcarRefreshManual(jogo.id());
 
     int atualizadas = atualizarPrecosDoJogo(jogo, true);
+    atualizadas += atualizarPrecosForaDoBrasil(jogo);
 
     // As DLCs sao entradas proprias do catalogo (ver "Plataformas e DLCs" em doc.md); atualizar o
     // jogo base deve atualizar o preco delas junto, pra quem clica "Atualizar precos" nao precisar
     // repetir a acao em cada DLC. Busca todas de uma vez (evita 1 query por DLC).
-    List<String> slugsDlcs = jogos.listarDlcsDoJogo(jogo.id()).stream().map(ResumoJogo::slug).toList();
+    List<String> slugsDlcs = jogos.listarDlcsDoJogo(jogo.id(), Regiao.BR).stream().map(ResumoJogo::slug).toList();
     List<JogoParaAtualizar> dlcs = jogos.buscarParaAtualizarPorSlugs(slugsDlcs);
     List<String> idsDlcs = dlcs.stream().map(JogoParaAtualizar::itadId)
         .filter(id -> id != null && !id.isBlank()).distinct().toList();
@@ -221,29 +223,7 @@ public class ServicoCatalogo {
     if (temItad) {
       if (resultado != null) {
         List<OfertaPrecoItad> ofertasRecebidas = Objects.requireNonNullElse(resultado.deals(), List.of());
-        List<OfertaParaSalvar> ofertasParaSalvar = new ArrayList<>();
-        for (OfertaPrecoItad oferta : ofertasRecebidas) {
-          if (oferta == null || oferta.shop() == null || oferta.shop().name() == null
-              || oferta.shop().name().isBlank() || oferta.price() == null || oferta.price().amount() == null
-              || oferta.url() == null || oferta.url().isBlank()) {
-            continue;
-          }
-
-          ofertasParaSalvar.add(new OfertaParaSalvar(
-              jogo.id(),
-              "itad",
-              oferta.shop().name(),
-              oferta.price().amount(),
-              oferta.regular() == null ? null : oferta.regular().amount(),
-              "BRL",
-              oferta.url(),
-              oferta.voucher()));
-        }
-        // Resposta presente e vazia encerra as ofertas; jogo omitido preserva os precos anteriores.
-        var anteriores = jogos.precosMinimos(List.of(jogo.id()));
-        atualizadas += jogos.substituirOfertasItad(jogo.id(), ofertasParaSalvar);
-        var atuais = jogos.precosMinimos(List.of(jogo.id()));
-        notificacoes.registrarQueda(jogo.id(), anteriores.get(jogo.id()), atuais.get(jogo.id()));
+        atualizadas += gravarOfertasDoJogo(jogo.id(), resultado, Regiao.BR);
         atualizarMetadadosSteamSeNecessario(jogo, ofertasRecebidas);
       }
     }
@@ -286,6 +266,24 @@ public class ServicoCatalogo {
     if (jogosParaAtualizar == null || jogosParaAtualizar.isEmpty()) {
       return new ResultadoAtualizacaoLote(0, 0);
     }
+    ResultadoAtualizacaoLote brasil = atualizarPrecosEmLote(jogosParaAtualizar, Regiao.BR);
+    // EUA isolado (17/10/2026): falha aqui vira aviso no log e nunca derruba o lote do Brasil, que
+    // ja foi gravado. Sem isso uma falha so da regiao nova (ou a janela entre o deploy e a migration
+    // 004, quando a chave antiga ainda barra a oferta dos EUA) re-tentaria o lote inteiro 3x.
+    try {
+      atualizarPrecosEmLote(jogosParaAtualizar, Regiao.US);
+    } catch (RuntimeException erro) {
+      logger.warn("Precos dos EUA nao atualizados neste lote ({} jogos); Brasil seguiu normal",
+          jogosParaAtualizar.size(), erro);
+    }
+    // Mesmos jogos de sempre: os consultados na ITAD (com id dela), inclusive os que ela omitiu.
+    jogos.marcarPrecosSincronizados(jogosParaAtualizar.stream()
+        .filter(jogo -> jogo.itadId() != null && !jogo.itadId().isBlank())
+        .map(RepositorioJogos.JogoParaSincronizar::id).distinct().toList());
+    return brasil;
+  }
+
+  private ResultadoAtualizacaoLote atualizarPrecosEmLote(List<RepositorioJogos.JogoParaSincronizar> jogosParaAtualizar, Regiao regiao) {
 
     Map<String, Long> jogosPorIdItad = new LinkedHashMap<>();
     for (RepositorioJogos.JogoParaSincronizar jogo : jogosParaAtualizar) {
@@ -298,7 +296,7 @@ public class ServicoCatalogo {
     }
 
     List<ResultadoPrecoItad> resultados = Objects.requireNonNullElse(
-        itad.buscarPrecos(new ArrayList<>(jogosPorIdItad.keySet())), List.of());
+        itad.buscarPrecos(new ArrayList<>(jogosPorIdItad.keySet()), regiao), List.of());
 
     Map<Long, List<OfertaParaSalvar>> ofertasPorJogo = new LinkedHashMap<>();
     for (ResultadoPrecoItad resultado : resultados) {
@@ -310,47 +308,80 @@ public class ServicoCatalogo {
         continue;
       }
 
-      List<OfertaParaSalvar> ofertasAtuais = new ArrayList<>();
-      List<OfertaPrecoItad> ofertasItad = resultado.deals();
-      if (ofertasItad != null) {
-        for (OfertaPrecoItad oferta : ofertasItad) {
-          if (oferta == null
-              || oferta.shop() == null
-              || oferta.shop().name() == null || oferta.shop().name().isBlank()
-              || oferta.price() == null || oferta.price().amount() == null
-              || oferta.url() == null || oferta.url().isBlank()) {
-            continue;
-          }
-          ofertasAtuais.add(new OfertaParaSalvar(
-              jogoId,
-              "itad",
-              oferta.shop().name(),
-              oferta.price().amount(),
-              oferta.regular() == null ? null : oferta.regular().amount(),
-              "BRL",
-              oferta.url(),
-              oferta.voucher()));
-        }
-      }
-      ofertasPorJogo.put(jogoId, ofertasAtuais);
+      ofertasPorJogo.put(jogoId, converterOfertas(jogoId, resultado, regiao));
     }
 
     int ofertasAtualizadas = 0;
     if (!ofertasPorJogo.isEmpty()) {
       List<Long> jogosIds = new ArrayList<>(ofertasPorJogo.keySet());
-      Map<Long, java.math.BigDecimal> precosAnteriores = jogos.precosMinimos(jogosIds);
-      ofertasAtualizadas = jogos.substituirOfertasItadEmLote(ofertasPorJogo);
-      Map<Long, java.math.BigDecimal> precosAtuais = jogos.precosMinimos(jogosIds);
-      notificacoes.registrarQuedas(precosAnteriores, precosAtuais);
+      Map<Long, java.math.BigDecimal> precosAnteriores = jogos.precosMinimos(jogosIds, regiao);
+      ofertasAtualizadas = jogos.substituirOfertasItadEmLote(ofertasPorJogo, regiao);
+      Map<Long, java.math.BigDecimal> precosAtuais = jogos.precosMinimos(jogosIds, regiao);
+      notificacoes.registrarQuedas(precosAnteriores, precosAtuais, regiao);
     }
 
     int semPreco = jogosPorIdItad.size() - ofertasPorJogo.size();
     if (semPreco > 0) {
-      logger.info("Lote de precos: {} de {} jogos sem preco no Brasil na ITAD (ofertas mantidas, voltam no proximo ciclo)",
-          semPreco, jogosPorIdItad.size());
+      logger.info("Lote de precos ({}): {} de {} jogos sem preco na ITAD (ofertas mantidas, voltam no proximo ciclo)",
+          regiao, semPreco, jogosPorIdItad.size());
     }
-    jogos.marcarPrecosSincronizados(new ArrayList<>(jogosPorIdItad.values()));
     return new ResultadoAtualizacaoLote(ofertasPorJogo.size(), ofertasAtualizadas);
+  }
+
+  /**
+   * Ofertas ITAD validas de um jogo, prontas pra gravar na {@code regiao}. Oferta sem loja, preco ou
+   * link e descartada (a ITAD as vezes devolve item incompleto).
+   */
+  private static List<OfertaParaSalvar> converterOfertas(long jogoId, ResultadoPrecoItad resultado, Regiao regiao) {
+    List<OfertaParaSalvar> ofertas = new ArrayList<>();
+    for (OfertaPrecoItad oferta : Objects.requireNonNullElse(resultado.deals(), List.<OfertaPrecoItad>of())) {
+      if (oferta == null
+          || oferta.shop() == null
+          || oferta.shop().name() == null || oferta.shop().name().isBlank()
+          || oferta.price() == null || oferta.price().amount() == null
+          || oferta.url() == null || oferta.url().isBlank()) {
+        continue;
+      }
+      ofertas.add(new OfertaParaSalvar(
+          jogoId,
+          "itad",
+          oferta.shop().name(),
+          oferta.price().amount(),
+          oferta.regular() == null ? null : oferta.regular().amount(),
+          regiao.moeda(),
+          oferta.url(),
+          oferta.voucher(),
+          regiao));
+    }
+    return ofertas;
+  }
+
+  /**
+   * Troca as ofertas ITAD de UM jogo numa regiao e avisa quem monitora se o menor preco caiu.
+   * Resposta presente e vazia encerra as ofertas; jogo omitido pela ITAD nem chega aqui.
+   */
+  private int gravarOfertasDoJogo(long jogoId, ResultadoPrecoItad resultado, Regiao regiao) {
+    var anteriores = jogos.precosMinimos(List.of(jogoId), regiao);
+    int gravadas = jogos.substituirOfertasItad(jogoId, converterOfertas(jogoId, resultado, regiao), regiao);
+    var atuais = jogos.precosMinimos(List.of(jogoId), regiao);
+    notificacoes.registrarQueda(jogoId, anteriores.get(jogoId), atuais.get(jogoId), regiao);
+    return gravadas;
+  }
+
+  /**
+   * Refresh manual nas regioes alem do Brasil (hoje so EUA). Isolado: falha aqui nao derruba o
+   * botao "Atualizar precos", que ja atualizou o Brasil.
+   */
+  private int atualizarPrecosForaDoBrasil(JogoParaAtualizar jogo) {
+    if (jogo.itadId() == null || jogo.itadId().isBlank()) return 0;
+    try {
+      ResultadoPrecoItad resultado = Objects.requireNonNullElse(itad.buscarPrecos(List.of(jogo.itadId()), Regiao.US), List.<ResultadoPrecoItad>of())
+          .stream().filter(r -> r != null && jogo.itadId().equals(r.id())).findFirst().orElse(null);
+      return resultado == null ? 0 : gravarOfertasDoJogo(jogo.id(), resultado, Regiao.US);
+    } catch (RuntimeException erro) {
+      logger.warn("Refresh manual: precos dos EUA nao atualizados para {}", jogo.itadId(), erro);
+      return 0;
+    }
   }
 
   public int salvarOfertasDoSync(List<ItemOfertaItad> itens, int deslocamento) {
@@ -392,32 +423,8 @@ public class ServicoCatalogo {
         continue;
       }
 
-      List<OfertaParaSalvar> ofertasAtuais = new ArrayList<>();
-      List<OfertaPrecoItad> ofertasItad = resultado.deals();
-      if (ofertasItad != null) {
-        for (OfertaPrecoItad oferta : ofertasItad) {
-          if (oferta == null
-              || oferta.shop() == null
-              || oferta.shop().name() == null || oferta.shop().name().isBlank()
-              || oferta.price() == null || oferta.price().amount() == null
-              || oferta.url() == null || oferta.url().isBlank()) {
-            continue;
-          }
-          ofertasAtuais.add(new OfertaParaSalvar(
-              jogoId,
-              "itad",
-              oferta.shop().name(),
-              oferta.price().amount(),
-              oferta.regular() == null ? null : oferta.regular().amount(),
-              "BRL",
-              oferta.url(),
-              oferta.voucher()));
-        }
-      }
-      var anteriores = jogos.precosMinimos(List.of(jogoId));
-      atualizadas += jogos.substituirOfertasItad(jogoId, ofertasAtuais);
-      var atuais = jogos.precosMinimos(List.of(jogoId));
-      notificacoes.registrarQueda(jogoId, anteriores.get(jogoId), atuais.get(jogoId));
+      // Jogo recem-descoberto entra com o preco do Brasil; os EUA chegam na coleta agendada.
+      atualizadas += gravarOfertasDoJogo(jogoId, resultado, Regiao.BR);
     }
 
     return atualizadas;
@@ -510,6 +517,50 @@ public class ServicoCatalogo {
         detalhes.map(DetalhesAplicativoSteam::requisitosMinimos).orElse(null),
         detalhes.map(DetalhesAplicativoSteam::requisitosRecomendados).orElse(null),
         detalhes.map(DetalhesAplicativoSteam::dlcAppIds).orElse(null)));
+    return true;
+  }
+
+  /**
+   * Job leve dos detalhes em ingles (17/10/2026): so os jogos do ranking, ver
+   * {@link RepositorioJogos#listarPendentesDetalhesIngles}. Sem a tabela (migration 005 ainda nao
+   * aplicada) a rodada nao faz nada e so avisa no log.
+   */
+  public int preencherDetalhesIngles(int limite) {
+    List<JogoDetalhesPendente> pendentes;
+    try {
+      pendentes = jogos.listarPendentesDetalhesIngles(limite);
+    } catch (org.springframework.jdbc.BadSqlGrammarException semTabela) {
+      logger.warn("Detalhes em ingles: tabela game_details_en ainda nao existe (migration 005)");
+      return 0;
+    }
+    int atualizados = 0;
+    for (JogoDetalhesPendente pendente : pendentes) {
+      if (coletarDetalhesIngles(pendente.id(), pendente.steamAppId())) atualizados++;
+    }
+    return atualizados;
+  }
+
+  /**
+   * Busca e grava os textos da pagina da Steam em ingles de um jogo (site em /en).
+   *
+   * @return {@code false} quando a Steam nao respondeu: nada e gravado e o jogo volta na proxima
+   */
+  public boolean coletarDetalhesIngles(long jogoId, int steamAppId) {
+    var detalhes = steam.buscarDetalhesAplicativoEmIngles(String.valueOf(steamAppId));
+    if (detalhes.isEmpty()) return false;
+    DetalhesAplicativoSteam d = detalhes.get();
+    jogos.salvarDetalhesIngles(new RepositorioJogos.DetalhesIngles(
+        jogoId,
+        d.descricaoCurta(),
+        d.generos(),
+        d.dataLancamento(),
+        d.sobreCompleto(),
+        Objects.requireNonNullElse(d.destaques(), List.<DetalhesAplicativoSteam.DestaqueSteam>of()).stream()
+            .map(destaque -> new DetalhesJogo.DestaqueJogo(destaque.titulo(), destaque.texto()))
+            .toList(),
+        d.categorias(),
+        d.requisitosMinimos(),
+        d.requisitosRecomendados()));
     return true;
   }
 
