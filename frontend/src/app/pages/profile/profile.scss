@@ -13,23 +13,6 @@
     var(--bg-card);
 }
 
-:host-context([data-theme="light"]) .profile-hero {
-  border-color: rgba(41, 168, 224, 0.38);
-  background: linear-gradient(118deg, #dff5ff 0%, #eefaff 44%, #d7effc 100%);
-}
-
-:host-context([data-theme="light"]) .gameplay-panel {
-  border-left-color: rgba(41, 168, 224, 0.42);
-}
-
-:host-context([data-theme="light"]) .platform-pill {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(41, 168, 224, 0.34);
-
-  span { color: var(--text-primary); }
-  strong { color: #087fb8; }
-}
-
 .profile-main {
   display: flex;
   align-items: center;

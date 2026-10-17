@@ -30,43 +30,13 @@
   --curva-saida: cubic-bezier(0.4, 0, 1, 1);
 }
 
-[data-theme="light"] {
-  --bg-primary: #f1f5f9;
-  --bg-sidebar: #ffffff;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f8fafc;
-  --bg-input: #f1f5f9;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --border-color: #e2e8f0;
-}
-
-/* O icone claro de favoritos pessoais preserva contraste no tema escuro. */
-[data-theme="dark"] img[src="jogos-favoritos.png"] {
-  content: url('/jogos-favoritos-tema-escuro.png');
-}
-
-
-[data-theme="light"] img[src="store-logos/steam.svg"] {
-  content: url('/steam-modo-claro.png');
-}
-
-[data-theme="dark"] img[src="store-logos/steam.svg"] {
-  content: url('/steam-modo-escuro.png');
-}
-
-[data-theme="light"] img[src="store-logos/xbox.svg"] {
-  content: url('/xbox-modo-claro.png');
-}
-
-[data-theme="dark"] img[src="store-logos/xbox.svg"] {
-  content: url('/xbox-modo-escuro.png');
-}
-
-[data-theme="dark"] img[src="biblioteca.png"] {
-  content: url('/biblioteca-modo-escuro.png');
-}
+// O site so tem tema escuro (16/10/2026: o tema claro foi removido a pedido do dono, que nao
+// usava e nao gostava dele). As cores acima sao as unicas. Estes ajustes trocam icones cujo
+// arquivo original foi desenhado pra fundo claro pela versao que tem contraste no escuro.
+img[src="jogos-favoritos.png"] { content: url('/jogos-favoritos-tema-escuro.png'); }
+img[src="store-logos/steam.svg"] { content: url('/steam-modo-escuro.png'); }
+img[src="store-logos/xbox.svg"] { content: url('/xbox-modo-escuro.png'); }
+img[src="biblioteca.png"] { content: url('/biblioteca-modo-escuro.png'); }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 

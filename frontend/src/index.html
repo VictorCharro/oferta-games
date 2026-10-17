@@ -63,26 +63,12 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 
   <!--
-    Aplica o tema salvo ANTES do primeiro paint.
-
-    O tema so existe no localStorage do visitante, entao o servidor nao tem como saber qual e e
-    manda o HTML sem data-theme — e o :root do styles.scss e escuro. Sem este script, quem usa
-    tema claro via a pagina escura ate o Angular inicializar e o ThemeService corrigir.
-
-    Precisa ser inline e sincrono, aqui no <head>: um arquivo externo ou um defer/async pintariam
-    depois do CSS e a piscada continuaria. E o try/catch cobre navegador com storage bloqueado,
-    onde ler localStorage lanca excecao.
+    Site so com tema escuro (16/10/2026). color-scheme avisa o navegador, que passa a desenhar
+    escuros tambem os controles nativos: barra de rolagem, select, checkbox, calendario de input.
+    theme-color pinta a barra do navegador no celular com o fundo do site.
   -->
-  <script>
-    (function () {
-      try {
-        var salvo = localStorage.getItem('theme');
-        document.documentElement.setAttribute('data-theme', salvo === 'light' ? 'light' : 'dark');
-      } catch (e) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      }
-    })();
-  </script>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080D18">
   <!--
     Vercel Web Analytics: visitantes e paginas vistas, sem cookie e sem dado pessoal. E o script
     que o pacote @vercel/analytics injetaria; direto aqui porque o pacote conflita com as peer deps
