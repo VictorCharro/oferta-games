@@ -73,10 +73,15 @@ jobs:
           # MemAvailable, nao "free": cache de disco conta como usado mas e liberado quando precisa.
           disponivel=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
           [ "$disponivel" -lt 300 ] && echo "- **Memoria disponivel baixa na VM: ${disponivel} MB** (a VM nao tem swap)."
-          for c in oferta-games-backend oferta-games-catalogo-db oferta-games-caddy; do
+          for c in oferta-games-catalogo-db oferta-games-caddy; do
             estado=$(docker inspect -f '{{.State.Status}}' "$c" 2>/dev/null || echo ausente)
             [ "$estado" != "running" ] && echo "- **Container \`$c\` esta \`$estado\`**."
           done
+          # Backend em blue-green (ver deploy/oracle/compose.yml): uma das duas cores parada e o
+          # normal. Problema e nenhuma estar de pe.
+          if ! docker ps --filter status=running --format '{{.Names}}' | grep -qE '^oferta-games-backend-(blue|green)$'; then
+            echo "- **Backend fora do ar: nem \`oferta-games-backend-blue\` nem \`-green\` esta rodando**."
+          fi
           # Backup roda as 04:00 UTC; mais de 26h sem arquivo novo = pulou pelo menos um dia.
           for tipo in catalogo supabase; do
             recente=$(find /opt/backups/$tipo -name '*.dump' -mmin -1560 2>/dev/null | head -1)

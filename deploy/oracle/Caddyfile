@@ -1,15 +1,28 @@
 {$API_DOMAIN} {
     encode zstd gzip
 
-    reverse_proxy backend:8080 {
-        # Segura a requisicao enquanto o backend nao aceita conexao, em vez de devolver 502 na
-        # hora. E o que transforma um deploy em "a pagina demorou um pouco" em vez de "a pagina
-        # nao carrega": o site e SSR, entao uma chamada de API que falha derruba a renderizacao
-        # inteira na Vercel, nao so um pedaco da tela.
+    # Blue-green (16/10/2026, ver compose.yml): as duas cores do backend, e o Caddy manda pra
+    # que estiver de pe. A parada fica fora da rede (nome nao resolve) ou reprova no health check.
+    reverse_proxy backend-blue:8080 backend-green:8080 {
+        # Sempre a primeira saudavel da lista. Com as duas no ar (os segundos de troca no deploy)
+        # tanto faz qual atende: e o mesmo banco.
+        lb_policy first
+
+        # Health check ativo: a cada 2s pergunta /actuator/health de cada cor. E o ControladorSaude
+        # do backend, que so diz "estou atendendo HTTP" e nao depende de banco - de proposito: se
+        # dependesse, um Supabase fora tiraria as DUAS cores da lista e o Caddy devolveria 503
+        # em tudo, ate no que funciona sem ele.
+        health_uri /actuator/health
+        health_interval 2s
+        health_timeout 2s
+        health_status 200
+
+        # Segura a requisicao enquanto nenhuma cor aceita conexao, e tenta a outra quando uma
+        # recusa (ex.: a antiga no meio do desligamento gracioso), em vez de devolver 502 na hora.
+        # O site e SSR: uma chamada de API que falha derruba a renderizacao inteira na Vercel.
         #
-        # So vale pra falha de CONEXAO (o backend subindo), quando nada foi enviado ainda - Caddy
-        # nao repete requisicao ja entregue, entao POST/PUT nao correm risco de rodar duas vezes.
-        # 25s cobre com folga o boot da aplicacao (~9s medidos) mais o start do container.
+        # So vale pra falha de CONEXAO, quando nada foi enviado ainda - Caddy nao repete
+        # requisicao ja entregue, entao POST/PUT nao correm risco de rodar duas vezes.
         lb_try_duration 25s
         lb_try_interval 500ms
     }

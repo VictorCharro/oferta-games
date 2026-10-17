@@ -13,13 +13,15 @@ if (-not (Test-Path -LiteralPath $ChaveSsh)) {
     throw "Chave SSH nao encontrada: $ChaveSsh"
 }
 
+# Deploy manual: mesma logica do workflow (blue-green, sem tirar o site do ar), porque roda o mesmo
+# deploy/oracle/deploy.sh. FORCAR=1 recria o backend mesmo sem mudanca, como o workflow_dispatch.
+# Antes este script fazia "docker compose up -d --build" por conta propria; com o blue-green isso
+# subiria as duas cores sem compilar nada (o compose nao tem mais "build:").
 $comandoRemoto = @'
 set -e
 cd /opt/oferta-games
 GIT_SSH_COMMAND='ssh -i ~/.ssh/github_actions_oracle -o IdentitiesOnly=yes' git pull --ff-only origin master
-docker compose -f deploy/oracle/compose.yml up -d --build
-docker compose -f deploy/oracle/compose.yml ps
-sleep 10
+FORCAR=1 bash deploy/oracle/deploy.sh
 curl -fsS --retry 6 --retry-delay 2 "__URL_SAUDE__"
 '@
 

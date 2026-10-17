@@ -48,3 +48,13 @@ jobs:
       - name: Verificar build
         working-directory: frontend
         run: npm run build
+
+  # Decisoes do deploy blue-green (deploy/oracle/deploy.sh) testadas com docker/git falsos, sem VM.
+  # Roda antes do deploy porque o deploy so dispara com a CI verde (ver deploy-oracle.yml).
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Testar o script de deploy
+        run: bash deploy/oracle/teste-deploy.sh

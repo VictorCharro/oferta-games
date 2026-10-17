@@ -102,7 +102,8 @@ mesmas contagens de `auth.users`, `profiles`, `profile_blocks` e `steam_connecti
    ```
    O dump completo (não `-t <tabela>`) já traz as sequences — restaurar tabela por tabela as perde
    (ver doc.md, migração do catálogo).
-4. Suba o backend normalmente: `docker compose -f deploy/oracle/compose.yml up -d backend`
+4. Suba o backend pelo deploy, que compila a imagem e escolhe a cor (blue-green, ver doc.md):
+   `cd /opt/oferta-games && FORCAR=1 bash deploy/oracle/deploy.sh`
 
 Sem esse passo, um `catalogo-db` novo sobe **vazio** (saudável, mas sem tabela nenhuma) — o
 backend conecta normalmente e toda query de catálogo falha com `relation "games" does not exist`.

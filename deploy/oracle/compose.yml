@@ -1,5 +1,37 @@
 name: oferta-games
 
+# Backend em blue-green (16/10/2026): duas copias do mesmo servico, backend-blue e backend-green,
+# cada uma com a imagem marcada com a propria cor. Normalmente so uma fica ligada. O deploy
+# (.github/workflows/deploy-oracle.yml) compila a versao nova na cor PARADA, sobe, espera ela
+# responder /actuator/health e so entao desliga a antiga. O Caddy conhece as duas e manda o
+# trafego pra que estiver de pe: deploy sem nenhum segundo fora do ar. As duas copias rodando ao
+# mesmo tempo (ex.: alguem rodou "docker compose up -d") tambem funciona: apos cada deploy as duas
+# marcas apontam pra mesma imagem.
+x-backend: &backend
+  # Sem "build:" de proposito: quem compila e o deploy, com "docker build -t
+  # oferta-games-backend:<cor>". Com build aqui, um "docker compose build" compilaria as duas cores.
+  pull_policy: never
+  restart: unless-stopped
+  # Tempo pro shutdown gracioso terminar (server.shutdown: graceful, teto de 20s no Spring)
+  # antes do SIGKILL. Sem essa folga o Docker matava em 10s, cortando requisicao em andamento e
+  # impedindo o @PreDestroy de devolver a trava de coleta.
+  stop_grace_period: 30s
+  depends_on:
+    catalogo-db:
+      condition: service_healthy
+  env_file:
+    - .env
+  environment:
+    PORT: 8080
+    JAVA_OPTS: -Xms256m -Xmx1024m
+    CONTATO_ANEXOS_DIR: /data/anexos-contato
+  # Anexos (imagem/video) do Fale conosco. Volume nomeado pra sobreviver a rebuild do container;
+  # teto de 5 GB aplicado no codigo (ArmazenamentoAnexos.MAX_TOTAL). As duas cores montam o mesmo.
+  volumes:
+    - anexos_contato:/data/anexos-contato
+  expose:
+    - "8080"
+
 services:
   # Postgres so pro catalogo (games/game_details/game_achievements/offers/price_history/
   # instant_gaming_catalog) - migrado do Supabase free (cota de 500MB estourando) porque essas
@@ -30,30 +62,15 @@ services:
       timeout: 5s
       retries: 10
 
-  backend:
-    build:
-      context: ../../backend-java
-    container_name: oferta-games-backend
-    restart: unless-stopped
-    # Tempo pro shutdown gracioso terminar (server.shutdown: graceful, teto de 20s no Spring)
-    # antes do SIGKILL. Sem essa folga o Docker matava em 10s, cortando requisicao em andamento e
-    # impedindo o @PreDestroy de devolver a trava de coleta.
-    stop_grace_period: 30s
-    depends_on:
-      catalogo-db:
-        condition: service_healthy
-    env_file:
-      - .env
-    environment:
-      PORT: 8080
-      JAVA_OPTS: -Xms256m -Xmx1024m
-      CONTATO_ANEXOS_DIR: /data/anexos-contato
-    # Anexos (imagem/video) do Fale conosco. Volume nomeado pra sobreviver a rebuild do container;
-    # teto de 5 GB aplicado no codigo (ArmazenamentoAnexos.MAX_TOTAL).
-    volumes:
-      - anexos_contato:/data/anexos-contato
-    expose:
-      - "8080"
+  backend-blue:
+    <<: *backend
+    image: oferta-games-backend:blue
+    container_name: oferta-games-backend-blue
+
+  backend-green:
+    <<: *backend
+    image: oferta-games-backend:green
+    container_name: oferta-games-backend-green
 
   caddy:
     image: caddy:2-alpine
@@ -61,8 +78,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    depends_on:
-      - backend
+    # Sem depends_on no backend: o Caddy nao pode esperar (nem derrubar junto) uma cor
+    # especifica. Ele acha sozinho a que estiver de pe (ver Caddyfile).
     ports:
       - "80:80"
       - "443:443"
