@@ -29,6 +29,10 @@ URLs de producao atuais:
 
 ## Deploy e Operacao
 
+### Correcoes P1 (18/10/2026)
+
+- **Dependencias (#33):** Angular core/router/compiler/platform-server em `21.2.25`; CLI/build/SSR em `21.2.27`, com versoes diretas fixadas e lockfile regenerado. `npm ci` funciona com npm 10.9.2; a resolucao do novo lockfile usou npm 11.12.0 para contornar falha interna do Arborist do npm antigo. Auditoria completa e de producao sem vulnerabilidades reportadas na data da revisao. Build de producao e testes Angular passaram; permanecem avisos anteriores de tamanho de SCSS e optional chaining no admin.
+
 ### Revisao de confiabilidade e performance (20/09/2026)
 
 - **Preparacao do deploy:** o schema completo do catalogo esta em `backend-java/sql/catalogo/000_base.sql`, apenas para banco vazio. Em banco existente, aplicar `001_validade_ranking.sql` antes do backend e `002_busca_titulo.sql` sem transacao externa (indice concorrente). Nao executar esses arquivos no Supabase. Instrucoes, limites e medicao local no README dessa pasta. Esta revisao foi validada localmente; nao implica migrations ou deploy executados em producao.
