@@ -95,8 +95,15 @@
         <article class="connection-card">
           <img [src]="xboxStatus?.avatarUrl || 'store-logos/xbox.svg'" [alt]="'Xbox' | t" />
           <div><h3>{{ 'Xbox' | t }}</h3><p>{{ xboxStatus?.conectada ? xboxStatus?.gamertag : ('Biblioteca, horas jogadas e conquistas' | t) }}</p><span>{{ xboxStatus?.conectada ? ('Conectada' | t) : ('Não conectado' | t) }}</span></div>
-          <div class="connection-actions" *ngIf="xboxStatus?.conectada; else conectarXbox"><button type="button" (click)="syncXbox()" [disabled]="xboxLoading">{{ 'Sincronizar' | t }}</button><button type="button" class="disconnect" (click)="disconnectXbox()" [disabled]="xboxLoading">{{ 'Desconectar' | t }}</button></div>
-          <ng-template #conectarXbox><button type="button" (click)="connectXbox()" [disabled]="xboxLoading">{{ xboxLoading ? ('Conectando...' | t) : ('Conectar' | t) }}</button></ng-template>
+          <div class="connection-actions" *ngIf="xboxPrevia as previa; else acoesXbox">
+            <p>{{ 'Confirme se esta é sua conta Xbox antes de conectar:' | t }} <strong>{{ previa.gamertag }}</strong></p>
+            <button type="button" (click)="confirmarXbox()" [disabled]="xboxLoading">{{ 'Confirmar conexão' | t }}</button>
+            <button type="button" class="disconnect" (click)="xboxPrevia = null" [disabled]="xboxLoading">{{ 'Cancelar' | t }}</button>
+          </div>
+          <ng-template #acoesXbox>
+            <div class="connection-actions" *ngIf="xboxStatus?.conectada; else conectarXbox"><button type="button" (click)="syncXbox()" [disabled]="xboxLoading">{{ 'Sincronizar' | t }}</button><button type="button" class="disconnect" (click)="disconnectXbox()" [disabled]="xboxLoading">{{ 'Desconectar' | t }}</button></div>
+            <ng-template #conectarXbox><button type="button" (click)="connectXbox()" [disabled]="xboxLoading">{{ xboxLoading ? ('Conectando...' | t) : ('Conectar' | t) }}</button></ng-template>
+          </ng-template>
         </article>
       </div>
       <div class="info-strip">{{ 'Quando uma conexão estiver disponível, os dados sincronizados aparecerão automaticamente no perfil.' | t }}</div>

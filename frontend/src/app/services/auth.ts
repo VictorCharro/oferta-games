@@ -61,7 +61,11 @@ export class AuthService {
         this.marcarRecuperacaoPendente(true);
         this.router.navigate(['/redefinir-senha']);
       }
-      if (event === 'SIGNED_OUT') this.marcarRecuperacaoPendente(false);
+      if (event === 'SIGNED_OUT') {
+        this.marcarRecuperacaoPendente(false);
+        // Nao reutilizar uma tentativa Xbox iniciada antes do logout, mesmo ao entrar na mesma conta.
+        try { if (typeof window !== 'undefined') sessionStorage.removeItem('oferta-games-xbox-tentativa'); } catch { /* storage indisponivel */ }
+      }
     });
 
     // Enquanto a recuperacao nao terminar, o site prende a pessoa na tela de nova senha. O link do

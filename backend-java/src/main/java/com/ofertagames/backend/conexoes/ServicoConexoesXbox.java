@@ -12,9 +12,8 @@ import org.springframework.stereotype.Service;
  * de cada usuario. O token por usuario devolvido no {@code /app/claim} fica em
  * {@code xbox_connections.access_token} e e o que autentica as chamadas seguintes.
  *
- * <p>Diferente do Steam ({@link ServicoConexoesSteam}), aqui nao ha tabela de {@code state}: a
- * correlacao com o usuario vem do proprio bearer da sessao, ja que a OpenXBL redireciona de volta
- * pro frontend com o usuario ainda logado.
+ * <p>O vinculo e protegido por {@link FluxoVinculoXbox}: tentativa autenticada seguida de
+ * confirmacao explicita do gamertag antes de persistir a conexao.
  *
  * <p><b>Sincronizacao e sempre upsert-only</b> — {@code xbox_library_games} nunca sofre DELETE,
  * pra nunca apagar jogo que o perfil do usuario ja mostrava caso a OpenXBL pare de devolve-lo. A
@@ -40,14 +39,6 @@ public class ServicoConexoesXbox {
   String appKey() {
     if (!xbl.configurada()) throw new XblNaoConfiguradoException();
     return xbl.appKey();
-  }
-
-  void concluir(String usuarioId, String code) {
-    ClienteXbl.RespostaClaimXbl resposta = xbl.trocarCodigo(code);
-    if (resposta == null || resposta.xuid() == null) {
-      throw new FalhaAoConectarXboxException(resposta == null ? null : resposta.message());
-    }
-    conexoes.salvarConexao(usuarioId, resposta.xuid(), resposta.gamertag(), resposta.avatar(), resposta.gamerscore(), resposta.tokenUsuario());
   }
 
   public StatusConexaoXbox status(String usuarioId) {

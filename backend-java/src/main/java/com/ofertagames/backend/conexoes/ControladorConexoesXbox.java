@@ -1,7 +1,6 @@
 package com.ofertagames.backend.conexoes;
 
 import com.ofertagames.backend.autenticacao.ServicoAutenticacao;
-import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
@@ -21,32 +20,34 @@ public class ControladorConexoesXbox {
   private final ServicoAutenticacao autenticacao;
   private final ServicoConexoesXbox xbox;
   private final TaskExecutor executor;
+  private final FluxoVinculoXbox fluxo;
 
   ControladorConexoesXbox(ServicoAutenticacao autenticacao, ServicoConexoesXbox xbox,
-      @Qualifier("executorColetaManual") TaskExecutor executor) {
+      @Qualifier("executorColetaManual") TaskExecutor executor, FluxoVinculoXbox fluxo) {
     this.autenticacao = autenticacao;
     this.xbox = xbox;
     this.executor = executor;
+    this.fluxo = fluxo;
   }
 
-  // O redirect pra Microsoft acontece inteiro no navegador (api.xbl.io/app/auth/{app_key}), por
-  // isso o frontend so precisa da app_key pra montar essa URL - nao ha "state" server-side
-  // porque a correlacao com o usuario acontece depois, no /concluir, via o bearer token normal
-  // (o usuario continua logado no nosso site durante todo o redirect, sessao fica no localStorage).
-  // A app_key do OpenXBL e explicitamente publica ("Public Key" no painel deles), entao esse
-  // endpoint nao exige autenticacao.
-  @GetMapping("/app-key")
-  Map<String, String> appKey() {
-    return Map.of("appKey", xbox.appKey());
+  @PostMapping("/iniciar")
+  FluxoVinculoXbox.Inicio iniciar(@RequestHeader(value = "Authorization", required = false) String autorizacao) {
+    return fluxo.iniciar(usuario(autorizacao));
   }
 
   @PostMapping("/concluir")
-  ResponseEntity<Void> concluir(@RequestHeader(value = "Authorization", required = false) String autorizacao,
+  FluxoVinculoXbox.Previa concluir(@RequestHeader(value = "Authorization", required = false) String autorizacao,
       @RequestBody(required = false) RequisicaoConcluirXbox requisicao) {
     if (requisicao == null || requisicao.code() == null || requisicao.code().isBlank()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Codigo do Xbox ausente");
     }
-    xbox.concluir(usuario(autorizacao), requisicao.code());
+    return fluxo.preparar(usuario(autorizacao), requisicao.tentativa(), requisicao.code());
+  }
+
+  @PostMapping("/confirmar")
+  ResponseEntity<Void> confirmar(@RequestHeader(value = "Authorization", required = false) String autorizacao,
+      @RequestBody RequisicaoConfirmarXbox requisicao) {
+    fluxo.confirmar(usuario(autorizacao), requisicao.confirmacao());
     return ResponseEntity.ok().build();
   }
 
@@ -73,5 +74,6 @@ public class ControladorConexoesXbox {
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
   }
 
-  record RequisicaoConcluirXbox(String code) {}
+  record RequisicaoConcluirXbox(String code, String tentativa) {}
+  record RequisicaoConfirmarXbox(String confirmacao) {}
 }

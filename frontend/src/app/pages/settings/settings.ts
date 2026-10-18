@@ -10,7 +10,7 @@ import {
   UserPreferences,
 } from '../../services/preferences';
 import { ConexoesSteamService, StatusSteam } from '../../services/conexoes-steam';
-import { ConexoesXboxService, StatusXbox } from '../../services/conexoes-xbox';
+import { ConexoesXboxService, StatusXbox, PreviaXbox } from '../../services/conexoes-xbox';
 import { PerfisService } from '../../services/perfis';
 import { ContaService } from '../../services/conta';
 import { STORE_FILTER_OPTIONS } from '../../services/store-brand';
@@ -43,6 +43,7 @@ export class Settings implements OnInit {
   steamLoading = false;
   xboxStatus: StatusXbox | null = null;
   xboxLoading = false;
+  xboxPrevia: PreviaXbox | null = null;
   profileHandle = '';
   confirmandoExclusao = false;
   textoConfirmacaoExclusao = '';
@@ -89,17 +90,31 @@ export class Settings implements OnInit {
     this.activeTab = 'conexoes';
     this.router.navigate([], { queryParams: {}, replaceUrl: true });
     if (erro) {
+      this.xboxService.cancelar();
       this.error = this.i18n.t('Não foi possível conectar a conta Xbox. Verifique se ela tem um perfil Xbox Live.');
       this.cdr.detectChanges();
       return;
     }
     this.xboxLoading = true;
     try {
-      await this.xboxService.concluir(code!);
+      this.xboxPrevia = await this.xboxService.concluir(code!);
+    } catch {
+      this.error = this.i18n.t('Não foi possível conectar a conta Xbox.');
+    }
+    this.xboxLoading = false;
+    await this.loadXbox();
+  }
+
+  async confirmarXbox() {
+    if (!this.xboxPrevia || this.xboxLoading) return;
+    this.xboxLoading = true;
+    try {
+      await this.xboxService.confirmar(this.xboxPrevia.confirmacao);
       this.success = this.i18n.t('Conta Xbox conectada com sucesso.');
     } catch {
       this.error = this.i18n.t('Não foi possível conectar a conta Xbox.');
     }
+    this.xboxPrevia = null;
     this.xboxLoading = false;
     await this.loadXbox();
   }
