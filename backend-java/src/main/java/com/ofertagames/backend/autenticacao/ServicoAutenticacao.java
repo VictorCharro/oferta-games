@@ -118,6 +118,10 @@ public class ServicoAutenticacao {
     }
   }
 
+  public void invalidarUsuario(String usuario) {
+    usuariosPorToken.asMap().entrySet().removeIf(entrada -> entrada.getValue().equals(usuario));
+  }
+
   private static String hash(String token) {
     try {
       byte[] resumo = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));

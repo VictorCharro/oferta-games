@@ -17,9 +17,9 @@ public class ControladorConta {
   private static final Logger logger = LoggerFactory.getLogger(ControladorConta.class);
 
   private final ServicoAutenticacao autenticacao;
-  private final RepositorioConta conta;
+  private final ServicoExclusaoConta conta;
 
-  ControladorConta(ServicoAutenticacao autenticacao, RepositorioConta conta) {
+  ControladorConta(ServicoAutenticacao autenticacao, ServicoExclusaoConta conta) {
     this.autenticacao = autenticacao;
     this.conta = conta;
   }
@@ -32,7 +32,8 @@ public class ControladorConta {
   ResponseEntity<Void> excluir(@RequestHeader(value = "Authorization", required = false) String autorizacao) {
     String usuario = autenticacao.buscarUsuarioPeloCabecalho(autorizacao)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-    conta.excluir(usuario);
+    conta.excluir(usuario, autorizacao);
+    autenticacao.invalidarUsuario(usuario);
     // So o id, sem e-mail: o log nao pode guardar dado pessoal de quem pediu exclusao.
     logger.info("Conta excluida a pedido do titular: {}", usuario);
     return ResponseEntity.noContent().build();

@@ -14,9 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
  * biblioteca e horas jogadas de quem pediu pra sair. Por isso sao apagadas explicitamente, na mesma
  * transacao — se qualquer DELETE falhar, nada e apagado.
  *
- * <p>Arquivos do Storage (avatar, banner, imagens de bloco) nao estao no banco: quem os remove e o
- * frontend, com a propria sessao, antes de chamar a exclusao (a policy do bucket so deixa o dono
- * apagar a propria pasta).
+ * <p>ServicoExclusaoConta remove os bytes pela API Storage antes de apagar o usuario.
+ * O marcador account_deletions bloqueia uploads inclusive de JWTs ainda nao expirados.
  *
  * <p><b>Ao criar tabela nova com dado de usuario</b>: ou ela ganha FK com cascade pra
  * {@code auth.users}, ou entra nesta lista.
@@ -42,7 +41,26 @@ class RepositorioConta {
   }
 
   @Transactional
-  void excluir(String usuarioId) {
+  public void iniciarExclusao(String usuarioId) {
+    // Mesmo lock da policy de upload: aguarda escritas em andamento antes de bloquear.
+    jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:usuario, 0))")
+        .param("usuario", usuarioId).query().singleRow();
+    jdbc.sql("INSERT INTO public.account_deletions(user_id) VALUES (CAST(:usuario AS uuid)) ON CONFLICT DO NOTHING")
+        .param("usuario", usuarioId).update();
+  }
+
+  List<String> listarArquivos(String usuarioId) {
+    // Somente metadados; a remocao dos bytes e feita pela API. Inclui qualquer subpasta.
+    return jdbc.sql("""
+        SELECT name FROM storage.objects
+        WHERE bucket_id = 'avatars' AND starts_with(name, :prefixo)
+        ORDER BY name LIMIT 1000
+        """).param("prefixo", java.util.UUID.fromString(usuarioId) + "/").query(String.class).list();
+  }
+
+  @Transactional
+  public void excluir(String usuarioId) {
+    if (!listarArquivos(usuarioId).isEmpty()) throw new IllegalStateException("Limpeza de arquivos pendente");
     for (String tabela : TABELAS_SEM_CASCADE) {
       // Nome da tabela vem da lista fixa acima, nunca de request.
       jdbc.sql("DELETE FROM public." + tabela + " WHERE user_id = CAST(:usuario AS uuid)")
