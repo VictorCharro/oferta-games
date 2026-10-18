@@ -31,6 +31,8 @@ URLs de producao atuais:
 
 ### Correcoes P1 (18/10/2026)
 
+- **Isolamento da sessao (#34):** notificacoes e respostas do Fale conosco limpam o estado imediatamente em qualquer troca de identidade; leituras, erros e escritas atrasadas da geracao anterior nao alteram a conta atual. Validado com respostas atrasadas apos logout, troca direta A/B e escrita antiga que nao pode encadear uma chamada na sessao nova.
+
 - **Dependencias (#33):** Angular core/router/compiler/platform-server em `21.2.25`; CLI/build/SSR em `21.2.27`, com versoes diretas fixadas e lockfile regenerado. `npm ci` funciona com npm 10.9.2; a resolucao do novo lockfile usou npm 11.12.0 para contornar falha interna do Arborist do npm antigo. Auditoria completa e de producao sem vulnerabilidades reportadas na data da revisao. Build de producao e testes Angular passaram; permanecem avisos anteriores de tamanho de SCSS e optional chaining no admin.
 
 ### Revisao de confiabilidade e performance (20/09/2026)
