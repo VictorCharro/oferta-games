@@ -45,6 +45,10 @@ jobs:
         working-directory: frontend
         run: npm test -- --watch=false
 
+      - name: Auditar dependencias de producao
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
       # Todo texto do app com | t / t('...') precisa ter traducao em src/app/i18n/en.ts.
       - name: Verificar traducoes (ingles)
         working-directory: frontend

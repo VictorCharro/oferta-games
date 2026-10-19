@@ -1,0 +1,10 @@
+# Reavaliar quando atualizar Spring ou introduzir MVC com views/SSE. Sem excecoes por pacote.
+[[IgnoredVulns]]
+id = "GHSA-j9f9-w8pj-32f8"
+ignoreUntil = 2026-11-02
+reason = "Nao aplicavel ao uso atual: API somente REST/JSON, sem SSE nem renderizacao de fragmentos. Spring 6.2.19 nao tem patch publicado nesta linha; revisar em duas semanas ou antes de introduzir SSE."
+
+[[IgnoredVulns]]
+id = "GHSA-pc63-qcmh-9cmg"
+ignoreUntil = 2026-11-02
+reason = "Nao aplicavel ao uso atual: nenhum XsltView, ViewResolver XSLT ou @Controller de views; paginas sao renderizadas no Angular. Nenhum mapeamento /** resulta em view implicita. Reavaliar ao mudar a arquitetura MVC."
