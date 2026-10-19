@@ -63,6 +63,7 @@ public class ServicoSteam {
   ServicoSteam(RestClient.Builder restClientBuilder, @Value("${app.steam.api-key}") String chaveApi) {
     this.restClient = restClientBuilder.build();
     this.clienteHttp = HttpClient.newBuilder()
+        .connectTimeout(java.time.Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.ALWAYS)
         .build();
     this.chaveApi = chaveApi;
@@ -87,9 +88,13 @@ public class ServicoSteam {
    */
   public Optional<String> resolverAppIdSteam(String urlOferta) {
     try {
-      HttpRequest requisicao = HttpRequest.newBuilder(URI.create(urlOferta)).GET().build();
+      HttpRequest requisicao = HttpRequest.newBuilder(URI.create(urlOferta))
+          .timeout(java.time.Duration.ofSeconds(20)).GET().build();
       HttpResponse<Void> resposta = clienteHttp.send(requisicao, HttpResponse.BodyHandlers.discarding());
       return extrairAppIdSteam(resposta.uri().toString());
+    } catch (InterruptedException interrompida) {
+      Thread.currentThread().interrupt();
+      return extrairAppIdSteam(urlOferta);
     } catch (Exception ignored) {
       return extrairAppIdSteam(urlOferta);
     }

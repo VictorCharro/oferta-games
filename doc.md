@@ -29,6 +29,10 @@ URLs de producao atuais:
 
 ## Deploy e Operacao
 
+### Melhorias P2/P3 (19/10/2026)
+
+- **Timeouts (#37):** builders HTTP do Spring limitam conexao a 5s e resposta a 20s. O Storage conserva seus limites especificos de 5s/15s. Resolucao de redirecionamentos Steam tambem tem prazo e preserva interrupcao da thread. Autenticacao distingue 401/403 (credencial invalida) de falha do provedor/rede/429 (503), sem cache negativo ou repeticao automatica de mutacoes. Testados servidor lento seguido de chamada normal e respostas 401/503/sucesso.
+
 ### Correcoes P1 (18/10/2026)
 
 - **Exclusao de conta (#36):** backend registra inicio duravel em `account_deletions`, bloqueia INSERT/UPDATE de avatars pela RLS, lista metadados de todas as subpastas em lotes de 1.000 e remove bytes pela API Storage com o bearer do titular. Nao usa chave administrativa nem DELETE SQL de objetos. So apaga `auth.users` depois de verificar ausencia de arquivos. Falha ou falta de progresso devolve 503, preserva a conta e permite repetir DELETE; nao existe processamento automatico em segundo plano. O marcador minimo (UUID/data, sem perfil ou imagens) permanece para negar uploads com JWTs antigos ainda validos. SELECT/DELETE do Storage continuam disponiveis durante a limpeza. Um lock transacional por usuario serializa uploads com o inicio da exclusao; validado com duas conexoes concorrentes em PostgreSQL local. O cache de autenticacao da instancia e invalidado ao concluir; outras instancias conservam o limite preexistente de 60s.

@@ -13,6 +13,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Resolve o usuario autenticado a partir do token Bearer do Supabase Auth.
@@ -65,20 +68,9 @@ public class ServicoAutenticacao {
   /**
    * Extrai o id do usuario (UUID de {@code auth.users}) do cabecalho {@code Authorization}.
    *
-   * <p><b>Todo caminho de falha devolve vazio</b>, sem distincao: cabecalho ausente ou malformado,
-   * token invalido ou expirado, Supabase fora do ar, ou o proprio backend sem
-   * {@code SUPABASE_URL}/{@code SUPABASE_ANON_KEY} configurados. Quem chama nao consegue separar
-   * "nao autenticado" de "falha na validacao" e responde 401 nos dois casos.
-   *
-   * <p>Consequencia operacional a ter em mente: se as variaveis do Supabase faltarem, ou o servico
-   * ficar indisponivel, <b>toda</b> rota autenticada passa a responder 401 como se os usuarios
-   * tivessem sido deslogados, em vez de acusar erro de infraestrutura.
-   *
-   * <p><b>So o sucesso e cacheado</b> (por {@value #VALIDADE_CACHE_SEGUNDOS}s). Falha nao entra no
-   * cache de proposito: como toda falha e indistinguivel — inclusive "Supabase fora do ar" —,
-   * cachear negativo faria uma instabilidade de um segundo virar um minuto de usuarios deslogados.
-   * O custo dessa escolha e que token invalido sempre bate no Supabase; quem contem enxurrada disso
-   * e o {@code FiltroLimiteRequisicoes}, nao este cache.
+   * <p>Cabecalho ausente/malformado e respostas 401/403 devolvem vazio. Erros de rede,
+   * rate limit ou falha do provedor devolvem 503, preservando a distincao entre sessao invalida
+   * e indisponibilidade. Somente o sucesso e cacheado; uma falha nao prolonga a indisponibilidade.
    *
    * @param cabecalhoAutorizacao valor cru do header, esperado no formato {@code "Bearer <token>"};
    *     aceita {@code null}
@@ -113,13 +105,20 @@ public class ServicoAutenticacao {
         return Optional.of(valor);
       }
       return Optional.empty();
-    } catch (RuntimeException ignored) {
-      return Optional.empty();
+    } catch (RestClientResponseException erro) {
+      if (erro.getStatusCode().value() == 401 || erro.getStatusCode().value() == 403) return Optional.empty();
+      throw indisponivel();
+    } catch (RuntimeException erro) {
+      throw indisponivel();
     }
   }
 
   public void invalidarUsuario(String usuario) {
     usuariosPorToken.asMap().entrySet().removeIf(entrada -> entrada.getValue().equals(usuario));
+  }
+
+  private ResponseStatusException indisponivel() {
+    return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Validacao de sessao temporariamente indisponivel");
   }
 
   private static String hash(String token) {
