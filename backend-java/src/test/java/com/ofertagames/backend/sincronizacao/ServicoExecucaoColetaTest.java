@@ -22,11 +22,38 @@ import org.junit.jupiter.api.Test;
  */
 class ServicoExecucaoColetaTest {
 
+  @Test void falhaNoRegistroDeInicioTambemLiberaTrava() {
+    var controle = mock(RepositorioControleColeta.class);
+    var estado = mock(EstadoColeta.class);
+    var whatsapp = mock(NotificadorWhatsapp.class);
+    when(controle.tentarAdquirir(anyString(), anyString())).thenReturn(true);
+    org.mockito.Mockito.doThrow(new IllegalStateException("banco fora")).when(estado).iniciar(anyString(), anyString());
+    assertThrows(IllegalStateException.class, () -> new ServicoExecucaoColeta(controle, estado, whatsapp)
+        .executar("precos", () -> { throw new AssertionError("nao deve coletar"); }));
+    verify(controle).liberar(anyString(), anyString());
+  }
+
+  @Test void shutdownNaoLiberaAntesDoTrabalhoTerminar() {
+    var controle = mock(RepositorioControleColeta.class);
+    var estado = mock(EstadoColeta.class);
+    var servico = new ServicoExecucaoColeta(controle, estado, mock(NotificadorWhatsapp.class));
+    when(controle.tentarAdquirir(anyString(), anyString())).thenReturn(true);
+    try {
+      assertThrows(IllegalStateException.class, () -> servico.executar("precos", () -> {
+        servico.liberarTravaAoParar();
+        verify(controle, never()).liberar(anyString(), anyString());
+        return new ResultadoRodadaColeta(0, 0);
+      }));
+      verify(controle).liberar(anyString(), anyString());
+    } finally { Thread.interrupted(); }
+  }
+
   @Test void jobComSucessoNaoAvisaWhatsapp() {
     RepositorioControleColeta controle = mock(RepositorioControleColeta.class);
     EstadoColeta estado = mock(EstadoColeta.class);
     NotificadorWhatsapp whatsapp = mock(NotificadorWhatsapp.class);
-    when(controle.tentarAdquirir(anyString())).thenReturn(true);
+    when(controle.tentarAdquirir(anyString(), anyString())).thenReturn(true);
+    when(controle.renovar(anyString(), anyString())).thenReturn(true);
 
     boolean rodou = new ServicoExecucaoColeta(controle, estado, whatsapp)
         .executar("precos", () -> new ResultadoRodadaColeta(10, 5));
@@ -39,7 +66,8 @@ class ServicoExecucaoColetaTest {
     RepositorioControleColeta controle = mock(RepositorioControleColeta.class);
     EstadoColeta estado = mock(EstadoColeta.class);
     NotificadorWhatsapp whatsapp = mock(NotificadorWhatsapp.class);
-    when(controle.tentarAdquirir(anyString())).thenReturn(true);
+    when(controle.tentarAdquirir(anyString(), anyString())).thenReturn(true);
+    when(controle.renovar(anyString(), anyString())).thenReturn(true);
 
     ServicoExecucaoColeta servico = new ServicoExecucaoColeta(controle, estado, whatsapp);
     assertThrows(IllegalStateException.class, () -> servico.executar("ranking", () -> {
@@ -54,7 +82,7 @@ class ServicoExecucaoColetaTest {
     RepositorioControleColeta controle = mock(RepositorioControleColeta.class);
     EstadoColeta estado = mock(EstadoColeta.class);
     NotificadorWhatsapp whatsapp = mock(NotificadorWhatsapp.class);
-    when(controle.tentarAdquirir(anyString())).thenReturn(false);
+    when(controle.tentarAdquirir(anyString(), anyString())).thenReturn(false);
 
     boolean rodou = new ServicoExecucaoColeta(controle, estado, whatsapp)
         .executar("precos", () -> {

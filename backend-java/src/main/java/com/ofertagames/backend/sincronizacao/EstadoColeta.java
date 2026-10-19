@@ -21,35 +21,33 @@ public class EstadoColeta {
     this.jdbc = jdbc;
   }
 
-  /**
-   * No boot, marca como nao-executando qualquer job que ficou preso em "em execucao".
-   *
-   * <p>Logo apos o processo subir nenhum job pode estar de fato rodando, entao uma linha nesse
-   * estado so pode ter vindo de um restart no meio de uma rodada (deploy, crash, OOM). Sem essa
-   * limpeza a tela de admin mostraria "Em execucao" ate o proximo disparo daquele mesmo tipo.
-   *
-   * <p>Nao mexe na trava de {@code sync_locks} — essa expira sozinha por tempo.
-   */
+  /** No blue-green, o boot nao pode limpar uma execucao de outra instancia ainda viva. */
   @PostConstruct
   void limparExecucoesTravadas() {
-    jdbc.sql("UPDATE coleta_status SET em_execucao = false WHERE em_execucao = true").update();
+    jdbc.sql("""
+        UPDATE coleta_status s SET em_execucao = false
+        WHERE em_execucao AND NOT EXISTS (
+          SELECT 1 FROM sync_locks l WHERE l.locked_until > now()
+          AND (s.execucao_token IS NULL OR l.owner_token = s.execucao_token))
+        """).update();
   }
 
-  void iniciar(String tipo) {
+  void iniciar(String tipo, String token) {
     jdbc.sql("""
-        INSERT INTO coleta_status (tipo, em_execucao, inicio_atual)
-        VALUES (:tipo, true, now())
+        INSERT INTO coleta_status (tipo, em_execucao, inicio_atual, execucao_token)
+        VALUES (:tipo, true, now(), CAST(:token AS uuid))
         ON CONFLICT (tipo) DO UPDATE
-          SET em_execucao = true, inicio_atual = now()
+          SET em_execucao = true, inicio_atual = now(), execucao_token = EXCLUDED.execucao_token
         """)
         .param("tipo", tipo)
+        .param("token", token)
         .update();
   }
 
-  void concluir(String tipo, ResultadoRodadaColeta resultado, long duracaoMs) {
+  void concluir(String tipo, String token, ResultadoRodadaColeta resultado, long duracaoMs) {
     jdbc.sql("""
-        INSERT INTO coleta_status (tipo, em_execucao, inicio_atual, ultima_conclusao, ultima_duracao_ms, jogos_atualizados, ofertas_atualizadas, ultimo_erro)
-        VALUES (:tipo, false, NULL, now(), :duracaoMs, :jogosAtualizados, :ofertasAtualizadas, NULL)
+        INSERT INTO coleta_status (tipo, em_execucao, inicio_atual, ultima_conclusao, ultima_duracao_ms, jogos_atualizados, ofertas_atualizadas, ultimo_erro, execucao_token)
+        VALUES (:tipo, false, NULL, now(), :duracaoMs, :jogosAtualizados, :ofertasAtualizadas, NULL, CAST(:token AS uuid))
         ON CONFLICT (tipo) DO UPDATE
           SET em_execucao = false,
               inicio_atual = NULL,
@@ -58,26 +56,30 @@ public class EstadoColeta {
               jogos_atualizados = EXCLUDED.jogos_atualizados,
               ofertas_atualizadas = EXCLUDED.ofertas_atualizadas,
               ultimo_erro = NULL
+          WHERE coleta_status.execucao_token = CAST(:token AS uuid)
         """)
         .param("tipo", tipo)
+        .param("token", token)
         .param("duracaoMs", duracaoMs)
         .param("jogosAtualizados", resultado.jogosAtualizados())
         .param("ofertasAtualizadas", resultado.ofertasAtualizadas())
         .update();
   }
 
-  void falhar(String tipo, RuntimeException erro, long duracaoMs) {
+  void falhar(String tipo, String token, RuntimeException erro, long duracaoMs) {
     String resumo = resumirErro(erro);
     jdbc.sql("""
-        INSERT INTO coleta_status (tipo, em_execucao, inicio_atual, ultima_duracao_ms, ultimo_erro)
-        VALUES (:tipo, false, NULL, :duracaoMs, :erro)
+        INSERT INTO coleta_status (tipo, em_execucao, inicio_atual, ultima_duracao_ms, ultimo_erro, execucao_token)
+        VALUES (:tipo, false, NULL, :duracaoMs, :erro, CAST(:token AS uuid))
         ON CONFLICT (tipo) DO UPDATE
           SET em_execucao = false,
               inicio_atual = NULL,
               ultima_duracao_ms = EXCLUDED.ultima_duracao_ms,
               ultimo_erro = EXCLUDED.ultimo_erro
+          WHERE coleta_status.execucao_token = CAST(:token AS uuid)
         """)
         .param("tipo", tipo)
+        .param("token", token)
         .param("duracaoMs", duracaoMs)
         .param("erro", resumo)
         .update();
@@ -85,7 +87,10 @@ public class EstadoColeta {
 
   RegistroColeta consultar(String tipo) {
     return jdbc.sql("""
-        SELECT tipo, em_execucao, inicio_atual, ultima_conclusao, ultima_duracao_ms,
+        SELECT tipo, em_execucao AND EXISTS (
+          SELECT 1 FROM sync_locks l WHERE l.locked_until > now()
+          AND (coleta_status.execucao_token IS NULL OR l.owner_token = coleta_status.execucao_token)) AS em_execucao,
+               inicio_atual, ultima_conclusao, ultima_duracao_ms,
                jogos_atualizados, ofertas_atualizadas, ultimo_erro
         FROM coleta_status
         WHERE tipo = :tipo
