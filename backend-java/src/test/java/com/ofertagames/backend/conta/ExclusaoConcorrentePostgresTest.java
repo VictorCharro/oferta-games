@@ -22,7 +22,7 @@ class ExclusaoConcorrentePostgresTest {
     var fixture = Files.readString(Path.of("src/test/resources/conta-storage-regressao.sql"));
     fixture = fixture.substring(0, fixture.indexOf("\\ir")).replace("BEGIN;", "");
     admin.createStatement().execute(fixture);
-    admin.createStatement().execute(Files.readString(Path.of("../supabase/migrations/20261018201521_exclusao_conta_storage.sql")));
+    admin.createStatement().execute(Files.readString(Path.of("sql/20261018_exclusao_conta_storage.sql")));
   }
 
   @AfterEach void limpar() throws Exception {

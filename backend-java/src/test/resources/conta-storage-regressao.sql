@@ -14,7 +14,7 @@ CREATE POLICY titular ON storage.objects TO authenticated
   USING (owner_id = auth.uid()::text)
   WITH CHECK (owner_id = auth.uid()::text AND starts_with(name, auth.uid()::text || '/'));
 
-\ir ../../../../supabase/migrations/20261018201521_exclusao_conta_storage.sql
+\ir ../../../sql/20261018_exclusao_conta_storage.sql
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
