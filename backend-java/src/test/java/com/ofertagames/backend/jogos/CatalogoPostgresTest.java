@@ -21,6 +21,26 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 /** SQL real em PostgreSQL descartavel local. Cada teste desfaz seus dados e DDL com rollback. */
 @EnabledIfEnvironmentVariable(named = "TEST_CATALOGO_JDBC", matches = "jdbc:postgresql://127\\.0\\.0\\.1:.*")
 class CatalogoPostgresTest {
+  @Test void descontoUsaPrecoOriginalDaMesmaOfertaERegiao() {
+    template.update("INSERT INTO games(id,title,slug,rank,is_dlc) VALUES (-99001,'Oferta coerente','oferta-coerente-p2',1,false)");
+    template.update("""
+        INSERT INTO offers(game_id,source,store_name,price,regular_price,url,updated_at,region,currency) VALUES
+        (-99001,'itad','Steam',50,100,'https://steam.test',now(),'BR','BRL'),
+        (-99001,'itad','Outra',90,300,'https://outra.test',now(),'BR','BRL'),
+        (-99001,'itad','Steam US',20,80,'https://us.test',now(),'US','USD')
+        """);
+    for (String ordem : List.of("rank", "popularity", "discount", "price_asc")) {
+      var lista = jogos.listar(0, 20, ordem, "all", "all", null, null, null, "Oferta coerente", List.of(), Regiao.BR);
+      assertEquals(1, lista.size());
+      assertEquals(new BigDecimal("50.00"), lista.getFirst().minPrice());
+      assertEquals(new BigDecimal("100.00"), lista.getFirst().regularPrice());
+    }
+    assertTrue(jogos.listar(0,20,"discount","all","all",null,null,80.0,"Oferta coerente",List.of(),Regiao.BR).isEmpty());
+    var us = jogos.listar(0,20,"discount","all","all",null,null,null,"Oferta coerente",List.of(),Regiao.US);
+    assertEquals(new BigDecimal("80.00"), us.getFirst().regularPrice());
+    var prePaginada = jogos.listar(0,20,"popularity","all","all",null,null,null,null,List.of(),Regiao.BR);
+    assertEquals(new BigDecimal("100.00"), prePaginada.stream().filter(j -> j.slug().equals("oferta-coerente-p2")).findFirst().orElseThrow().regularPrice());
+  }
   Connection conexao;
   JdbcTemplate template;
   NamedParameterJdbcTemplate nomeados;

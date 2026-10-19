@@ -89,7 +89,7 @@ public class RepositorioJogos {
    *
    * <ul>
    *   <li>{@code precoMinimo}, {@code precoMaximo} e {@code descontoMinimo} viram {@code HAVING}
-   *       sobre {@code MIN(o.price)}/{@code MAX(o.regular_price)} — ver {@code filtroPreco}.</li>
+   *       sobre {@code MIN(o.price)}/{@code (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1]} — ver {@code filtroPreco}.</li>
    *   <li>As ordenacoes {@code discount}, {@code price_asc} e {@code price_desc} tambem, e a
    *       padrao ({@code rank}) parcialmente — ver {@code ordenarPor}.</li>
    *   <li>So {@code popularity} ordena exclusivamente por colunas de {@code games}.</li>
@@ -166,9 +166,9 @@ public class RepositorioJogos {
               g.cover_url AS cover_url,
               g.is_dlc AS is_dlc,
               MIN(o.price) AS min_price,
-              MAX(o.regular_price) AS regular_price,
-              (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.store_name IS NOT NULL))[1] AS store_name,
-              (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.url IS NOT NULL))[1] AS url
+              (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
+              (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
+              (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
             FROM games g
             LEFT JOIN offers o ON o.game_id = g.id %s
             WHERE 1=1
@@ -258,13 +258,13 @@ public class RepositorioJogos {
   private static String sqlPrePaginado(String ordenacao, String filtrosDeJogo, String filtrosDeOferta) {
     boolean comDestaque = !"popularity".equals(ordenacao);
 
-    String descontoReal = "MIN(o.price) IS NOT NULL AND MAX(o.regular_price) IS NOT NULL"
-        + " AND MIN(o.price) < MAX(o.regular_price) * 0.99";
+    String descontoReal = "MIN(o.price) IS NOT NULL AND (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] IS NOT NULL"
+        + " AND MIN(o.price) < (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] * 0.99";
 
     String cteDestaque = !comDestaque ? "" : """
         destaque AS MATERIALIZED (
           SELECT g.id, g.rank,
-                 ROUND((1 - MIN(o.price) / NULLIF(MAX(o.regular_price), 0)) * 100)::int AS desconto
+                 ROUND((1 - MIN(o.price) / NULLIF((ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1], 0)) * 100)::int AS desconto
           FROM games g
           JOIN offers o ON o.game_id = g.id %s
           WHERE g.rank <= %d
@@ -320,9 +320,9 @@ public class RepositorioJogos {
         LEFT JOIN LATERAL (
           SELECT
             MIN(o.price) AS min_price,
-            MAX(o.regular_price) AS regular_price,
-            (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.store_name IS NOT NULL))[1] AS store_name,
-            (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.url IS NOT NULL))[1] AS url
+            (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
+            (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
+            (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
           FROM offers o
           WHERE o.game_id = p.id %s
         ) oferta ON true
@@ -391,9 +391,9 @@ public class RepositorioJogos {
           g.cover_url AS cover_url,
           g.is_dlc AS is_dlc,
           MIN(o.price) AS min_price,
-          MAX(o.regular_price) AS regular_price,
-          (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.store_name IS NOT NULL))[1] AS store_name,
-          (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.url IS NOT NULL))[1] AS url
+          (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
+          (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
+          (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
         FROM games g
         LEFT JOIN offers o ON o.game_id = g.id %s
         WHERE g.steam_app_id IN (:appIds)
@@ -432,9 +432,9 @@ public class RepositorioJogos {
           g.cover_url AS cover_url,
           g.is_dlc AS is_dlc,
           MIN(o.price) AS min_price,
-          MAX(o.regular_price) AS regular_price,
-          (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.store_name IS NOT NULL))[1] AS store_name,
-          (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.url IS NOT NULL))[1] AS url
+          (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
+          (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
+          (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
         FROM games g
         JOIN game_details gd ON gd.game_id = g.id
         LEFT JOIN offers o ON o.game_id = g.id %s
@@ -648,9 +648,9 @@ public class RepositorioJogos {
           g.cover_url AS cover_url,
           g.is_dlc AS is_dlc,
           MIN(o.price) AS min_price,
-          MAX(o.regular_price) AS regular_price,
-          (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.store_name IS NOT NULL))[1] AS store_name,
-          (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC) FILTER (WHERE o.url IS NOT NULL))[1] AS url
+          (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
+          (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
+          (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
         FROM games g
         LEFT JOIN offers o ON o.game_id = g.id %s
         WHERE g.itad_id::text IN (:itadIds)
@@ -1816,7 +1816,7 @@ public class RepositorioJogos {
     if (precoMinimo != null) condicoes.add("MIN(o.price) >= :precoMinimo");
     if (precoMaximo != null) condicoes.add("MIN(o.price) <= :precoMaximo");
     if (descontoMinimo != null) {
-      condicoes.add("ROUND((1 - MIN(o.price) / NULLIF(MAX(o.regular_price), 0)) * 100) >= :descontoMinimo");
+      condicoes.add("ROUND((1 - MIN(o.price) / NULLIF((ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1], 0)) * 100) >= :descontoMinimo");
     }
     return condicoes.isEmpty() ? "" : "HAVING " + String.join(" AND ", condicoes);
   }
@@ -1844,7 +1844,7 @@ public class RepositorioJogos {
    */
   private static String ordenarPor(String ordenacao) {
     return switch (ordenacao) {
-      case "discount" -> "ROUND((1 - MIN(o.price) / NULLIF(MAX(o.regular_price), 0)) * 100) DESC NULLS LAST, g.rank ASC NULLS LAST";
+      case "discount" -> "ROUND((1 - MIN(o.price) / NULLIF((ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1], 0)) * 100) DESC NULLS LAST, g.rank ASC NULLS LAST";
       case "price_asc" -> "MIN(o.price) ASC NULLS LAST";
       case "price_desc" -> "MIN(o.price) DESC NULLS LAST";
       case "popularity" -> "g.rank ASC NULLS LAST, g.id ASC";
@@ -1852,16 +1852,16 @@ public class RepositorioJogos {
           CASE
             WHEN g.rank <= 200
               AND MIN(o.price) IS NOT NULL
-              AND MAX(o.regular_price) IS NOT NULL
-              AND MIN(o.price) < MAX(o.regular_price) * 0.99
+              AND (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] IS NOT NULL
+              AND MIN(o.price) < (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] * 0.99
             THEN 0 ELSE 1
           END ASC,
           CASE
             WHEN g.rank <= 200
               AND MIN(o.price) IS NOT NULL
-              AND MAX(o.regular_price) IS NOT NULL
-              AND MIN(o.price) < MAX(o.regular_price) * 0.99
-            THEN ROUND((1 - MIN(o.price) / NULLIF(MAX(o.regular_price), 0)) * 100)
+              AND (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] IS NOT NULL
+              AND MIN(o.price) < (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] * 0.99
+            THEN ROUND((1 - MIN(o.price) / NULLIF((ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1], 0)) * 100)
             ELSE NULL
           END DESC NULLS LAST,
           g.rank ASC NULLS LAST,
