@@ -31,6 +31,8 @@ URLs de producao atuais:
 
 ### Melhorias P2/P3 (19/10/2026)
 
+- **DLCs em USD (#43):** refresh manual consulta EUA em lotes de ate 200 ids, incluindo jogo base e DLCs. Falha regional preserva BR e devolve `regioesPendentes: ["US"]`; a tela informa atualizacao parcial, inclusive se a releitura falhar. Omissao de um jogo na resposta continua preservando suas ofertas; lista explicitamente vazia remove ofertas ITAD daquela regiao. Testados gravacao do DLC em US e erro regional sem falso sucesso completo.
+
 - **Desconto coerente (#40):** catalogo, listas relacionadas, filtros e ordenacao usam o preco original da oferta de menor preco, com desempate por id. Nao combina MIN(price) de uma loja com MAX(regular_price) de outra. Nome/URL seguem a mesma primeira oferta. Preco original ausente/zero nao gera percentual calculado. Validado em PostgreSQL local com BRL/USD, desconto minimo de 80% e caminhos normal/pre-paginado; as listas de descontos ja selecionavam precos da mesma oferta.
 
 - **Biblioteca do perfil (#39):** busca/ordenacao reutilizadas enquanto biblioteca e filtros mantiverem a identidade; resultado visivel tambem reutilizado. Renderizacao inicial limitada a 60 jogos, com botao acessivel para mostrar mais 60; troca de filtro reinicia o limite. Busca continua considerando a biblioteca inteira. Teste com 2.000 jogos e 1.000 leituras confirma reutilizacao do resultado, filtros e paginacao; nao reduz o payload inicial da API.

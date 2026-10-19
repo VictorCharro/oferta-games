@@ -1,5 +1,7 @@
 import { GameDetail } from './game-detail';
 import { semTraducao } from '../../i18n/traducao';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 // Object.create(prototype) evita passar pelo construtor (que precisa de ~9 dependencias via DI);
 // so testa a logica pura do rotulo do botao de refresh (cooldown adicionado em 10/08/2026).
@@ -13,6 +15,20 @@ function criarInstanciaParcial(refreshing: boolean, cooldownSegundos: number): G
 }
 
 describe('GameDetail.rotuloBotaoRefresh', () => {
+  it('avisa sobre falha regional em vez de anunciar sucesso completo', () => {
+    const gd = criarInstanciaParcial(false, 0);
+    const avisos = { info: vi.fn(), sucesso: vi.fn(), erro: vi.fn() };
+    Object.assign(gd, {
+      game: { slug: 'base', offers: [] },
+      gameService: { refreshGame: () => of({ ok: true, updated: 1, regioesPendentes: ['US'] }), getGame: () => of({ offers: [] }) },
+      avisos, cdr: { detectChanges() {} },
+      limparMudancas() {}, iniciarCooldown() {}, mostrarMudancas() {}, carregarHistoricoPrecos() {},
+    });
+    gd.refresh();
+    expect(avisos.info).toHaveBeenCalledWith(expect.stringContaining('Atualização parcial'));
+    expect(avisos.sucesso).not.toHaveBeenCalled();
+    expect(gd.refreshing).toBe(false);
+  });
   it('mostra "Atualizando..." enquanto a requisição está em andamento', () => {
     const gd = criarInstanciaParcial(true, 0);
     expect(gd.rotuloBotaoRefresh).toBe('Atualizando...');

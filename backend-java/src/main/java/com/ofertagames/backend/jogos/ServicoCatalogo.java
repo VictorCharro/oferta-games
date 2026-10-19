@@ -181,7 +181,6 @@ public class ServicoCatalogo {
     jogos.marcarRefreshManual(jogo.id());
 
     int atualizadas = atualizarPrecosDoJogo(jogo, true);
-    atualizadas += atualizarPrecosForaDoBrasil(jogo);
 
     // As DLCs sao entradas proprias do catalogo (ver "Plataformas e DLCs" em doc.md); atualizar o
     // jogo base deve atualizar o preco delas junto, pra quem clica "Atualizar precos" nao precisar
@@ -200,7 +199,11 @@ public class ServicoCatalogo {
       atualizadas += atualizarPrecosDoJogo(jogoDlc, false, precosDlcs.get(jogoDlc.itadId()));
     }
 
-    return new ResultadoAtualizacaoJogo(true, atualizadas);
+    List<String> regioesPendentes = new ArrayList<>();
+    List<JogoParaAtualizar> todos = new ArrayList<>(dlcs);
+    todos.add(jogo);
+    atualizadas += atualizarPrecosForaDoBrasil(todos, regioesPendentes);
+    return new ResultadoAtualizacaoJogo(true, atualizadas, regioesPendentes);
   }
 
   /**
@@ -388,16 +391,24 @@ public class ServicoCatalogo {
    * Refresh manual nas regioes alem do Brasil (hoje so EUA). Isolado: falha aqui nao derruba o
    * botao "Atualizar precos", que ja atualizou o Brasil.
    */
-  private int atualizarPrecosForaDoBrasil(JogoParaAtualizar jogo) {
-    if (jogo.itadId() == null || jogo.itadId().isBlank()) return 0;
-    try {
-      ResultadoPrecoItad resultado = Objects.requireNonNullElse(itad.buscarPrecos(List.of(jogo.itadId()), Regiao.US), List.<ResultadoPrecoItad>of())
-          .stream().filter(r -> r != null && jogo.itadId().equals(r.id())).findFirst().orElse(null);
-      return resultado == null ? 0 : gravarOfertasDoJogo(jogo.id(), resultado, Regiao.US);
-    } catch (RuntimeException erro) {
-      logger.warn("Refresh manual: precos dos EUA nao atualizados para {}", jogo.itadId(), erro);
-      return 0;
+  private int atualizarPrecosForaDoBrasil(List<JogoParaAtualizar> lista, List<String> pendentes) {
+    Map<String, JogoParaAtualizar> porId = new LinkedHashMap<>();
+    for (var jogo : lista) if (jogo.itadId() != null && !jogo.itadId().isBlank()) porId.put(jogo.itadId(), jogo);
+    var ids = new ArrayList<>(porId.keySet());
+    int atualizadas = 0;
+    for (int inicio = 0; inicio < ids.size(); inicio += 200) {
+      try {
+        for (var resultado : Objects.requireNonNullElse(itad.buscarPrecos(ids.subList(inicio, Math.min(inicio + 200, ids.size())), Regiao.US), List.<ResultadoPrecoItad>of())) {
+          if (resultado != null && porId.containsKey(resultado.id())) {
+            atualizadas += gravarOfertasDoJogo(porId.get(resultado.id()).id(), resultado, Regiao.US);
+          }
+        }
+      } catch (RuntimeException erro) {
+        if (!pendentes.contains("US")) pendentes.add("US");
+        logger.warn("Refresh manual: lote dos EUA parcialmente atualizado; Brasil preservado");
+      }
     }
+    return atualizadas;
   }
 
   public int salvarOfertasDoSync(List<ItemOfertaItad> itens, int deslocamento) {

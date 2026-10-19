@@ -866,22 +866,26 @@ export class GameDetail implements OnInit, OnDestroy {
     const slug = this.game.slug;
     const antes = this.game.offers;
     this.gameService.refreshGame(slug).subscribe({
-      next: () => {
+      next: (resultado) => {
         this.iniciarCooldown(GameDetail.COOLDOWN_PADRAO_SEGUNDOS);
+        const parcial = !!resultado.regioesPendentes?.length;
         this.gameService.getGame(slug).subscribe({
           next: (d) => {
             const comparacao = compararOfertas(antes, d.offers, this.i18n.t);
             this.game = d;
             this.refreshing = false;
             this.mostrarMudancas(comparacao.porLoja, comparacao.melhorPrecoCaiu);
-            if (comparacao.houveMudanca) this.avisos.sucesso(comparacao.resumo);
+            if (parcial) this.avisos.info(this.i18n.t('Atualização parcial: não foi possível atualizar todos os preços em dólar. Tente novamente mais tarde.'));
+            else if (comparacao.houveMudanca) this.avisos.sucesso(comparacao.resumo);
             else this.avisos.info(comparacao.resumo);
             this.cdr.detectChanges();
           },
           error: () => {
             // O backend atualizou, so a releitura falhou: nao da pra mostrar o que mudou.
             this.refreshing = false;
-            this.avisos.info(this.i18n.t('Preços atualizados. Recarregue a página pra ver os valores novos.'));
+            this.avisos.info(this.i18n.t(parcial
+              ? 'Atualização parcial: não foi possível atualizar todos os preços em dólar. Tente novamente mais tarde.'
+              : 'Preços atualizados. Recarregue a página pra ver os valores novos.'));
             this.cdr.detectChanges();
           },
         });

@@ -159,8 +159,8 @@ export class GameService {
     return this.http.get<GameSummary[]>(this.moeda.naUrl(`${this.api}/games/search?q=${encodeURIComponent(q)}`));
   }
 
-  refreshGame(slug: string): Observable<{ ok: boolean; updated: number }> {
-    return this.http.post<{ ok: boolean; updated: number }>(`${this.api}/games/${slug}/refresh`, {});
+  refreshGame(slug: string): Observable<{ ok: boolean; updated: number; regioesPendentes?: string[] }> {
+    return this.http.post<{ ok: boolean; updated: number; regioesPendentes?: string[] }>(`${this.api}/games/${slug}/refresh`, {});
   }
 
   getPriceHistory(slug: string, dias = 90): Observable<PontoHistoricoPreco[]> {

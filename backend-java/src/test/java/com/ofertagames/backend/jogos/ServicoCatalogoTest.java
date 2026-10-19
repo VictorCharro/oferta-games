@@ -34,6 +34,20 @@ import org.mockito.MockitoAnnotations;
 // Cobre a logica adicionada em 10/08/2026: cooldown do refresh manual e cascata de preco pras
 // DLCs do jogo. Nao usa Spring context (mocks puros) pra ficar rapido.
 class ServicoCatalogoTest {
+  @Test void atualizaDlcNosEuaEmLoteESinalizaFalhaRegional() {
+    when(jogos.buscarParaAtualizar("base")).thenReturn(Optional.of(jogo(1L, "base-itad", null)));
+    when(itad.buscarPrecos("base-itad")).thenReturn(List.of(ofertaItad("base-itad", BigDecimal.TEN)));
+    when(jogos.listarDlcsDoJogo(1L, Regiao.BR)).thenReturn(List.of(new ResumoJogo("dlc", "DLC", null, true, null, null, null, null)));
+    when(jogos.buscarParaAtualizarPorSlugs(List.of("dlc"))).thenReturn(List.of(jogo(2L, "dlc-itad", null)));
+    when(itad.buscarPrecos(List.of("dlc-itad", "base-itad"), Regiao.US)).thenReturn(List.of(ofertaItad("dlc-itad", BigDecimal.ONE)));
+    servico.atualizarPrecos("base");
+    verify(jogos).substituirOfertasItad(eq(2L), anyList(), eq(Regiao.US));
+
+    // Outro slug/instancia evita o cooldown de uma atualizacao ja concluida.
+    servico = new ServicoCatalogo(jogos, itad, steam, notificacoes, instantGaming, indexNow);
+    when(itad.buscarPrecos(List.of("dlc-itad", "base-itad"), Regiao.US)).thenThrow(new IllegalStateException("fora"));
+    assertEquals(List.of("US"), servico.atualizarPrecos("base").regioesPendentes());
+  }
 
   @Mock private RepositorioJogos jogos;
   @Mock private ClienteItad itad;
