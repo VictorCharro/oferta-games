@@ -1398,21 +1398,45 @@ export class PublicProfile implements OnInit, OnDestroy {
     }
   }
 
+  private libraryCache?: { base: PerfilPublico['biblioteca']; chave: string; games: PerfilPublico['biblioteca'] };
+  private libraryVisibleCache?: { games: PerfilPublico['biblioteca']; limite: number; visible: PerfilPublico['biblioteca'] };
+  private libraryLimit = 60;
+
   get libraryGames(): PerfilPublico['biblioteca'] {
     if (!this.profile) return [];
     const query = this.librarySearch.trim().toLocaleLowerCase('pt-BR');
     // Mesmo critério do bloco de Platinados (ver platinumGames), pra "Ver todos" mostrar a mesma
     // lista, só sem o corte de quantidade.
     const base = this.librarySoPlatinados ? this.platinumGames : this.profile.biblioteca;
+    const locale = this.i18n?.locale ?? 'pt-BR';
+    const chave = JSON.stringify([query, this.libraryPlatformFilter, this.libraryOrder, this.librarySoPlatinados, locale]);
+    if (this.libraryCache?.base === base && this.libraryCache.chave === chave) return this.libraryCache.games;
     const games = base.filter(game =>
       (!query || game.titulo.toLocaleLowerCase('pt-BR').includes(query)) &&
       (this.libraryPlatformFilter === 'todos' || game.plataforma === this.libraryPlatformFilter)
     );
-    return [...games].sort((a, b) => {
-      if (this.libraryOrder === 'nome') return a.titulo.localeCompare(b.titulo, 'pt-BR');
+    games.sort((a, b) => {
+      if (this.libraryOrder === 'nome') return a.titulo.localeCompare(b.titulo, locale);
       if (this.libraryOrder === 'conquistas') return ((b.conquistasDesbloqueadas ?? 0) / Math.max(1, b.conquistasTotal ?? 0)) - ((a.conquistasDesbloqueadas ?? 0) / Math.max(1, a.conquistasTotal ?? 0));
       return (b.minutosJogadas ?? 0) - (a.minutosJogadas ?? 0);
     });
+    this.libraryCache = { base, chave, games };
+    this.libraryLimit = 60;
+    return games;
+  }
+
+  get libraryVisibleGames(): PerfilPublico['biblioteca'] {
+    const games = this.libraryGames;
+    const limite = this.libraryLimit ?? 60;
+    if (this.libraryVisibleCache?.games !== games || this.libraryVisibleCache.limite !== limite) {
+      this.libraryVisibleCache = { games, limite, visible: games.slice(0, limite) };
+    }
+    return this.libraryVisibleCache.visible;
+  }
+
+  mostrarMaisBiblioteca() {
+    void this.libraryGames;
+    this.libraryLimit = (this.libraryLimit ?? 60) + 60;
   }
 
   relativeTime(value: string): string {

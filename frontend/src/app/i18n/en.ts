@@ -5,6 +5,7 @@
  * "npm run i18n:verificar", que acusa texto do app sem traducao aqui.
  */
 export const EN: Record<string, string> = {
+  'Mostrar mais jogos': 'Show more games',
   'Confirme se esta é sua conta Xbox antes de conectar:': 'Confirm this is your Xbox account before connecting:',
   'Confirmar conexão': 'Confirm connection',
 

@@ -848,7 +848,7 @@
       </button>
     </div>
     <div class="profile-game-grid grid-completo library-gallery" *ngIf="libraryGames.length; else emptyLibrary">
-      <article *ngFor="let game of libraryGames; trackBy: trackBiblioteca" class="profile-game-card library-game-card" [class.cover-unavailable]="capasSteamIndisponiveis.has(game.appId)">
+      <article *ngFor="let game of libraryVisibleGames; trackBy: trackBiblioteca" class="profile-game-card library-game-card" [class.cover-unavailable]="capasSteamIndisponiveis.has(game.appId)">
         <a [attr.href]="game.plataforma === 'steam' ? ('https://store.steampowered.com/app/' + game.appId) : null" [attr.target]="game.plataforma === 'steam' ? '_blank' : null" rel="noopener"><img *ngIf="!capasSteamIndisponiveis.has(game.appId)" [src]="steamCover(game)" [alt]="game.titulo" (error)="tentarCapaSteamAlternativa($event, game)" /><div class="game-card-shade"></div><span class="game-platform"><img [src]="game.plataforma === 'xbox' ? 'store-logos/xbox.svg' : 'store-logos/steam.svg'" [alt]="game.plataforma" /></span><div class="game-card-info"><h3>{{ game.titulo }}</h3><span *ngIf="game.minutosJogadas != null">{{ '{horas} jogadas' | t: { horas: hours(game.minutosJogadas) } }}</span><small *ngIf="achievementProgress(game) != null">{{ '{pct}% conquistas' | t: { pct: achievementProgress(game) } }}</small></div></a>
         <div class="library-hover-actions" *ngIf="game.plataforma === 'steam' || game.catalogSlug">
           <a *ngIf="game.plataforma === 'steam'" class="library-hover-btn" [href]="'https://store.steampowered.com/app/' + game.appId" target="_blank" rel="noopener">{{ 'Ver na Steam' | t }}</a>
@@ -870,6 +870,7 @@
         </button>
       </article>
     </div>
+    <button type="button" class="btn-secondary" *ngIf="libraryVisibleGames.length < libraryGames.length" (click)="mostrarMaisBiblioteca()">{{ 'Mostrar mais jogos' | t }}</button>
     <ng-template #emptyLibrary
       ><div class="empty-panel">
         <img src="biblioteca.png" alt="" />

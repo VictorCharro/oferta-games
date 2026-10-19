@@ -31,6 +31,8 @@ URLs de producao atuais:
 
 ### Melhorias P2/P3 (19/10/2026)
 
+- **Biblioteca do perfil (#39):** busca/ordenacao reutilizadas enquanto biblioteca e filtros mantiverem a identidade; resultado visivel tambem reutilizado. Renderizacao inicial limitada a 60 jogos, com botao acessivel para mostrar mais 60; troca de filtro reinicia o limite. Busca continua considerando a biblioteca inteira. Teste com 2.000 jogos e 1.000 leituras confirma reutilizacao do resultado, filtros e paginacao; nao reduz o payload inicial da API.
+
 - **Coletas (#38):** lease de 5 minutos renovado a cada 30s, com UUID por execucao. Renovacao/liberacao e conclusao do status verificam o proprietario. Falha no registro de inicio tambem libera a trava; perda de propriedade solicita interrupcao e impede conclusao com sucesso. Shutdown impede novas coletas e solicita interrupcao, liberando somente no finally do trabalho, sem antecipar para outra instancia. Boot e consulta de status ignoram execucoes cujo lease ja nao esta ativo. Migration `supabase/migrations/20261019221714_proprietario_trava_coleta.sql` obrigatoria antes do backend. Testes PostgreSQL cobrem expiracao, tomada por novo dono, liberacao tardia e preservacao do status em blue-green. Interrupcao e cooperativa: nao e transacao distribuida/fencing de cada escrita de catalogo.
 
 - **Timeouts (#37):** builders HTTP do Spring limitam conexao a 5s e resposta a 20s. O Storage conserva seus limites especificos de 5s/15s. Resolucao de redirecionamentos Steam tambem tem prazo e preserva interrupcao da thread. Autenticacao distingue 401/403 (credencial invalida) de falha do provedor/rede/429 (503), sem cache negativo ou repeticao automatica de mutacoes. Testados servidor lento seguido de chamada normal e respostas 401/503/sucesso.
