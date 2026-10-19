@@ -61,7 +61,7 @@ jobs:
       - name: Verificar que a API respondeu
         run: |
           for i in $(seq 1 20); do
-            if curl -fsS --max-time 10 https://api.ofertagames.com/actuator/health > /dev/null; then
+            if curl -fsS --max-time 10 https://api.ofertagames.com/actuator/readiness > /dev/null; then
               echo "API respondendo (tentativa $i)."
               exit 0
             fi

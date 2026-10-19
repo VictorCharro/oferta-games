@@ -31,6 +31,8 @@ URLs de producao atuais:
 
 ### Melhorias P2/P3 (19/10/2026)
 
+- **Prontidao de deploy (#45):** `ProntidaoBanco` e o contrato de schema esperado pela versao: verifica colunas de ranking/regiao/ingles, chave regional de ofertas, indice de rank valido, schema de travas/exclusao e catalogo nao vazio. Startup falha antes de atender HTTP se o contrato nao for cumprido. `/actuator/readiness` retorna apenas UP/DOWN, verifica os dois bancos com prazo de query de 3s e cache de 5s, e passa pelo rate limit. O deploy testa readiness da cor nova antes de desligar a antiga e confirma a rota publica; Caddy continua usando liveness para nao tirar todo o catalogo do ar por uma falha transitoria do Supabase. Nao ha DDL automatico: aplicar migrations aditivas antes, publicar, e so depois aplicar eventuais remocoes em outra entrega. Rollback de codigo exige schema ainda compativel; nao reverter banco apagando dados. Testados catalogo vazio, coluna ausente e cenarios de troca/falha blue-green.
+
 - **Indices de usuario (#42):** adicionados os quatro indices de suporte a FKs no Supabase apos verificar que os indices existentes nao tinham os prefixos equivalentes. Tabelas de 24 a 112 KiB: criacao em transacao com lock_timeout de 2s. Migration `supabase/migrations/20261019222859_indices_chaves_usuario.sql` aplicada; todos os indices validos e nenhum aviso de FK sem indice no advisor. O plano de exemplo em colecoes permaneceu no indice anterior, o que e aceitavel com o volume atual; nao ha alegacao de ganho de latencia medido. Avisos de indice ainda nao usado sao esperados e nao justificam apagar indices novos. Migration da trava tambem aplicada, com nome alinhado ao historico remoto.
 
 

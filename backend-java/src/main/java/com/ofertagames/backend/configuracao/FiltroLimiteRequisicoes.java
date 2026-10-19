@@ -110,7 +110,7 @@ public class FiltroLimiteRequisicoes extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest requisicao) {
     // Health check do Docker/Caddy bate de forma constante e nao representa custo nem risco.
-    return requisicao.getRequestURI().startsWith("/actuator");
+    return requisicao.getRequestURI().equals("/actuator/health");
   }
 
   @Override

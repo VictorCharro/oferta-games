@@ -72,6 +72,7 @@ echo "Migracao do container unico pro blue-green"
 rodar "oferta-games-backend" blue "deploy/oracle/Caddyfile deploy/oracle/compose.yml" sha-velho
 codigo 0; marcador sha-novo
 tem "docker build -t oferta-games-backend:blue"
+tem "/actuator/readiness"
 antes "--force-recreate backend-blue" "--force-recreate caddy"
 antes "--force-recreate caddy" "docker stop -t 30 oferta-games-backend"
 tem "docker rm oferta-games-backend"

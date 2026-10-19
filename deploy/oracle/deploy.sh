@@ -81,14 +81,17 @@ else
   docker build -t "oferta-games-backend:$NOVA" backend-java
   $COMPOSE up -d --no-deps --force-recreate "backend-$NOVA"
 
-  # Espera a cor nova responder /actuator/health (o mesmo endpoint do health check do
-  # Caddy). Pergunta DE DENTRO do Caddy, que esta na mesma rede e tem wget: o backend nao
+  # Espera a cor nova passar /actuator/readiness, que verifica os dois bancos e o schema.
+  # O Caddy conserva /health como liveness; schema obrigatorio e validado antes de abrir HTTP.
+  # Pergunta DE DENTRO do Caddy, que esta na mesma rede e tem wget: o backend nao
   # expoe porta pro host. O </dev/null impede o docker exec de ler a entrada padrao: um
   # comando que le stdin ja engoliu o resto de um script de deploy (12/09/2026). Ate 2 min: o boot e ~9s sozinho, mas na CPU unica da
   # VM, dividindo com a cor antiga, demora mais.
   SAUDAVEL=0
+  PRAZO=$((SECONDS + 120))
   for i in $(seq 1 60); do
-    if docker exec oferta-games-caddy wget -qO- -T 3 "http://backend-$NOVA:8080/actuator/health" </dev/null 2>/dev/null | grep -q UP; then
+    if [ "$SECONDS" -ge "$PRAZO" ]; then break; fi
+    if docker exec oferta-games-caddy wget -qO- -T 10 "http://backend-$NOVA:8080/actuator/readiness" </dev/null 2>/dev/null | grep -q UP; then
       SAUDAVEL=1
       echo "backend-$NOVA respondeu (tentativa $i)."
       break
