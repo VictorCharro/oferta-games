@@ -43,6 +43,7 @@ jobs:
           # workflow_dispatch e deploy explicito: recria mesmo sem mudanca (serve pra destravar
           # alguma coisa na mao).
           FORCAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           # A logica do deploy (blue-green) mora em deploy/oracle/deploy.sh, versionada e usada
           # tambem pelo deploy manual (scripts/deploy-oracle.ps1). O pull vem ANTES de rodar, entao
@@ -52,8 +53,14 @@ jobs:
           # que leia a entrada padrao (docker compose exec, por exemplo) engole o resto do script -
           # aconteceu de verdade em 12/09/2026: o deploy parou no meio, nunca publicou o backend e
           # mesmo assim saiu com sucesso.
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          # Nunca trocar um SHA aprovado por um master que pode ter avancado durante a CI.
+          # Uma CI antiga que terminou depois da atual tambem nao pode reverter a publicacao.
           ssh -i ~/.ssh/id_oracle -o StrictHostKeyChecking=accept-new ubuntu@"$ORACLE_HOST" \
-            "cd /opt/oferta-games && git pull --ff-only origin master && FORCAR=$FORCAR bash deploy/oracle/deploy.sh"
+            "cd /opt/oferta-games && git fetch origin master && \
+             if [ \"\$(git rev-parse origin/master)\" != '$DEPLOY_SHA' ]; then \
+               echo 'Commit mais novo aguarda sua propria CI; deploy antigo ignorado.'; exit 0; \
+             fi && git checkout --detach '$DEPLOY_SHA' && FORCAR=$FORCAR bash deploy/oracle/deploy.sh"
 
       # Confere que a API voltou. Sem isso um deploy que fez so metade do trabalho sai verde - ja
       # aconteceu (ver o comentario do passo acima). Checa pela URL publica, entao valida o
