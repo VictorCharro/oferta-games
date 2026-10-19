@@ -6,6 +6,19 @@ on:
     branches: [master]
 
 jobs:
+  auditoria:
+    # O deploy segue a conclusao desta CI: nao publicar se a auditoria completa reprovar.
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.0
+    with:
+      scan-args: |-
+        --lockfile=frontend/package-lock.json
+        --lockfile=backend-java/pom.xml
+      fail-on-vuln: true
   backend:
     runs-on: ubuntu-latest
     steps:

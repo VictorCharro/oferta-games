@@ -1,8 +1,6 @@
 name: Auditoria de dependencias
 
 on:
-  push:
-    branches: [master]
   pull_request:
     branches: [master]
   schedule:
