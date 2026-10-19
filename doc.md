@@ -31,6 +31,8 @@ URLs de producao atuais:
 
 ### Melhorias P2/P3 (19/10/2026)
 
+- **CSP aplicada (#41):** scripts limitados a mesma origem e eventos inline bloqueados; inicializacao dos analytics movida para `public/analytics-init.js`. Conexoes limitadas a API, projeto Supabase, endpoint real dos Speed Insights e CDNs Steam usados pelo HLS; worker blob permitido para video. Estilos inline permanecem para os blocos personalizados/Angular. Validado build, SSR e navegacao hidratada ate a tela de login em navegador local sem erros/avisos de CSP. Login real com provedores, upload e trailer dependem de smoke test com sessao apos deploy.
+
 - **DLCs em USD (#43):** refresh manual consulta EUA em lotes de ate 200 ids, incluindo jogo base e DLCs. Falha regional preserva BR e devolve `regioesPendentes: ["US"]`; a tela informa atualizacao parcial, inclusive se a releitura falhar. Omissao de um jogo na resposta continua preservando suas ofertas; lista explicitamente vazia remove ofertas ITAD daquela regiao. Testados gravacao do DLC em US e erro regional sem falso sucesso completo.
 
 - **Desconto coerente (#40):** catalogo, listas relacionadas, filtros e ordenacao usam o preco original da oferta de menor preco, com desempate por id. Nao combina MIN(price) de uma loja com MAX(regular_price) de outra. Nome/URL seguem a mesma primeira oferta. Preco original ausente/zero nao gera percentual calculado. Validado em PostgreSQL local com BRL/USD, desconto minimo de 80% e caminhos normal/pre-paginado; as listas de descontos ja selecionavam precos da mesma oferta.

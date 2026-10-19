@@ -25,32 +25,20 @@ const app = express();
  */
 const angularApp = new AngularNodeAppEngine({ trustProxyHeaders: true });
 
-/**
- * CSP em duas camadas (issue #30).
- *
- * APLICADA: so diretivas que nao dependem do que a pagina carrega, entao nao tem como quebrar a
- * renderizacao — sem <object>/<embed>, sem <base> apontando pra fora, sem enviar formulario pra
- * outro site e sem ser embutido em iframe.
- *
- * REPORT-ONLY: a politica completa que o site deveria seguir. O navegador so AVISA no console o que
- * ela bloquearia, sem bloquear. Estilos e o script inline do tema (index.html) exigem
- * 'unsafe-inline' hoje; imagens vem de varios CDNs (ITAD, Steam, Xbox, Supabase), por isso https:.
- * Quando o console ficar limpo em producao, da pra promover diretivas daqui pra aplicada.
- */
-const CSP_APLICADA = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
-const CSP_RELATORIO = [
+// Scripts inline foram movidos para analytics-init.js. Estilos inline continuam necessarios
+// aos blocos personalizados e ao Angular; scripts e conexoes usam restricoes aplicadas.
+const CSP_APLICADA = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self'",
+  "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://api.ofertagames.com https://*.supabase.co wss://*.supabase.co https:",
+  "connect-src 'self' https://api.ofertagames.com https://gxukrzmiloqdmtcgigqm.supabase.co wss://gxukrzmiloqdmtcgigqm.supabase.co https://vitals.vercel-insights.com https://*.steamstatic.com https://*.steamcontent.com https://*.steamusercontent.com https://*.akamaized.net https://*.akamaihd.net",
+  "worker-src 'self' blob:",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
+  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
 
 // Headers de seguranca em toda resposta renderizada pela function (HTML do SSR).
@@ -61,7 +49,6 @@ app.use((_req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   res.setHeader('Content-Security-Policy', CSP_APLICADA);
-  res.setHeader('Content-Security-Policy-Report-Only', CSP_RELATORIO);
   next();
 });
 

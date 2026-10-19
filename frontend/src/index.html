@@ -79,11 +79,10 @@
     (/_vercel/insights) e acompanha a troca de rota do Angular pelo History API. Fora da Vercel
     (ng serve) o arquivo nao existe e simplesmente nao carrega.
   -->
-  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script src="/analytics-init.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Vercel Speed Insights: Core Web Vitals (LCP, INP, CLS) medidos no navegador de quem visita.
        Mesmo esquema acima, no lugar do pacote @vercel/speed-insights. -->
-  <script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body>
