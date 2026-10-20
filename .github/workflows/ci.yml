@@ -19,6 +19,9 @@ jobs:
         --lockfile=frontend/package-lock.json
         --lockfile=backend-java/pom.xml
       fail-on-vuln: true
+      # Repositorio privado sem Advanced Security: sem aba de code scanning. O resultado fica no log
+      # do job e a falha continua barrando o deploy.
+      upload-sarif: false
   backend:
     runs-on: ubuntu-latest
     steps:
