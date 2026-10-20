@@ -1,18 +1,28 @@
 version: 2
 updates:
+  # Versoes principais novas (Angular, TypeScript, Spring Boot, @types/node...) quebram o build ou
+  # pedem migracao (ng update / guia do Spring): sao feitas manualmente, nao por PR automatico.
+  # Correcoes de seguranca continuam chegando pelos alertas do Dependabot, que ignoram este filtro.
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       angular:
-        patterns: ['@angular/*']
+        patterns: ['@angular/*', '@angular-devkit/*']
   - package-ecosystem: maven
     directory: /backend-java
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  # Actions seguem com versoes principais: as antigas param de rodar quando o GitHub aposenta o Node delas.
   - package-ecosystem: github-actions
     directory: /
     schedule:
