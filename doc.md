@@ -31,6 +31,8 @@ URLs de producao atuais:
 
 ### Melhorias P2/P3 (19/10/2026)
 
+- **Hover dos carrosseis (20/10/2026):** `.deals-row` tem `overflow-x: auto`, que tambem corta no eixo Y; o card subia 4px no hover e perdia o topo. Respiro de 6px em cima compensado por margem negativa (layout igual).
+
 - **SHA de publicacao (#45):** workflow faz fetch e checkout detached do SHA aprovado pela CI; se master ja avancou, ignora a publicacao antiga. Evita publicar um commit nao testado por causa de `git pull master` e impede que uma CI antiga reverta uma versao nova. O checkout da VM fica detached; atualizacoes manuais devem fazer fetch/checkout explicitos ou usar o script de deploy manual que especifica a branch. Medicao isolada de biblioteca (2.000 jogos, 1.000 leituras, Node local): antes 57,29ms, depois 0,73ms; nao e medicao de carregamento completo ou de navegador.
 
 - **Bloqueio de publicacao por auditoria (#44):** o inventario OSV completo tambem integra a CI dos pushes; seu resultado precisa passar para liberar o deploy Oracle. O workflow separado fica com PRs, verificacao semanal e execucao manual, evitando duas auditorias completas em cada push. As excecoes temporarias por ID continuam valendo.

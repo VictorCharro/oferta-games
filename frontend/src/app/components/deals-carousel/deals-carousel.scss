@@ -27,6 +27,10 @@
   display: flex;
   gap: 16px;
   overflow-x: auto;
+  // overflow-x:auto tambem corta no eixo Y: o respiro em cima deixa o card subir no hover
+  // (translateY -4px) sem perder o topo; a margem negativa mantem o espacamento da secao.
+  padding-top: 6px;
+  margin-top: -6px;
   padding-bottom: 8px;
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
