@@ -21,7 +21,7 @@ class TravaPostgresTest {
               ultima_conclusao timestamptz, ultima_duracao_ms bigint, jogos_atualizados int DEFAULT 0,
               ofertas_atualizadas int DEFAULT 0, ultimo_erro text);
             """);
-        c.createStatement().execute(Files.readString(Path.of("../supabase/migrations/20261019222855_proprietario_trava_coleta.sql")));
+        c.createStatement().execute(Files.readString(Path.of("sql/20261019_proprietario_trava_coleta.sql")));
         var jdbc = JdbcClient.create(new SingleConnectionDataSource(c, true));
         var lock = new RepositorioControleColeta(jdbc);
         var estado = new EstadoColeta(jdbc);
