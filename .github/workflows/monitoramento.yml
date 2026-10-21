@@ -1,15 +1,18 @@
 name: Monitoramento
 
-# Verificacao externa de hora em hora (issue #29): site, API, disco, memoria e backup da VM.
+# Verificacao externa a cada 6 horas (issue #29): site, API, disco, memoria e backup da VM.
 # Problema abre (ou atualiza) UMA issue com a label "alerta" - o GitHub avisa o dono por e-mail -
 # e a volta ao normal fecha a issue sozinha.
 #
-# Por que de hora em hora e nao a cada 5 min: o repositorio e privado e cada execucao conta como
+# Por que a cada 6 h: o repositorio e privado e cada execucao conta como
 # 1 minuto da cota gratis do Actions (2000/mes), que ja e usada pela CI e pelo deploy. De hora em
-# hora sao ~720 min/mes. Monitor de minuto a minuto fica pra um servico externo (UptimeRobot).
+# hora eram ~720 min/mes; a cada 6 h sao ~120 (folga pedida em 20/10/2026). Monitor de minuto a
+# minuto fica pra um servico externo (UptimeRobot).
 on:
   schedule:
-    - cron: "17 * * * *"
+    # Horario em UTC: 03/09/15/21 UTC = 00:17, 06:17, 12:17 e 18:17 de Brasilia (UTC-3, sem horario
+    # de verao). A das 18h e a que o dono confere a noite.
+    - cron: "17 3,9,15,21 * * *"
   workflow_dispatch:
     inputs:
       simular_falha:
