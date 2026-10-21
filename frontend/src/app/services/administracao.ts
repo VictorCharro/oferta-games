@@ -111,6 +111,29 @@ export interface PerfilBloqueado {
   bloqueadoEm: string;
 }
 
+export type PeriodoAcessos = 'hoje' | '7d' | '30d';
+
+export interface ItemTopAcessos { nome: string; total: number; }
+export interface TotaisAcessos { visitantes: number; visualizacoes: number; visitas: number; rejeicoes: number; tempoTotalSegundos: number; }
+
+/** Resumo do Umami (aba Acessos). null = estatisticas ainda nao configuradas no servidor (204). */
+export interface ResumoAcessos {
+  periodo: PeriodoAcessos;
+  inicio: string;
+  fim: string;
+  atual: TotaisAcessos;
+  anterior: TotaisAcessos | null;
+  paginas: ItemTopAcessos[];
+  paises: ItemTopAcessos[];
+  origens: ItemTopAcessos[];
+  aparelhos: ItemTopAcessos[];
+  navegadores: ItemTopAcessos[];
+  sistemas: ItemTopAcessos[];
+  eventos: ItemTopAcessos[];
+  painelUrl: string;
+  atualizadoEm: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdministracaoService {
   private api = `${URL_API}/admin`;
@@ -128,6 +151,10 @@ export class AdministracaoService {
 
   async responderMensagemContato(id: number, resposta: string): Promise<void> {
     await firstValueFrom(this.http.post(`${this.api}/contato/${id}/responder`, { resposta }, { headers: await this.cabecalhosAutorizacao() }));
+  }
+
+  async consultarAcessos(periodo: PeriodoAcessos): Promise<ResumoAcessos | null> {
+    return firstValueFrom(this.http.get<ResumoAcessos | null>(`${this.api}/acessos?periodo=${periodo}`, { headers: await this.cabecalhosAutorizacao() }));
   }
 
   async listarErros(resolvidos = false): Promise<ErroRegistrado[]> {

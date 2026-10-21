@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import { GameSummary } from './game';
 import { URL_API } from '../configuracao/url-api';
 import { Moeda } from '../i18n/moeda';
+import { registrarJogoMonitorado } from './estatisticas';
 
 export interface FavoriteGame extends GameSummary {
   targetPrice: number | null;
@@ -154,7 +155,7 @@ export class FavoritesService {
     set.add(slug);
     this._slugs.next(set);
     this._list.next(this._list.value.map(g => g.slug === slug ? { ...g, targetPrice } : g));
-    if (novo) this._adicionado.next(slug);
+    if (novo) { this._adicionado.next(slug); registrarJogoMonitorado(); }
     // Aguarda leitura antiga descartada pela revisao antes de pedir o estado atualizado.
     await this.loadingPromise;
     await this.load();

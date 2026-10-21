@@ -32,3 +32,10 @@ api.ofertagames.com, api.163.176.220.243.sslip.io {
         lb_try_interval 500ms
     }
 }
+
+# Estatisticas (Umami, 20/10/2026): painel em stats.ofertagames.com (registro A na Hostinger
+# apontando pra esta VM) e destino do repasse /u/* da Vercel (ver frontend/vercel.json).
+stats.ofertagames.com {
+    encode zstd gzip
+    reverse_proxy umami:3000
+}

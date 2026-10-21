@@ -18,8 +18,9 @@ import {
 import { GameService, GameSummary } from '../../services/game';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
+import { AdminAcessos } from './acessos/admin-acessos';
 
-type Aba = 'geral' | 'moderacao' | 'mensagens' | 'erros' | 'coleta' | 'ferramentas';
+type Aba = 'geral' | 'acessos' | 'moderacao' | 'mensagens' | 'erros' | 'coleta' | 'ferramentas';
 type GrupoColeta = 'precos-steam' | 'detalhes-conquistas' | 'instant-gaming';
 type FiltroMensagem = 'todas' | MensagemContato['tipo'] | 'lidas';
 
@@ -46,16 +47,16 @@ interface ItemAtencao {
   acao: string;
 }
 
-const ABAS: Aba[] = ['geral', 'moderacao', 'mensagens', 'erros', 'coleta', 'ferramentas'];
+const ABAS: Aba[] = ['geral', 'acessos', 'moderacao', 'mensagens', 'erros', 'coleta', 'ferramentas'];
 
 /**
  * Painel de administracao (/admin/coleta): resumo no topo e abas por area — visao geral,
- * moderacao de perfis, mensagens do Fale conosco, coletas do catalogo e ferramentas.
+ * estatisticas de acesso (Umami), moderacao de perfis, mensagens do Fale conosco, coletas do catalogo e ferramentas.
  * A aba ativa fica na URL (?aba=) pra recarregar sem perder o lugar.
  */
 @Component({
   selector: 'app-admin-coleta',
-  imports: [CommonModule, FormsModule, AbasDeslizantes, EntradaAnimada],
+  imports: [CommonModule, FormsModule, AbasDeslizantes, EntradaAnimada, AdminAcessos],
   templateUrl: './admin-coleta.html',
   styleUrl: './admin-coleta.scss',
 })
@@ -69,6 +70,7 @@ export class AdminColeta implements OnInit, OnDestroy {
   private readonly ligarAnimacaoDeAba = afterNextRender(() => { this.animarTrocaDeAba = true; });
   readonly abas: Array<{ id: Aba; rotulo: string }> = [
     { id: 'geral', rotulo: 'Visão geral' },
+    { id: 'acessos', rotulo: 'Acessos' },
     { id: 'moderacao', rotulo: 'Moderação' },
     { id: 'mensagens', rotulo: 'Mensagens' },
     { id: 'erros', rotulo: 'Erros' },

@@ -68,6 +68,14 @@ app:
     whatsapp:
       telefone: ${ALERTA_WHATSAPP_TELEFONE:}
       apikey: ${ALERTA_WHATSAPP_APIKEY:}
+  # Estatisticas de acesso (Umami na VM, aba "Acessos" do admin). URL interna do container, usuario
+  # so-leitura e id do site no Umami. Vazio desliga a aba sem quebrar nada. Ver acessos.ClienteUmami.
+  umami:
+    url: ${UMAMI_URL:}
+    usuario: ${UMAMI_USUARIO:}
+    senha: ${UMAMI_SENHA:}
+    website-id: ${UMAMI_WEBSITE_ID:}
+    painel-url: ${UMAMI_PAINEL_URL:https://stats.ofertagames.com}
   # UIDs (auth.users) com acesso a /api/admin/**, separados por virgula. Ver Administradores.
   admin:
     user-ids: ${ADMIN_USER_IDS:}

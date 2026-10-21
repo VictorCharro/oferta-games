@@ -1,0 +1,59 @@
+<div class="acessos">
+  <header class="topo">
+    <div class="periodos" role="group" aria-label="Período">
+      <button *ngFor="let p of periodos" type="button" class="filtro" [class.ativo]="periodo === p.id"
+        [attr.aria-pressed]="periodo === p.id" (click)="escolher(p.id)">{{ p.rotulo }}</button>
+    </div>
+    <div class="topo-direita">
+      <small *ngIf="resumo && !carregando">atualizado às {{ resumo.atualizadoEm | date:'HH:mm' }} · cache de 5 min</small>
+      <a *ngIf="resumo?.painelUrl as url" class="btn-outline pequeno" [href]="url" target="_blank" rel="noopener">Abrir painel completo ↗</a>
+    </div>
+  </header>
+
+  <p class="estado" *ngIf="carregando && !resumo"><span class="spinner"></span> Carregando estatísticas…</p>
+  <p class="estado erro" *ngIf="erro">{{ erro }} <button type="button" class="btn-outline pequeno" (click)="carregar()">Tentar de novo</button></p>
+  <p class="estado" *ngIf="naoConfigurado && !carregando">As estatísticas ainda não estão ligadas no servidor (variáveis <code>UMAMI_*</code> vazias).</p>
+
+  <ng-container *ngIf="resumo as r">
+    <div class="totais" [class.atualizando]="carregando">
+      <div class="total">
+        <span>Visitantes</span>
+        <strong>{{ r.atual.visitantes | number }}</strong>
+        <small *ngIf="variacao(r.atual.visitantes, r.anterior?.visitantes) as v" [class.sobe]="v > 0" [class.desce]="v < 0">
+          {{ v > 0 ? '+' : '' }}{{ v }}% vs. período anterior
+        </small>
+      </div>
+      <div class="total">
+        <span>Visualizações</span>
+        <strong>{{ r.atual.visualizacoes | number }}</strong>
+        <small *ngIf="variacao(r.atual.visualizacoes, r.anterior?.visualizacoes) as v" [class.sobe]="v > 0" [class.desce]="v < 0">
+          {{ v > 0 ? '+' : '' }}{{ v }}% vs. período anterior
+        </small>
+      </div>
+      <div class="total">
+        <span>Tempo médio por visita</span>
+        <strong>{{ tempoMedio(r) }}</strong>
+        <small>{{ r.atual.visitas | number }} visitas</small>
+      </div>
+      <div class="total">
+        <span>Saíram na 1ª página</span>
+        <strong>{{ rejeicao(r) }}</strong>
+        <small>taxa de rejeição</small>
+      </div>
+    </div>
+
+    <div class="grade">
+      <section class="bloco" *ngFor="let b of blocos">
+        <h3>{{ b.titulo }}</h3>
+        <p class="sem-dados" *ngIf="!b.itens.length">Sem dados no período.</p>
+        <ol>
+          <li *ngFor="let i of b.itens" [title]="i.rotulo">
+            <span class="barra" [style.width.%]="i.fracao * 100"></span>
+            <span class="nome">{{ i.rotulo }}</span>
+            <span class="valor">{{ i.total | number }}</span>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </ng-container>
+</div>

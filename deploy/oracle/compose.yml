@@ -72,6 +72,27 @@ services:
     image: oferta-games-backend:green
     container_name: oferta-games-backend-green
 
+  # Umami (20/10/2026): estatisticas de acesso (aba "Acessos" do admin e stats.ofertagames.com).
+  # Banco "umami" dentro do catalogo-db, com role propria (criada a mao, ver doc.md "Estatisticas
+  # de acesso"); nao toca nas tabelas do catalogo. O site manda as visitas por ofertagames.com/u/*,
+  # que a Vercel repassa pra ca: o IP de quem visitou chega em x-vercel-forwarded-for (o
+  # X-Forwarded-For o Caddy reescreve com o IP da Vercel), dai CLIENT_IP_HEADER.
+  umami:
+    image: ghcr.io/umami-software/umami:3.4.0
+    container_name: oferta-games-umami
+    restart: unless-stopped
+    depends_on:
+      catalogo-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@catalogo-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET}
+      CLIENT_IP_HEADER: x-vercel-forwarded-for
+      DISABLE_TELEMETRY: "1"
+    mem_limit: 512m
+    expose:
+      - "3000"
+
   caddy:
     image: caddy:2-alpine
     container_name: oferta-games-caddy

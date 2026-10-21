@@ -32,6 +32,7 @@ import { StatusResposta } from '../../services/status-resposta';
 import { irParaLogin } from '../../services/ir-para-login';
 import { AvisosService } from '../../services/avisos';
 import { mensagemMeta } from '../../services/mensagem-monitoramento';
+import { registrarLojaClicada } from '../../services/estatisticas';
 import { MudancaOferta, compararOfertas } from './comparar-ofertas';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
@@ -133,6 +134,11 @@ export class GameDetail implements OnInit, OnDestroy {
     private seo: SeoService,
     private avisos: AvisosService
   ) {}
+
+  /** Estatisticas: clique que leva pra loja (a conversao do site). */
+  lojaClicada(loja: string | null | undefined) {
+    registrarLojaClicada(loja);
+  }
 
   // A capa acompanha a altura do cartao de ficha tecnica (medida em runtime, ja que o conteudo do
   // cartao varia por jogo) mantendo a proporcao real da propria imagem - so assim da pra encher a

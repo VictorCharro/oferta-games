@@ -32,6 +32,8 @@
     { "source": "/sitemap.xml", "destination": "https://api.ofertagames.com/sitemap.xml" },
     { "source": "/sitemap-estatico.xml", "destination": "https://api.ofertagames.com/sitemap-estatico.xml" },
     { "source": "/sitemap-jogos-(.*).xml", "destination": "https://api.ofertagames.com/sitemap-jogos-$1.xml" },
+    { "source": "/u/script.js", "destination": "https://stats.ofertagames.com/script.js" },
+    { "source": "/u/api/send", "destination": "https://stats.ofertagames.com/api/send" },
     { "source": "/(.*)", "destination": "/api" }
   ]
 }

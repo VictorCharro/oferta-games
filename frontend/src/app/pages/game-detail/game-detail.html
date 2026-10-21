@@ -25,6 +25,7 @@
             target="_blank"
             rel="noopener"
             class="hero-cta-oferta"
+            (click)="lojaClicada(bestOffer(game.offers)?.storeName)"
           >{{ 'Ver oferta' | t }}<ng-container *ngIf="bestOffer(game.offers)?.storeName as loja"> {{ 'na {loja}' | t: { loja: loja } }}</ng-container></a>
           <div class="hero-actions">
             <div class="refresh-group">
@@ -159,7 +160,7 @@
           <span>{{ 'Preço Atual' | t }}</span>
           <span></span>
         </div>
-        <a *ngFor="let offer of game.offers" class="offer-row" [href]="offer.url" target="_blank" rel="noopener"
+        <a *ngFor="let offer of game.offers" class="offer-row" [href]="offer.url" target="_blank" rel="noopener" (click)="lojaClicada(offer.storeName)"
            [class.preco-caiu]="mudancaDaOferta(offer.storeName) === 'caiu'"
            [class.preco-subiu]="mudancaDaOferta(offer.storeName) === 'subiu'"
            [class.oferta-nova]="mudancaDaOferta(offer.storeName) === 'nova'">

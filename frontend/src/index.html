@@ -84,6 +84,11 @@
   <!-- Vercel Speed Insights: Core Web Vitals (LCP, INP, CLS) medidos no navegador de quem visita.
        Mesmo esquema acima, no lugar do pacote @vercel/speed-insights. -->
   <script defer src="/_vercel/speed-insights/script.js"></script>
+  <!-- Umami (20/10/2026): estatisticas de acesso da aba "Acessos" do admin, sem cookie. Servido
+       pelo proprio dominio (/u/*, repassado pela Vercel pro Umami da VM; ver vercel.json): passa
+       pela CSP 'self' e escapa da maioria dos bloqueadores. data-domains: so conta no dominio
+       oficial (localhost e previas da Vercel ficam de fora). O id do site e publico por natureza. -->
+  <script defer src="/u/script.js" data-website-id="7724fa8f-a975-4f2d-a75f-bcf9587787dd" data-domains="ofertagames.com"></script>
 </head>
 <body>
   <app-root></app-root>

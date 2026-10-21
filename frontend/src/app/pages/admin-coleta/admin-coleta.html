@@ -85,6 +85,11 @@
     </section>
 
     <!-- ===== Moderacao ===== -->
+    <!-- ===== Acessos (Umami) ===== -->
+    <section *ngIf="abaAtiva === 'acessos'" [appEntradaAnimada]="animarTrocaDeAba">
+      <app-admin-acessos></app-admin-acessos>
+    </section>
+
     <section *ngIf="abaAtiva === 'moderacao'" class="painel" [appEntradaAnimada]="animarTrocaDeAba">
       <header class="painel-topo">
         <h2>Denúncias abertas</h2>
