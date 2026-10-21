@@ -1,6 +1,6 @@
 import { ErrorHandler, LOCALE_ID, NgModule, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { RelatorErros } from './configuracao/relator-erros';
-import { BrowserModule, provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { BrowserModule, provideClientHydration } from '@angular/platform-browser';
 import { APP_BASE_HREF, CommonModule, registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
@@ -73,7 +73,9 @@ registerLocaleData(localePt);
     { provide: RouteReuseStrategy, useExisting: ReusoDeRotas },
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: RelatorErros },
-    provideClientHydration(withEventReplay()),
+    // Sem withEventReplay (20/10/2026): ele injeta scripts inline no HTML do SSR e a CSP (script-src
+    // 'self', #41) os bloqueia. So perde a repeticao de clique dado antes da hidratacao.
+    provideClientHydration(),
     provideHttpClient(withFetch(), withInterceptors([tokenSsrInterceptor])),
   ],
   bootstrap: [App],
