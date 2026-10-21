@@ -21,4 +21,16 @@ public class ConfiguracaoHttp {
     factory.setReadTimeout(resposta);
     return factory;
   }
+
+  /**
+   * Mesmos limites, mas so HTTP/1.1. O cliente do Java, em http:// (sem TLS), tenta subir pra HTTP/2
+   * com `Upgrade: h2c`; servidores que nao aceitam isso (o Umami, em Node) fecham a conexao sem
+   * responder ("header parser received no bytes"). Pra servico interno da rede do Docker.
+   */
+  public static JdkClientHttpRequestFactory factoryHttp11(Duration conexao, Duration resposta) {
+    var client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(conexao).build();
+    var factory = new JdkClientHttpRequestFactory(client);
+    factory.setReadTimeout(resposta);
+    return factory;
+  }
 }

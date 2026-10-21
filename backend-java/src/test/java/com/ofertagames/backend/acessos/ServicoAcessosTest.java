@@ -25,16 +25,20 @@ class ServicoAcessosTest {
   private final AtomicInteger logins = new AtomicInteger();
   /** Quantas proximas leituras respondem 401 (token expirado). */
   private final AtomicInteger expirar = new AtomicInteger();
+  /** Pedidos que chegaram com Upgrade: h2c (o cliente Java tenta HTTP/2 em conexao sem TLS). */
+  private final AtomicInteger comUpgrade = new AtomicInteger();
 
   @BeforeEach
   void subirUmamiFalso() throws IOException {
     umami = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     umami.createContext("/api/auth/login", ex -> {
+      if (ex.getRequestHeaders().containsKey("Upgrade")) comUpgrade.incrementAndGet();
       logins.incrementAndGet();
       responder(ex, 200, "{\"token\":\"t" + logins.get() + "\"}");
     });
     umami.createContext("/api/websites/site-1/", ex -> {
       chamadas.add(ex.getRequestURI().toString());
+      if (ex.getRequestHeaders().containsKey("Upgrade")) comUpgrade.incrementAndGet();
       if (expirar.getAndUpdate(n -> Math.max(0, n - 1)) > 0) {
         responder(ex, 401, "{}");
       } else if (ex.getRequestURI().getPath().endsWith("/stats")) {
@@ -72,6 +76,13 @@ class ServicoAcessosTest {
     assertEquals("https://stats.exemplo.test", resumo.painelUrl());
     assertEquals(Instant.parse("2026-10-13T15:00:00Z"), resumo.inicio());
     assertEquals(1, logins.get());
+  }
+
+  /** Em producao o Umami (Next.js) fecha a conexao sem responder quando o pedido traz Upgrade: h2c. */
+  @Test
+  void falaHttp11SemPedirUpgradeParaH2c() {
+    servico(Instant.parse("2026-10-20T15:00:00Z")).resumo(Periodo.SETE_DIAS);
+    assertEquals(0, comUpgrade.get());
   }
 
   @Test

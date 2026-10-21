@@ -1,5 +1,7 @@
 package com.ofertagames.backend.acessos;
 
+import com.ofertagames.backend.configuracao.ConfiguracaoHttp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +30,10 @@ class ClienteUmami {
       @Value("${app.umami.usuario:}") String usuario,
       @Value("${app.umami.senha:}") String senha,
       @Value("${app.umami.website-id:}") String websiteId) {
-    this.http = url.isBlank() ? null : http.baseUrl(url.endsWith("/") ? url.substring(0, url.length() - 1) : url).build();
+    this.http = url.isBlank() ? null : http
+        .baseUrl(url.endsWith("/") ? url.substring(0, url.length() - 1) : url)
+        .requestFactory(ConfiguracaoHttp.factoryHttp11(Duration.ofSeconds(5), Duration.ofSeconds(20)))
+        .build();
     this.usuario = usuario;
     this.senha = senha;
     this.websiteId = websiteId;
