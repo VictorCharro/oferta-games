@@ -2,41 +2,76 @@
   position: relative;
 }
 
-// Enquanto a capa ainda nao assentou (imagem/ficha-tecnica/fontes), o conteudo real fica montado
-// e mensuravel no DOM (senao a medicao nunca teria como acontecer) mas invisivel - o skeleton
-// abaixo cobre por cima, do tamanho exato do conteudo real, sem esticar a pagina. Quando fica
-// pronto, o skeleton some e o conteudo real aparece direto, ja no tamanho final (sem crescer).
-.page-content.medindo {
-  visibility: hidden;
+// A pagina do jogo controla a propria largura (faixa de fundo em tela cheia + conteudo numa coluna
+// central), entao zera o recuo padrao de .page-content so aqui dentro.
+.game-detail-wrap > .page-content { padding: 0; max-width: none; }
+
+// Tudo abaixo da faixa do topo fica numa coluna central de 1080px (desenho aprovado em 24/10/2026).
+.detalhe-container {
+  max-width: 1264px; // 1200px de conteudo + 2 x 32px de respiro: a mesma largura do Instant Gaming
+  margin: 0 auto;
+  padding: 0 32px 56px;
 }
 
-.game-detail-wrap > .loading-state {
+// Faixa do topo: a arte do jogo em tela cheia, ATRAS da barra de topo (que e transparente no alto).
+// A margem negativa puxa a faixa pra cima do padding que o .app-main reserva pra barra.
+.game-hero {
+  position: relative;
+  margin-top: calc(var(--topbar-h) * -1);
+  padding: calc(var(--topbar-h) + 24px) 0 40px;
+  margin-bottom: 8px;
+}
+
+// A arte fica num filho com overflow:hidden (e nao na propria faixa) pra o desfoque nao vazar pra
+// fora da tela e pra os menus que abrem sobre a caixa de compra nao serem cortados.
+.hero-arte {
   position: absolute;
   inset: 0;
-}
+  overflow: hidden;
+  pointer-events: none;
 
-.game-hero {
-  border-radius: var(--border-radius);
-  background-size: cover;
-  background-position: center;
-  margin-bottom: 32px;
-
-  .hero-overlay {
-    border-radius: var(--border-radius);
-    background: linear-gradient(90deg, rgba(8,13,24,0.97) 40%, rgba(8,13,24,0.4) 100%);
-    padding: 48px;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -24px;
+    background: var(--arte) center 25% / cover;
+    filter: blur(5px) brightness(0.8) saturate(1.15);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 13, 24, 0.55) 0%, rgba(8, 13, 24, 0.12) 22%, rgba(8, 13, 24, 0.3) 45%, rgba(8, 13, 24, 0.85) 80%, var(--bg-primary) 100%);
   }
 }
 
+.hero-overlay { position: relative; }
+
 .hero-content {
   display: grid;
-  // Coluna da capa encolhivel (min 160px) e coluna do meio com um minimo confortavel pro bloco de
-  // titulo/preco/botoes nao quebrar linha: quando falta espaco, o proprio grid encolhe a capa ate
-  // esse limite. Isso substitui o calculo de "orcamento de largura" que o componente fazia em JS
-  // medindo .hero-content - medida circular que gerava loop de ResizeObserver (ver game-detail.ts).
-  grid-template-columns: minmax(160px, auto) minmax(330px, 1fr) auto;
-  gap: 32px;
+  // Midia grande a esquerda e a caixa de compra a direita. A caixa e mais estreita que a do Instant
+  // Gaming (524px de 1200): 36% (ate 432px) deixa a midia maior. align-items:stretch estica a caixa
+  // ate o fim das miniaturas, que e o que alinha as duas colunas por baixo.
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 36%, 432px);
+  gap: 40px;
   align-items: stretch;
+  max-width: 1264px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.hero-midia { min-width: 0; }
+
+// A midia (trailer e capturas) usa os estilos .about-media-* mais abaixo; aqui so o acabamento do topo.
+.hero-midia .about-media-main {
+  border: 1px solid var(--border-color);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+// Capa do catalogo (sem trailer/capturas): inteira, sem cortar, sobre fundo escuro.
+.about-media-main img.hero-capa-reserva {
+  object-fit: contain;
+  background: #000;
 }
 
 .hero-facts {
@@ -91,39 +126,16 @@
   margin-top: 2px;
 }
 
-@media (max-width: 900px) {
-  .hero-content { grid-template-columns: 1fr; }
-  .hero-facts { width: 100%; }
+// Versao botao ("Ver mais" -> aba Sobre): so tira o visual de botao, o resto e do link acima.
+.hero-fact-mais {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-purple);
+  font-family: inherit;
+  cursor: pointer;
 }
-
-.hero-cover-wrap {
-  // So a LARGURA ideal vem via [style] do componente (altura da ficha tecnica x proporcao real da
-  // imagem - ver game-detail.ts). A altura sai daqui, por aspect-ratio, e max-width deixa o grid
-  // encolher a capa quando falta espaco - encolhendo, a altura acompanha sozinha e a imagem
-  // continua sem cortar nem sobrar borda.
-  align-self: center;
-  aspect-ratio: var(--cover-ratio, 2.1);
-  max-width: 100%;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.hero-cover {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-@media (max-width: 900px) {
-  // Layout empilhado: a largura ideal calculada pra linha lado a lado nao vale aqui, entao ignora
-  // o valor em px vindo do [style] (!important vence estilo inline) e ocupa a largura toda - a
-  // altura continua saindo do aspect-ratio da regra base.
-  .hero-cover-wrap { width: 100% !important; }
-}
-
 .hero-info {
   display: flex;
   flex-direction: column;
@@ -142,6 +154,54 @@
   gap: 4px;
   .label { font-size: 12px; color: rgba(255,255,255,0.65); text-transform: uppercase; letter-spacing: 1px; }
   .large { font-size: 28px; }
+}
+
+// Selos acima do preco: a loja com o logo e o "melhor preco" em destaque (24/10/2026).
+.hero-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.selo-loja,
+.selo-melhor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.selo-loja {
+  padding: 5px 12px 5px 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: #e2e8f0;
+
+  img { width: 22px; height: 22px; border-radius: 6px; object-fit: contain; flex-shrink: 0; }
+}
+
+.selo-melhor {
+  padding: 8px 12px;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  color: var(--color-green);
+  font-weight: 700;
+}
+
+// Selo de desconto ao lado do preco (como o "-23%" do Instant Gaming).
+.selo-desconto {
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--color-green);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .hero-best-price-row {
@@ -450,6 +510,111 @@
 
 // "Atualizar preços" em andamento: o ↻ aparece (no desktop ele e escondido) e gira ate os precos
 // novos chegarem na tela. O resultado sai num aviso (AvisosService), nao mais num texto fixo aqui.
+// Caixa de compra (computador, 24/10/2026): card a direita da midia, com o preco grande, o botao de
+// oferta em destaque e as acoes em linha. No celular valem as regras do bloco mobile mais abaixo.
+@media (min-width: 901px) {
+  .hero-info {
+    align-self: stretch;
+    justify-content: center;
+    gap: 16px;
+    padding: 28px;
+    // Sem borda: a cor de card de antes comeca forte no alto e vai sumindo ate virar a cor do fundo da
+    // pagina, onde a arte tambem termina (ver .hero-arte::after). Assim a caixa se mistura com o que vem embaixo.
+    background: linear-gradient(180deg, var(--bg-card) 0%, rgba(17, 24, 39, 0.9) 35%, rgba(8, 13, 24, 0) 100%);
+    border: 0;
+    border-radius: var(--border-radius);
+
+    h1 { font-size: 26px; line-height: 1.2; font-weight: 700; text-shadow: none; }
+  }
+
+  // Tudo centralizado, como no Instant Gaming. O conjunto (titulo, selos, preco, botao, acoes) fica junto no
+  // meio da caixa esticada (justify-content:center): com titulo curto sobra espaco igual em cima e embaixo.
+  .hero-info { text-align: center; }
+  .hero-selos { justify-content: center; margin-bottom: 0; }
+  .hero-best { align-items: center; }
+  // Preco, preco regular riscado e selo de desconto SEMPRE na mesma linha (nowrap); o preco encolhe por
+  // tamanho do texto (tamanhoPrecoHeroi) em vez de o selo cair pra linha de baixo.
+  .hero-best-price-row { justify-content: center; flex-wrap: nowrap; align-items: center; gap: 10px; }
+  .hero-best-price-row .price-original,
+  .hero-best-price-row .selo-desconto { white-space: nowrap; flex-shrink: 0; }
+  .hero-best .large.preco-m { font-size: 40px; }
+  .hero-best .large.preco-p { font-size: 33px; }
+  .hero-best .voucher-badge { align-self: center; }
+  .hero-best .large { font-size: 48px; font-weight: 800; line-height: 1.05; }
+
+  .hero-cta-oferta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 54px;
+    border-radius: 12px;
+    background: var(--color-purple);
+    color: #04283a;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(41, 168, 224, 0.28);
+    transition: background var(--dur-rapido), transform var(--dur-rapido);
+    &:hover { background: var(--color-purple-hover); }
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  // Ordem do desenho: Favoritar, Monitorar, Lista e, embaixo, Atualizar precos.
+  .detail-profile-favorite-btn { order: 1; }
+  .detail-monitor { order: 2; }
+  .detail-collections { order: 3; }
+  .refresh-group { order: 4; grid-column: 1 / -1; }
+  .detail-monitor,
+  .detail-collections { width: 100%; }
+
+  .detail-monitor .detail-monitor-btn,
+  .detail-profile-favorite-btn,
+  .detail-collections .detail-collections-btn {
+    width: 100%;
+    height: 44px;
+    padding: 0 8px;
+    gap: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-input);
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    transform: none;
+    &:hover { border-color: var(--color-purple); background: rgba(41, 168, 224, 0.12); transform: none; }
+  }
+  .detail-monitor .detail-monitor-btn.active,
+  .detail-collections .detail-collections-btn.active { border-color: var(--color-purple); background: rgba(41, 168, 224, 0.16); }
+  .detail-profile-favorite-btn.active { border-color: #ec5a91; background: rgba(236, 90, 145, 0.14); }
+
+  // Rotulos ao lado dos icones (no desktop antigo eram so icone).
+  .hero-actions .btn-label-text { display: inline; font-size: 13px; font-weight: 600; color: #e2e8f0; }
+
+  // "Atualizar precos" vira um link discreto embaixo, nao um botao grande.
+  .refresh-btn {
+    margin: 0 auto;
+    border: 0 !important;
+    background: none !important;
+    padding: 4px 8px;
+    color: var(--text-secondary) !important;
+    font-size: 13px;
+    &:hover { color: var(--color-purple) !important; }
+    .btn-icon-glyph { display: inline-block; margin-right: 6px; }
+  }
+
+  // Os menus abrem dentro da largura da caixa de compra: o de monitorar centralizado no botao do
+  // meio, o das listas alinhado a direita do ultimo botao.
+  .detail-meta-menu { left: 50%; transform: translateX(-50%); }
+  .detail-collections-menu { left: auto; right: 0; }
+}
+
+
 .refresh-btn.atualizando .btn-icon-glyph {
   display: inline-block;
   margin-right: 6px;
@@ -469,32 +634,29 @@
 // decide e a ordem no arquivo, e as regras base (".btn-label-text { display:none }" etc) tambem
 // precisam ficar ANTES daqui pra este bloco conseguir reverter pra "display:block" em mobile.
 @media (max-width: 900px) {
-  // [style.backgroundImage] e inline, so !important vence. Sem o fundo com a capa esticada atras
-  // do texto, mais limpo e mais parecido com os outros cards mobile do site (banner da home,
-  // .deal-card): capa solida no topo, texto embaixo, sem nada competindo atras.
-  .game-hero {
-    background-image: none !important;
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-color);
-  }
+  // Celular: sem a faixa de fundo; a midia fica no topo de um card e a area de compra embaixo.
+  .hero-arte { display: none; }
 
-  // Capa sangrando ate a borda do card (mockup aprovado), sem o "gutter" que o padding do
-  // .hero-overlay criava. Repete o prefixo ".game-hero" pra bater a especificidade da regra
-  // aninhada la em cima — um ".hero-overlay" flat nunca venceria.
-  .game-hero .hero-overlay {
-    background: none;
+  .game-hero {
+    margin: 0 16px 16px;
     padding: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
   }
 
   .hero-content {
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
+    padding: 0;
   }
 
-  .hero-cover-wrap {
-    border-radius: var(--border-radius) var(--border-radius) 0 0;
+  .hero-midia .about-media-main {
+    border: 0;
     box-shadow: none;
-    margin: 0;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
   }
+  .hero-midia .about-media-thumbs { padding: 8px 12px 0; margin-top: 0; }
 
   .hero-info {
     padding: 16px;
@@ -504,6 +666,8 @@
   .hero-info h1 {
     font-size: 22px;
   }
+
+  .detalhe-container { padding: 0 16px 40px; }
 
   // Base (desktop) usa uppercase+letter-spacing pro rotulo "MELHOR PREÇO" — no mockup aprovado
   // e "Melhor preço" normal, mais discreto ao lado do nome da loja.
@@ -607,6 +771,9 @@
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   background: var(--bg-card);
+  // Fica no lugar (nao acompanha a rolagem): o dono testou a versao fixa e preferiu assim. O scroll-margin-top
+  // deixa o botao "Ver todas" / "Ver descricao" parar com a barra visivel, sem ficar escondida atras da barra de topo.
+  scroll-margin-top: calc(var(--topbar-h) + 8px);
   // Os 4 rotulos (Precos/Sobre/Review/Conquistas) nao cabem lado a lado abaixo de ~430px de
   // largura util. Em vez de encolher/quebrar o texto (ilegivel em botao de aba), rola
   // horizontalmente — mesmo padrao ja usado nos carrosseis de cards do site (scrollbar-width:none
@@ -688,7 +855,7 @@
 
 .about-section {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
 }
 
@@ -769,6 +936,8 @@
   gap: 8px;
   margin-top: 10px;
   overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 .about-media-thumb {
@@ -1790,17 +1959,18 @@
   align-items: start;
 
   &.com-grafico {
-    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
   }
 }
 
-@media (max-width: 900px) {
+// Abaixo de 1100px a tabela precisa da largura toda: o grafico desce pra baixo dela.
+@media (max-width: 1100px) {
   .precos-split.com-grafico { grid-template-columns: 1fr; }
 }
 
 .precos-split.com-grafico .offer-header,
 .precos-split.com-grafico .offer-row {
-  grid-template-columns: minmax(140px, 220px) repeat(4, minmax(70px, 1fr)) 64px;
+  grid-template-columns: minmax(120px, 200px) repeat(4, minmax(78px, 1fr)) 88px;
   padding-left: 16px;
   padding-right: 16px;
   gap: 10px;
@@ -1818,7 +1988,8 @@
 }
 
 .precos-split.com-grafico .offer-platforms .platform-chip span { display: none; }
-.precos-split.com-grafico .offer-cta { font-size: 11px; }
+// "Ver oferta" um pouco maior que os 11px originais (a pedido do dono); valores mantem os tamanhos de antes.
+.precos-split.com-grafico .offer-cta { font-size: 13px; }
 
 .price-chart-card {
   background: var(--bg-card);
@@ -2118,6 +2289,35 @@
   .offer-cta { order: 5; flex-basis: 100%; text-align: right !important; }
 }
 
+// Secao "Sobre {jogo}" da aba Precos (texto pro Google e pra quem le: ver sobre-jogo.ts). Texto a
+// esquerda e a ficha tecnica a direita, como no desenho aprovado.
+.sobre-resumo {
+  display: grid;
+  // Mesmas colunas e espaco da tabela de precos + historico logo acima (.precos-split.com-grafico),
+  // pra a ficha tecnica ficar do tamanho do grafico.
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 40px;
+
+  h2 { font-size: 20px; font-weight: 700; margin: 0 0 12px; }
+  p { margin: 0 0 12px; line-height: 1.65; }
+  .sobre-resumo-fatos { color: var(--text-primary); }
+  .sobre-resumo-texto { color: var(--text-secondary); }
+  .sobre-resumo-mais { margin-top: 4px; }
+  .hero-facts { width: auto; }
+}
+
+@media (max-width: 900px) {
+  .sobre-resumo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 28px;
+    // A ficha tecnica agora mora aqui: o recuo lateral que ela tinha no topo do celular sai.
+    .hero-facts { margin: 0; }
+  }
+}
+
 .dlc-section {
   margin-top: 32px;
 
@@ -2128,7 +2328,21 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 20px;
+
+  // Recolhida: so a primeira fileira ocupa espaco. As demais linhas ficam com altura 0 e os cards delas
+  // invisiveis (visibility, pra nao receber foco de teclado), mas continuam no HTML. overflow:clip com
+  // margem pra o card da fileira de cima poder subir no hover sem ser cortado.
+  &.recolhida {
+    grid-template-rows: auto;
+    grid-auto-rows: 0;
+    row-gap: 0;
+    overflow: clip;
+    overflow-clip-margin: 16px;
+  }
+  .fora-da-fileira { visibility: hidden; }
 }
+
+.dlc-expandir { margin: 16px auto 0; display: block; }
 
 .skeleton-hero {
   height: 340px;
@@ -2194,4 +2408,34 @@
   0% { transform: scale(1); }
   25% { transform: scale(1.08); text-shadow: 0 0 18px rgba(74, 222, 128, 0.55); }
   100% { transform: scale(1); text-shadow: none; }
+}
+
+// Resumo de avaliacoes e conquistas: dois blocos de 50% logo abaixo do "Sobre"; "Ver todas" abre a aba.
+.resumo-duplo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 40px;
+}
+.resumo-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
+  .resumo-valor { font-size: 40px; font-weight: 800; line-height: 1; color: var(--color-green); }
+  .resumo-linha { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .resumo-barra { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--bg-card-hover); }
+  .resumo-barra .positive { background: var(--color-green); }
+  .resumo-barra .negative { background: #f87171; }
+  .resumo-ver { background: none; border: 0; padding: 0; color: var(--accent, #38bdf8); font-weight: 600; cursor: pointer; font-size: 14px; }
+}
+@media (max-width: 760px) {
+  .resumo-duplo { grid-template-columns: 1fr; }
 }

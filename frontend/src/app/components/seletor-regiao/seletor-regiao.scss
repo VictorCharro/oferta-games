@@ -13,7 +13,7 @@
   cursor: pointer;
   transition: background var(--dur-rapido);
 
-  &:hover, &[aria-expanded="true"] { background: var(--bg-card); }
+  &:hover, &[aria-expanded="true"] { background: var(--fundo-barra-destaque); }
   &:focus-visible { outline: 2px solid var(--color-purple); outline-offset: 2px; }
 }
 

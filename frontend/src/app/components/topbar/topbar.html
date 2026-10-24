@@ -1,18 +1,19 @@
-<header class="topbar" [class.busca-mobile-aberta]="buscaMobileAberta">
+<header class="topbar" [class.busca-aberta]="buscaAberta" [class.busca-fechando]="buscaFechando" [class.rolou]="rolou">
   <button type="button" class="hamburger-btn" (click)="menuMobile.toggle()" [attr.aria-label]="'Abrir menu' | t">☰</button>
 
-  <!-- So visivel em mobile (ver @media) — em desktop a marca fica so na sidebar, que ali e sempre
-       visivel. Em mobile a sidebar vira drawer escondido, entao sem isto nao sobra nenhuma marca
-       "Oferta Games" na tela por padrao. -->
-  <a class="topbar-logo-mobile" routerLink="/">
+  <!-- Marca: unica em qualquer tamanho (no computador nao ha mais menu lateral com o logo). -->
+  <a class="topbar-marca" routerLink="/">
     <img src="logo.png" [alt]="'Oferta Games' | t" />
   </a>
 
-  <!-- So visivel em mobile: abre a busca em vez de ocupar espaco fixo na topbar o tempo todo (era
-       o que espremia o campo a ponto do placeholder truncar pra uma letra so). -->
-  <button type="button" class="search-toggle-btn" (click)="abrirBuscaMobile()" [attr.aria-label]="'Pesquisar' | t">
-    <img src="pesquisar.png" alt="" />
-  </button>
+  <!-- Meio da barra: navegacao (so computador; no celular o menu e a gaveta) e a lupa. A lupa abre a
+       busca por cima da navegacao, ja com o cursor no campo (atalho: / ou Ctrl+K). -->
+  <div class="topbar-centro">
+    <app-menu-principal class="topbar-nav"></app-menu-principal>
+    <button type="button" class="search-toggle-btn" [class.com-filtro]="!!searchQuery.trim() && !buscaAberta" (click)="abrirBusca()" [attr.aria-label]="'Pesquisar' | t" [title]="('Pesquisar' | t) + ' ( / )'">
+      <img src="pesquisar.png" alt="" />
+    </button>
+  </div>
 
   <div class="search-wrapper">
     <img class="search-icon" src="pesquisar.png" [alt]="'Pesquisar' | t" />
@@ -29,8 +30,8 @@
       (keydown)="onSearch($event)"
       class="search-input"
     />
-    <!-- So visivel em mobile, com a busca aberta — fecha e volta a mostrar hamburguer/logo/acoes. -->
-    <button type="button" class="search-close-btn" (click)="fecharBuscaMobile()" [attr.aria-label]="'Fechar busca' | t">✕</button>
+    <!-- Com a busca aberta: fecha e volta a mostrar menu/logo/acoes (Esc tambem fecha). -->
+    <button type="button" class="search-close-btn" (click)="fecharBusca()" [attr.aria-label]="'Fechar busca' | t">✕</button>
     <div class="search-suggestions" *ngIf="showSuggestions" animate.enter="menu-entrar" animate.leave="menu-sair">
       <a *ngFor="let g of suggestions" class="suggestion-item" [routerLink]="['/jogo', g.slug]" (click)="closeSuggestions()">
         <img [src]="g.coverUrl || 'no-cover.svg'" [alt]="g.title" />

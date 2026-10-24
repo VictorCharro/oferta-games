@@ -5,6 +5,8 @@
   --bg-sidebar: #0B1220;
   --bg-card: #111827;
   --bg-card-hover: #1a2234;
+  // Fundo de item da barra de topo em hover/ativo (menu, bandeira, sino, perfil, lupa): branco clarinho, nao azul.
+  --fundo-barra-destaque: rgba(255, 255, 255, 0.13);
   --bg-input: #1a2234;
   --color-purple: #29A8E0;
   --color-purple-hover: #1a8fc4;
@@ -18,6 +20,8 @@
   --border-radius: 16px;
   --border-radius-sm: 8px;
   --border-radius-xs: 6px;
+  // Altura da barra de topo fixa (ver topbar.scss); o conteudo da pagina comeca abaixo dela.
+  --topbar-h: 72px;
 
   // Movimento (26/09/2026). Tres duracoes pro site inteiro, no lugar das 11 que existiam soltas
   // (0.1s, .15s, 0.18s, 0.2s, 0.25s...). Regra de uso: rapido pra hover/foco/cor, medio pra
@@ -28,6 +32,10 @@
   --dur-lento: 300ms;
   --curva-entrada: cubic-bezier(0.2, 0, 0, 1);
   --curva-saida: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (max-width: 900px) {
+  :root { --topbar-h: 64px; }
 }
 
 // O site so tem tema escuro (16/10/2026: o tema claro foi removido a pedido do dono, que nao
@@ -466,7 +474,10 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
   a { flex-shrink: 0; white-space: nowrap; color: var(--color-purple); font-size: 14px; font-weight: 500; &:hover { text-decoration: underline; } }
 }
 
-.page-content { padding: 32px; }
+// Sem o menu lateral o conteudo ocupava a tela inteira em monitores largos; fica numa coluna central
+// (1360px = 1296 de conteudo + 2x32 de respiro), como no Instant Gaming. A pagina do jogo e o perfil
+// publico controlam a propria largura (faixa de arte de ponta a ponta / editor de blocos).
+.page-content { padding: 32px; max-width: 1360px; margin-inline: auto; }
 
 .filter-bar {
   display: flex;

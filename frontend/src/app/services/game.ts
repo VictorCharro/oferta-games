@@ -182,6 +182,11 @@ export class GameService {
     return this.http.get<GameDetails>(`${this.api}/games/${slug}/detalhes${idioma}`);
   }
 
+  /** Jogos do mesmo genero e popularidade parecida: links internos da pagina do jogo (SEO) e atalho pra quem le. */
+  getParecidos(slug: string): Observable<GameSummary[]> {
+    return this.http.get<GameSummary[]>(this.moeda.naUrl(`${this.api}/games/${slug}/parecidos`));
+  }
+
   getSteamReviews(
     slug: string,
     options: {

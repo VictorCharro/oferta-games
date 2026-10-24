@@ -1,18 +1,59 @@
 <div class="game-detail-wrap" *ngIf="!loading && game">
-<div class="page-content" [class.medindo]="!capaCarregada">
-  <div class="game-hero" [style.backgroundImage]="'url(' + (game.coverUrl || '') + ')'">
+<div class="page-content">
+  <div class="game-hero" [style.--arte]="'url(' + (arteDeFundo || '') + ')'">
+    <!-- So decoracao (computador): a arte do jogo atras da barra de topo, esmaecendo ate o fundo da pagina. -->
+    <div class="hero-arte" aria-hidden="true"></div>
     <div class="hero-overlay">
       <div class="hero-content">
-        <div class="hero-cover-wrap" [style.width.px]="heroCoverWidth" [style.--cover-ratio]="coverAspectRatioCss">
-          <img [src]="game.coverUrl || 'no-cover.svg'" [alt]="game.title" class="hero-cover" (load)="onCoverLoad($event)" />
+        <div class="hero-midia">
+          <div class="about-media-main">
+            <ng-container *ngIf="midiaAtual as midia; else capaDeReserva">
+              <ng-container *ngIf="midia.tipo === 'trailer'">
+                <video #trailerVideo *ngIf="trailerTocando" class="about-media-video" controls playsinline autoplay></video>
+                <button *ngIf="!trailerTocando" type="button" class="about-media-trailer" (click)="tocarTrailer()" [attr.aria-label]="'Trailer' | t">
+                  <img [src]="midia.thumb" [alt]="'Trailer' | t" />
+                  <span class="about-media-play" aria-hidden="true">▶</span>
+                </button>
+              </ng-container>
+              <img *ngIf="midia.tipo === 'imagem'" [src]="midia.url" [alt]="game.title" />
+            </ng-container>
+            <!-- Sem trailer nem capturas (ou enquanto os detalhes nao chegam): a capa do catalogo. -->
+            <ng-template #capaDeReserva>
+              <img class="hero-capa-reserva" [src]="game.coverUrl || 'no-cover.svg'" [alt]="game.title" />
+            </ng-template>
+            <button type="button" class="about-media-nav prev" (click)="midiaAnterior()" *ngIf="midias.length > 1" [attr.aria-label]="'Mídia anterior' | t">‹</button>
+            <button type="button" class="about-media-nav next" (click)="proximaMidia()" *ngIf="midias.length > 1" [attr.aria-label]="'Próxima mídia' | t">›</button>
+          </div>
+          <div class="about-media-thumbs" *ngIf="midias.length > 1">
+            <button
+              *ngFor="let midia of midias; let i = index"
+              type="button"
+              class="about-media-thumb"
+              [class.active]="i === midiaAtiva"
+              (click)="selecionarMidia(i)"
+              [attr.aria-label]="midia.tipo === 'trailer' ? ('Trailer' | t) : ('Captura de tela' | t)"
+            >
+              <img [src]="midia.thumb" alt="" />
+              <span *ngIf="midia.tipo === 'trailer'" class="about-media-play small" aria-hidden="true">▶</span>
+            </button>
+          </div>
         </div>
         <div class="hero-info">
           <h1>{{ game.title }}</h1>
+          <div class="hero-selos" *ngIf="game.offers.length">
+            <span class="selo-loja" *ngIf="bestOffer(game.offers)?.storeName as loja">
+              <img [src]="storeLogo(loja)" [alt]="loja" />{{ loja }}
+            </span>
+            <span class="selo-melhor">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>
+              {{ 'Melhor preço' | t }}
+            </span>
+          </div>
           <div class="hero-best" *ngIf="game.offers.length">
-            <span class="label">{{ 'Melhor preço' | t }}<ng-container *ngIf="bestOffer(game.offers)?.storeName as loja"> · {{ loja }}</ng-container></span>
             <span class="hero-best-price-row">
-              <span class="price-current large" [class.preco-caiu]="melhorPrecoCaiu">{{ formatPrice(bestPrice(game.offers)!) }}</span>
+              <span class="price-current large" [class.preco-caiu]="melhorPrecoCaiu" [class.preco-m]="tamanhoPrecoHeroi === 1" [class.preco-p]="tamanhoPrecoHeroi === 2">{{ formatPrice(bestPrice(game.offers)!) }}</span>
               <span class="price-original" *ngIf="precoAnteriorDaMelhor(game.offers) as regular">{{ formatPrice(regular) }}</span>
+              <span class="selo-desconto" *ngIf="descontoDaMelhor >= 5">-{{ descontoDaMelhor }}%</span>
             </span>
             <span class="voucher-badge" *ngIf="bestOffer(game.offers)?.voucherCode as codigo" [title]="'Use o cupom {codigo} no carrinho da loja pra garantir esse preço' | t: { codigo: codigo }">{{ 'Cupom {codigo}' | t: { codigo: codigo } }}</span>
           </div>
@@ -115,35 +156,13 @@
           </div>
         </div>
 
-        <div class="hero-facts" #factsRef *ngIf="temFichaTecnica">
-          <div class="hero-fact" *ngIf="detalhes?.dataLancamento">
-            <span class="hero-fact-label">{{ 'Lançamento' | t }}</span>
-            <span class="hero-fact-value">{{ detalhes!.dataLancamento }}</span>
-          </div>
-          <div class="hero-fact" *ngIf="detalhes?.desenvolvedores?.length">
-            <span class="hero-fact-label">{{ 'Desenvolvedora' | t }}</span>
-            <span class="hero-fact-value clamp" [title]="detalhes!.desenvolvedores.join(', ')">{{ detalhes!.desenvolvedores.join(', ') }}</span>
-          </div>
-          <div class="hero-fact" *ngIf="detalhes?.publicadoras?.length">
-            <span class="hero-fact-label">{{ 'Distribuidora' | t }}</span>
-            <span class="hero-fact-value clamp" [title]="detalhes!.publicadoras.join(', ')">{{ detalhes!.publicadoras.join(', ') }}</span>
-          </div>
-          <div class="hero-fact" *ngIf="detalhes?.generos?.length">
-            <span class="hero-fact-label">{{ 'Gênero' | t }}</span>
-            <span class="hero-fact-value clamp" [title]="detalhes!.generos.join(', ')">{{ detalhes!.generos.join(', ') }}</span>
-          </div>
-          <div class="hero-fact" *ngIf="modoJogo">
-            <span class="hero-fact-label">{{ 'Modo' | t }}</span>
-            <span class="hero-fact-value">{{ modoJogo }}</span>
-          </div>
-          <a *ngIf="linkSteam as url" [href]="url" target="_blank" rel="noopener" class="hero-fact-steam-link">{{ 'Ver na Steam ↗' | t }}</a>
-        </div>
       </div>
     </div>
   </div>
 
+  <div class="detalhe-container">
   <section class="detail-tabs" appAbasDeslizantes>
-    <button type="button" [class.active]="activeTab === 'precos'" (click)="activeTab = 'precos'">{{ 'Preços' | t }}</button>
+    <button type="button" [class.active]="activeTab === 'precos'" (click)="activeTab = 'precos'">{{ 'Geral' | t }}</button>
     <button type="button" *ngIf="temSobre" [class.active]="activeTab === 'sobre'" (click)="activeTab = 'sobre'">{{ 'Sobre' | t }}</button>
     <button type="button" *ngIf="temReview" [class.active]="activeTab === 'review'" (click)="activeTab = 'review'">{{ 'Review' | t }}</button>
     <button type="button" *ngIf="temConquistas" [class.active]="activeTab === 'conquistas'" (click)="activeTab = 'conquistas'">{{ 'Conquistas' | t }}</button>
@@ -192,7 +211,7 @@
           <span class="offer-discount none" *ngIf="discount(offer) === 0">—</span>
           <span class="price-original" [class.sem-desconto]="discount(offer) <= 0">{{ offer.regularPrice ? formatPrice(offer.regularPrice) : '—' }}</span>
           <span class="price-current">{{ formatPrice(offer.price) }}<span class="voucher-badge" *ngIf="offer.voucherCode" [title]="'Use o cupom {codigo} no carrinho da loja pra garantir esse preço' | t: { codigo: offer.voucherCode }">{{ 'Cupom {codigo}' | t: { codigo: offer.voucherCode } }}</span></span>
-          <span class="offer-cta">{{ 'Ver oferta →' | t }}</span>
+          <span class="offer-cta">{{ 'Ver oferta' | t }}</span>
         </a>
       </div>
       <ng-template #noOffers>
@@ -216,6 +235,75 @@
       </div>
     </div>
 
+    <section class="sobre-resumo" *ngIf="textoSobre || resumoJogo || temFichaTecnica">
+      <div class="sobre-resumo-coluna">
+        <h2>{{ 'Sobre {titulo}' | t: { titulo: game.title } }}</h2>
+        <p class="sobre-resumo-fatos" *ngIf="resumoJogo">{{ resumoJogo }}</p>
+        <p class="sobre-resumo-texto" *ngIf="textoSobre">{{ textoSobre }}</p>
+        <button type="button" class="btn-outline sobre-resumo-mais" *ngIf="temSobre" (click)="abrirSobre()">{{ 'Ver descrição completa e requisitos' | t }}</button>
+      </div>
+      <div class="hero-facts" *ngIf="temFichaTecnica">
+        <div class="hero-fact" *ngIf="detalhes?.dataLancamento">
+          <span class="hero-fact-label">{{ 'Lançamento' | t }}</span>
+          <span class="hero-fact-value">{{ detalhes!.dataLancamento }}</span>
+        </div>
+        <div class="hero-fact" *ngIf="detalhes?.desenvolvedores?.length">
+          <span class="hero-fact-label">{{ 'Desenvolvedora' | t }}</span>
+          <span class="hero-fact-value clamp" [title]="detalhes!.desenvolvedores.join(', ')">{{ detalhes!.desenvolvedores.join(', ') }}</span>
+        </div>
+        <div class="hero-fact" *ngIf="detalhes?.publicadoras?.length">
+          <span class="hero-fact-label">{{ 'Distribuidora' | t }}</span>
+          <span class="hero-fact-value clamp" [title]="detalhes!.publicadoras.join(', ')">{{ detalhes!.publicadoras.join(', ') }}</span>
+        </div>
+        <div class="hero-fact" *ngIf="detalhes?.generos?.length">
+          <span class="hero-fact-label">{{ 'Gênero' | t }}</span>
+          <span class="hero-fact-value clamp" [title]="detalhes!.generos.join(', ')">{{ detalhes!.generos.join(', ') }}</span>
+        </div>
+        <div class="hero-fact" *ngIf="modoJogo">
+          <span class="hero-fact-label">{{ 'Modo' | t }}</span>
+          <span class="hero-fact-value">{{ modoJogo }}</span>
+        </div>
+        <button *ngIf="temSobre; else linkDaSteam" type="button" class="hero-fact-steam-link hero-fact-mais" (click)="abrirSobre()">{{ 'Ver mais' | t }}</button>
+        <ng-template #linkDaSteam>
+          <a *ngIf="linkSteam as url" [href]="url" target="_blank" rel="noopener" class="hero-fact-steam-link">{{ 'Ver na Steam ↗' | t }}</a>
+        </ng-template>
+      </div>
+    </section>
+
+    <div class="resumo-duplo" *ngIf="temReview || (temConquistas && conquistas)">
+      <section class="resumo-bloco" *ngIf="temReview">
+        <header>
+          <h2>{{ 'Review' | t }}</h2>
+          <button type="button" class="resumo-ver" (click)="abrirAba('review')">{{ 'Ver todas' | t }}</button>
+        </header>
+        <ng-container *ngIf="detalhes && reviewPositividade() !== null; else semReviews">
+          <div class="resumo-linha">
+            <span class="resumo-valor">{{ reviewPositividade() }}%</span>
+            <span>{{ reviewDescricaoSteam() }}</span>
+          </div>
+          <div class="resumo-barra" aria-hidden="true">
+            <span class="positive" [style.width.%]="reviewPositividade()"></span>
+            <span class="negative" [style.width.%]="100 - (reviewPositividade() || 0)"></span>
+          </div>
+          <p>{{ 'Baseado em {n} avaliações' | t: { n: (totalReviewsSteam() | number: '1.0-0') } }}</p>
+        </ng-container>
+        <ng-template #semReviews><p>{{ 'Ainda sem avaliações. Seja o primeiro a avaliar este jogo.' | t }}</p></ng-template>
+      </section>
+      <section class="resumo-bloco" *ngIf="temConquistas && conquistas">
+        <header>
+          <h2>{{ 'Conquistas' | t }}</h2>
+          <button type="button" class="resumo-ver" (click)="abrirAba('conquistas')">{{ 'Ver todas' | t }}</button>
+        </header>
+        <div class="resumo-linha">
+          <span class="resumo-valor">{{ conquistas.percentualConcluido }}%</span>
+          <span>{{ conquistas.desbloqueadas }} / {{ conquistas.total }} {{ 'Conquistas desbloqueadas' | t }}</span>
+        </div>
+        <div class="resumo-barra" aria-hidden="true">
+          <span class="positive" [style.width.%]="conquistas.percentualConcluido"></span>
+        </div>
+      </section>
+    </div>
+
     <div class="dlc-section" *ngIf="game.jogosBase.length">
       <h2>{{ 'Jogo base' | t }}</h2>
       <div class="dlc-grid">
@@ -225,42 +313,22 @@
 
     <div class="dlc-section" *ngIf="game.dlcs.length">
       <h2>{{ 'DLCs disponíveis' | t }}</h2>
-      <div class="dlc-grid">
-        <app-game-card *ngFor="let dlc of game.dlcs" [game]="dlc"></app-game-card>
+      <div class="dlc-grid" [class.recolhida]="!expandidos.dlcs">
+        <app-game-card *ngFor="let dlc of game.dlcs; let i = index" [class.fora-da-fileira]="!expandidos.dlcs && i >= colunasGrade" [game]="dlc"></app-game-card>
       </div>
+      <button type="button" class="btn-outline dlc-expandir" *ngIf="game.dlcs.length > colunasGrade" [attr.aria-expanded]="expandidos.dlcs" (click)="expandidos.dlcs = !expandidos.dlcs">{{ (expandidos.dlcs ? 'Ver menos' : 'Ver mais') | t }}</button>
+    </div>
+
+    <div class="dlc-section" *ngIf="parecidos.length">
+      <h2>{{ 'Jogos parecidos' | t }}</h2>
+      <div class="dlc-grid" [class.recolhida]="!expandidos.parecidos">
+        <app-game-card *ngFor="let parecido of parecidos; let i = index" [class.fora-da-fileira]="!expandidos.parecidos && i >= colunasGrade" [game]="parecido"></app-game-card>
+      </div>
+      <button type="button" class="btn-outline dlc-expandir" *ngIf="parecidos.length > colunasGrade" [attr.aria-expanded]="expandidos.parecidos" (click)="expandidos.parecidos = !expandidos.parecidos">{{ (expandidos.parecidos ? 'Ver menos' : 'Ver mais') | t }}</button>
     </div>
   </div>
 
   <div class="about-section" *ngIf="activeTab === 'sobre' && detalhes" [appEntradaAnimada]="animarTrocaDeAba">
-    <div class="about-media">
-      <div class="about-media-main">
-        <ng-container *ngIf="midiaAtual as midia">
-          <ng-container *ngIf="midia.tipo === 'trailer'">
-            <video #trailerVideo *ngIf="trailerTocando" class="about-media-video" controls playsinline autoplay></video>
-            <button *ngIf="!trailerTocando" type="button" class="about-media-trailer" (click)="tocarTrailer()">
-              <img [src]="midia.thumb" [alt]="'Trailer' | t" />
-              <span class="about-media-play" aria-hidden="true">▶</span>
-            </button>
-          </ng-container>
-          <img *ngIf="midia.tipo === 'imagem'" [src]="midia.url" [alt]="game.title" />
-        </ng-container>
-        <button type="button" class="about-media-nav prev" (click)="midiaAnterior()" *ngIf="midias.length > 1" [attr.aria-label]="'Mídia anterior' | t">‹</button>
-        <button type="button" class="about-media-nav next" (click)="proximaMidia()" *ngIf="midias.length > 1" [attr.aria-label]="'Próxima mídia' | t">›</button>
-      </div>
-      <div class="about-media-thumbs" *ngIf="midias.length > 1">
-        <button
-          *ngFor="let midia of midias; let i = index"
-          type="button"
-          class="about-media-thumb"
-          [class.active]="i === midiaAtiva"
-          (click)="selecionarMidia(i)"
-        >
-          <img [src]="midia.thumb" alt="" />
-          <span *ngIf="midia.tipo === 'trailer'" class="about-media-play small" aria-hidden="true">▶</span>
-        </button>
-      </div>
-    </div>
-
     <div class="about-info">
       <h2>{{ 'Sobre o jogo' | t }}</h2>
       <p class="about-text">{{ detalhes.sobreCompleto || detalhes.descricao }}</p>
@@ -599,12 +667,6 @@
       <p class="review-empty" *ngIf="!conquistasFiltradas.length">{{ 'Nenhuma conquista nesse filtro.' | t }}</p>
     </div>
   </div>
-</div>
-
-<div class="page-content loading-state" *ngIf="!capaCarregada">
-  <div class="skeleton-hero"></div>
-  <div class="skeleton-table">
-    <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]"></div>
   </div>
 </div>
 </div>

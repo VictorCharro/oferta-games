@@ -1,0 +1,8 @@
+<footer class="rodape">
+  <span class="rodape-marca">{{ 'Oferta Games · preços comparados em várias lojas' | t }}</span>
+  <nav class="rodape-links" [attr.aria-label]="'Links do rodapé' | t">
+    <a routerLink="/contato" [state]="{ de: router.url }">{{ 'Fale conosco' | t }}</a>
+    <a routerLink="/termos">{{ 'Termos' | t }}</a>
+    <a routerLink="/privacidade">{{ 'Privacidade' | t }}</a>
+  </nav>
+</footer>

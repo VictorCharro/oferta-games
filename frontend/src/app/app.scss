@@ -1,14 +1,7 @@
+// Barra de topo fixa e transparente (21/10/2026): o conteudo comeca abaixo dela, e paginas com arte
+// de fundo (pagina do jogo) puxam o banner pra tras dela com margem negativa de --topbar-h.
 .app-main {
-  margin-left: 220px;
-  margin-top: 64px;
-  min-height: calc(100vh - 64px);
+  padding-top: var(--topbar-h);
+  min-height: 100vh;
   background: var(--bg-primary);
-}
-
-// Issue #9: abaixo de 900px a sidebar vira drawer sobreposto (sidebar.scss) em vez de empurrar o
-// conteudo, entao o conteudo volta a ocupar a largura inteira.
-@media (max-width: 900px) {
-  .app-main {
-    margin-left: 0;
-  }
 }

@@ -12,6 +12,8 @@ import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
 import { Sidebar } from './components/sidebar/sidebar';
 import { Topbar } from './components/topbar/topbar';
+import { MenuPrincipal } from './components/menu-principal/menu-principal';
+import { Rodape } from './components/rodape/rodape';
 import { GameCard } from './components/game-card/game-card';
 import { DealsCarousel } from './components/deals-carousel/deals-carousel';
 import { LoadError } from './components/load-error/load-error';
@@ -47,6 +49,8 @@ registerLocaleData(localePt);
     App,
     Sidebar,
     Topbar,
+    MenuPrincipal,
+    Rodape,
     DealsCarousel,
     LoadError,
     MonitoredDealsCarousel,

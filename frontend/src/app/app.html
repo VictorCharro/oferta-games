@@ -1,7 +1,9 @@
 <ng-container *ngIf="showShell">
+  <!-- Sidebar so existe como gaveta do celular; no computador a navegacao mora na barra de topo. -->
   <app-sidebar></app-sidebar>
   <app-topbar></app-topbar>
   <main class="app-main"><router-outlet></router-outlet></main>
+  <app-rodape></app-rodape>
 </ng-container>
 <ng-container *ngIf="!showShell">
   <router-outlet></router-outlet>

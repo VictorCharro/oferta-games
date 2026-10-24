@@ -1,0 +1,29 @@
+.rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  max-width: 1280px;
+  margin: 24px auto 0;
+  padding: 22px 32px 28px;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.rodape-links {
+  display: flex;
+  gap: 20px;
+
+  a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color var(--dur-rapido);
+    &:hover { color: var(--text-primary); }
+  }
+}
+
+@media (max-width: 900px) {
+  .rodape { padding: 20px 16px 24px; }
+}

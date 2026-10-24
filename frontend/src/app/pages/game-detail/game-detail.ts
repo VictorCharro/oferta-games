@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ViewChild, ElementRef, afterNextRender, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ViewChild, ElementRef, afterNextRender, afterEveryRender, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -34,6 +34,7 @@ import { AvisosService } from '../../services/avisos';
 import { mensagemMeta } from '../../services/mensagem-monitoramento';
 import { registrarLojaClicada } from '../../services/estatisticas';
 import { MudancaOferta, compararOfertas } from './comparar-ofertas';
+import { resumoDoJogo, textoDoSobre } from './sobre-jogo';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
@@ -56,6 +57,23 @@ export class GameDetail implements OnInit, OnDestroy {
    */
   animarTrocaDeAba = false;
   private readonly ligarAnimacaoDeAba = afterNextRender(() => { this.animarTrocaDeAba = true; });
+
+  /**
+   * DLCs e "Jogos parecidos" mostram so uma fileira, com "Ver mais" / "Ver menos". Todos os cards ficam no
+   * HTML (os links continuam existindo pro Google; so a fileira de baixo fica recolhida por CSS), e o numero de
+   * cards por fileira vem do que a grade realmente calculou (muda com a largura da tela).
+   */
+  colunasGrade = 6;
+  expandidos = { dlcs: false, parecidos: false };
+  private readonly medirColunasGrade = afterEveryRender(() => {
+    const grade = document.querySelector('.dlc-grid');
+    if (!grade) return;
+    const colunas = getComputedStyle(grade).gridTemplateColumns.split(' ').filter(Boolean).length;
+    if (colunas > 0 && colunas !== this.colunasGrade) {
+      this.colunasGrade = colunas;
+      this.cdr.markForCheck();
+    }
+  });
   game: GameDetailModel | null = null;
   loading = true;
   /** A API falhou (nao foi 404): a tela diz "tente de novo" e o SSR responde 503, nao 404. */
@@ -74,6 +92,8 @@ export class GameDetail implements OnInit, OnDestroy {
   private cooldownInterval?: ReturnType<typeof setInterval>;
   activeTab: 'precos' | 'sobre' | 'review' | 'conquistas' = 'precos';
   detalhes: GameDetails | null = null;
+  /** Jogos do mesmo genero e popularidade parecida (secao "Jogos parecidos"). */
+  parecidos: GameSummary[] = [];
   conquistas: RespostaConquistas | null = null;
   midiaAtiva = 0;
   trailerTocando = false;
@@ -99,24 +119,6 @@ export class GameDetail implements OnInit, OnDestroy {
   enviandoAvaliacao = false;
   filtroConquistas: 'todas' | 'desbloqueadas' | 'bloqueadas' = 'todas';
   priceHistory: PontoHistoricoPreco[] = [];
-  heroCoverWidth = 400;
-  capaCarregada = false;
-  private imagemCapaCarregada = false;
-  private fichaTecnicaResolvida = false;
-  // O link "Ver na Steam" (dentro da ficha tecnica) so aparece depois que avaliacoesSteam chega -
-  // uma chamada separada de "detalhes" (ver linkSteam getter e carregarAvaliacoesSteam) - sem
-  // esperar isso tambem, o cartao ganhava mais uma linha e crescia depois da capa ja revelada.
-  private avaliacoesSteamResolvida = false;
-  // Nao reseta por navegacao (as fontes carregam uma vez por sessao, nao por jogo) - evita esperar
-  // de novo em toda troca de jogo.
-  private fontesProntas = false;
-  // Chute inicial pra 1a pintura, antes do <img> real carregar e onCoverLoad() corrigir pro
-  // formato exato - a maioria das capas do catalogo e mais larga que 16:9, entao ~2.1:1 erra menos
-  // (fica mais perto do formato final, reduzindo o quanto a caixa muda quando a imagem chega).
-  private coverNaturalRatio = 2.1;
-  private heroFactsHeight = 0;
-  private factsEl?: HTMLElement;
-  private medicaoAgendada = false;
   private routeSub?: Subscription;
   private favoriteSub?: Subscription;
   private profileFavoriteSub?: Subscription;
@@ -140,108 +142,7 @@ export class GameDetail implements OnInit, OnDestroy {
     registrarLojaClicada(loja);
   }
 
-  // A capa acompanha a altura do cartao de ficha tecnica (medida em runtime, ja que o conteudo do
-  // cartao varia por jogo) mantendo a proporcao real da propria imagem - so assim da pra encher a
-  // caixa inteira sem cortar nada nem sobrar borda (uma proporcao fixa tipo 16:9 nao bate com o
-  // formato real das capas, que sao mais largas, tipo 2.1:1).
-  //
-  // O JS aqui calcula SO a largura ideal (altura da ficha x proporcao). O limite pra capa nao
-  // espremer o bloco de titulo/preco/botoes numa tela estreita e feito 100% em CSS, pelo proprio
-  // grid (ver .hero-content/.hero-cover-wrap no .scss): a coluna da capa encolhe e a altura vem de
-  // aspect-ratio. Isso e proposital - a versao anterior media a largura de .hero-content pra
-  // calcular esse limite, e essa medida e circular: a altura da capa muda a altura da pagina, que
-  // faz a barra de rolagem aparecer/sumir, que muda a largura disponivel, que muda a largura da
-  // capa... O navegador abortava esse ciclo no meio ("ResizeObserver loop completed with
-  // undelivered notifications"), deixando a capa num tamanho diferente a cada vez - era isso que
-  // fazia ela mudar de tamanho ao trocar de aba. Sem medir largura, o ciclo nao existe.
-  @ViewChild('factsRef') set factsRefSetter(ref: ElementRef<HTMLElement> | undefined) {
-    this.factsEl = ref?.nativeElement;
-    if (!this.factsEl) this.heroFactsHeight = 0;
-    this.medirEAtualizarCapa();
-  }
-
-  // Nao usa ResizeObserver de proposito. A ficha tecnica vive numa coluna de largura fixa (260px),
-  // entao a altura dela so muda quando o CONTEUDO dela muda - e isso acontece em pontos conhecidos:
-  // quando "detalhes" chega, quando avaliacoesSteam chega (traz o link "Ver na Steam"), quando as
-  // fontes web carregam e quando a janela cruza o breakpoint de 900px. Todos ja chamam
-  // medirEAtualizarCapa(). Observar continuamente so criava risco: o zone.js do Angular intercepta
-  // o callback do ResizeObserver e dispara change detection a cada notificacao, o que re-renderiza
-  // e pode gerar novas notificacoes - o navegador aborta esse ciclo com "ResizeObserver loop
-  // completed with undelivered notifications", que era o erro que inundava o console ao trocar de
-  // aba na pagina do jogo.
-  @HostListener('window:resize')
-  onJanelaRedimensionada() {
-    if (this.medicaoAgendada) return;
-    this.medicaoAgendada = true;
-    requestAnimationFrame(() => {
-      this.medicaoAgendada = false;
-      this.medirEAtualizarCapa();
-    });
-  }
-
-  private medirEAtualizarCapa() {
-    // No SSR o DOM e simulado (domino) e nao implementa getBoundingClientRect - sem essa guarda a
-    // medicao lancava excecao nao tratada toda vez que a pagina do jogo era aberta direto (sem vir
-    // de navegacao dentro do site), quebrando a renderizacao no servidor e so se corrigindo quando
-    // o JS do cliente assumia - o que na pratica aparecia pro usuario como a capa "pulando" de
-    // tamanho ~1-2s depois de a pagina abrir.
-    if (this.factsEl?.getBoundingClientRect) this.heroFactsHeight = this.factsEl.getBoundingClientRect().height;
-    this.recomputarTamanhoCapa();
-  }
-
-  private recomputarTamanhoCapa() {
-    const alturaAlvo = Math.max(160, this.heroFactsHeight || 225);
-    const novaLargura = Math.round(alturaAlvo * this.coverNaturalRatio);
-    if (novaLargura === this.heroCoverWidth) return;
-    this.heroCoverWidth = novaLargura;
-    this.cdr.detectChanges();
-  }
-
-  get coverAspectRatioCss(): string {
-    return String(this.coverNaturalRatio);
-  }
-
-  onCoverLoad(event: Event) {
-    const img = event.target as HTMLImageElement;
-    if (img.naturalWidth && img.naturalHeight) {
-      this.coverNaturalRatio = img.naturalWidth / img.naturalHeight;
-      this.recomputarTamanhoCapa();
-    }
-    this.imagemCapaCarregada = true;
-    this.atualizarCapaVisivel();
-  }
-
-  // So revela a capa quando IMAGEM e ficha tecnica (que muda a altura-alvo) ja estao no tamanho
-  // final - senao o fade some o salto da proporcao mas nao o salto de altura que vem depois, quando
-  // "detalhes" chega e o cartao de ficha tecnica muda de tamanho (ver carregarDetalhesEConquistasEReviews).
-  private atualizarCapaVisivel() {
-    this.capaCarregada = this.imagemCapaCarregada && this.fichaTecnicaResolvida
-      && this.avaliacoesSteamResolvida && this.fontesProntas;
-  }
-
-  // Fontes web ainda carregando trocam a altura do texto da ficha tecnica (FOUT/FOIT) depois que
-  // imagem e "detalhes" ja pareciam prontos - sem esperar isso tambem, a capa podia revelar 2x
-  // (uma vez cedo demais, outra quando a fonte troca e o cartao reflui). So roda uma vez por sessao.
-  private aguardarFontesEEntao(cb: () => void) {
-    const fonts = typeof document !== 'undefined' ? (document as any).fonts : undefined;
-    if (this.fontesProntas || !fonts || fonts.status === 'loaded') {
-      this.fontesProntas = true;
-      cb();
-      return;
-    }
-    fonts.ready.then(() => {
-      this.fontesProntas = true;
-      cb();
-    });
-  }
-
   ngOnInit() {
-    this.aguardarFontesEEntao(() => {
-      // Fonte web trocando muda a altura do texto da ficha tecnica - remede antes de revelar.
-      this.medirEAtualizarCapa();
-      this.atualizarCapaVisivel();
-      this.cdr.detectChanges();
-    });
     this.favoriteSub = this.favoritesService.slugs$.subscribe(() => this.cdr.detectChanges());
     this.profileFavoriteSub = this.profileFavoritesService.slugs$.subscribe(() => this.cdr.detectChanges());
     this.profileFavoritesService.load().catch(() => {});
@@ -252,6 +153,7 @@ export class GameDetail implements OnInit, OnDestroy {
       tap(slug => {
         this.game = null;
         this.detalhes = null;
+        this.parecidos = [];
         this.conquistas = null;
         this.avaliacoes = null;
         this.avaliacoesSteam = null;
@@ -270,13 +172,6 @@ export class GameDetail implements OnInit, OnDestroy {
         this.resetarFormularioAvaliacao();
         this.filtroConquistas = 'todas';
         this.priceHistory = [];
-        this.coverNaturalRatio = 2.1;
-        this.capaCarregada = false;
-        this.imagemCapaCarregada = false;
-        this.fichaTecnicaResolvida = false;
-        this.avaliacoesSteamResolvida = false;
-        this.heroFactsHeight = 0;
-        this.recomputarTamanhoCapa();
         this.cdr.detectChanges();
         this.carregarDetalhesEConquistasEReviews(slug);
         this.carregarHistoricoPrecos(slug);
@@ -343,16 +238,13 @@ export class GameDetail implements OnInit, OnDestroy {
   private carregarDetalhesEConquistasEReviews(slug: string) {
     this.gameService.getGameDetails(slug).pipe(catchError(() => of(null))).subscribe(detalhes => {
       this.detalhes = detalhes;
+      // Dados estruturados de novo, agora com descricao, genero e desenvolvedora (ver jsonLdJogo).
+      if (this.game) this.seo.dadosEstruturados(this.jsonLdJogo(this.game));
       this.cdr.detectChanges();
-      // O cartao de ficha tecnica so existe/muda de tamanho depois que "detalhes" chega; espera o
-      // DOM assentar (setTimeout 0) antes de medir de novo e so entao liberar a capa (evita
-      // mostrar a capa e, alguns instantes depois, ela pular de tamanho quando o cartao chegar).
-      setTimeout(() => {
-        this.medirEAtualizarCapa();
-        this.fichaTecnicaResolvida = true;
-        this.atualizarCapaVisivel();
-        this.cdr.detectChanges();
-      });
+    });
+    this.gameService.getParecidos(slug).pipe(catchError(() => of([] as GameSummary[]))).subscribe(lista => {
+      this.parecidos = lista;
+      this.cdr.detectChanges();
     });
     this.carregarConquistas(slug);
     this.reviewsService.listar(slug).then(avaliacoes => {
@@ -392,7 +284,61 @@ export class GameDetail implements OnInit, OnDestroy {
   // tambem existem pra trilhas sonoras e outros itens que nao sao jogo de fato.
   get temSobre(): boolean {
     const d = this.detalhes;
-    return !!d && ((d.destaques?.length ?? 0) > 0 || !!d.trailerUrl);
+    if (!d) return false;
+    // A aba Sobre mostra a descricao completa, destaques, categorias, requisitos e dados do jogo. Existe se
+    // houver qualquer coisa disso alem do que o resumo da aba Precos ja traz (antes so olhava destaques e
+    // trailer, e jogos como o Civilization VI, com descricao e requisitos de sobra, ficavam sem a aba).
+    const descricaoMaiorQueOResumo = (d.sobreCompleto?.trim().length ?? 0) > (d.descricao?.trim().length ?? 0);
+    return (d.destaques?.length ?? 0) > 0
+      || !!d.trailerUrl
+      || (d.categorias?.length ?? 0) > 0
+      || !!d.requisitosMinimos
+      || !!d.requisitosRecomendados
+      || descricaoMaiorQueOResumo;
+  }
+
+  /**
+   * Quanto encolher o preco grande do heroi pra ele, o preco regular riscado e o selo de desconto caberem
+   * na MESMA linha da caixa (0 = tamanho cheio, 1 = medio, 2 = pequeno). Depende do tamanho do texto
+   * formatado ("R$ 89,50" cabe cheio; "R$ 209,30" precisa do medio; "R$ 1.299,00" do pequeno).
+   */
+  get tamanhoPrecoHeroi(): 0 | 1 | 2 {
+    const melhor = this.bestPrice(this.game?.offers ?? []);
+    const tamanho = melhor == null ? 0 : this.formatPrice(melhor).length;
+    return tamanho >= 11 ? 2 : tamanho >= 9 ? 1 : 0;
+  }
+
+  /** Desconto da melhor oferta sobre o preco regular dela, em % (0 sem desconto). */
+  get descontoDaMelhor(): number {
+    const melhor = this.bestOffer(this.game?.offers ?? []);
+    return melhor ? this.discount(melhor) : 0;
+  }
+
+  /** Arte da faixa atras da barra de topo: uma captura de tela (a segunda, a primeira vai na midia grande); sem elas, a capa. */
+  get arteDeFundo(): string | null {
+    const capturas = this.detalhes?.screenshots ?? [];
+    return capturas[1] ?? capturas[0] ?? this.game?.coverUrl ?? null;
+  }
+
+  /** Trecho da descricao na aba Precos. Sem aba "Sobre" pra abrir, mostra mais, pois nao ha outro lugar pra ler o resto. */
+  get textoSobre(): string {
+    return textoDoSobre(this.detalhes, this.temSobre ? 450 : 900);
+  }
+
+  get resumoJogo(): string {
+    return this.game ? resumoDoJogo(this.game.title, this.detalhes, this.i18n.t) : '';
+  }
+
+  /** "Ver descricao completa": leva pra aba Sobre (midia, destaques, requisitos). */
+  abrirSobre() {
+    this.abrirAba('sobre');
+  }
+
+  /** Troca de aba e leva a tela ate as abas (usado pelo botao do "Sobre" e pelos "Ver todas" dos resumos). */
+  abrirAba(aba: 'sobre' | 'review' | 'conquistas') {
+    this.activeTab = aba;
+    this.cdr.detectChanges();
+    setTimeout(() => (document.querySelector('.detail-tabs') as HTMLElement | null)?.scrollIntoView?.({ block: 'start' }));
   }
 
   // A aba precisa existir mesmo sem avaliacoes para que alguem possa publicar a primeira.
@@ -593,17 +539,6 @@ export class GameDetail implements OnInit, OnDestroy {
       this.avaliacoesSteam = avaliacoes;
       this.carregandoAvaliacoesSteam = false;
       this.cdr.detectChanges();
-      if (!this.avaliacoesSteamResolvida) {
-        // O link "Ver na Steam" da ficha tecnica depende de avaliacoesSteam.steamAppId (linkSteam
-        // getter) - espera o DOM assentar (setTimeout 0) antes de medir de novo, mesmo padrao do
-        // "detalhes" (ver carregarDetalhesEConquistasEReviews).
-        setTimeout(() => {
-          this.medirEAtualizarCapa();
-          this.avaliacoesSteamResolvida = true;
-          this.atualizarCapaVisivel();
-          this.cdr.detectChanges();
-        });
-      }
     });
   }
 
@@ -972,9 +907,12 @@ export class GameDetail implements OnInit, OnDestroy {
       '@context': 'https://schema.org',
       '@type': ['Product', 'VideoGame'],
       name: jogo.title,
-      description: descricaoSeoJogo(jogo.title, jogo.offers, this.i18n.t, this.formatarValor),
+      description: textoDoSobre(this.detalhes, 300) || descricaoSeoJogo(jogo.title, jogo.offers, this.i18n.t, this.formatarValor),
       url: urlNoIdioma(`/jogo/${jogo.slug}`, this.i18n.idioma),
       ...(jogo.coverUrl ? { image: jogo.coverUrl } : {}),
+      ...(this.detalhes?.generos?.length ? { genre: this.detalhes.generos } : {}),
+      ...(this.detalhes?.publicadoras?.[0] ? { publisher: { '@type': 'Organization', name: this.detalhes.publicadoras[0] } } : {}),
+      ...(this.detalhes?.desenvolvedores?.[0] ? { author: { '@type': 'Organization', name: this.detalhes.desenvolvedores[0] } } : {}),
       ...(precos.length ? {
         offers: {
           '@type': 'AggregateOffer',

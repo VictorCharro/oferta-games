@@ -12,6 +12,9 @@ import { AcessoAdminService } from '../../services/acesso-admin';
 import { Traducao } from '../../i18n/traducao';
 import { Moeda, formatarPreco } from '../../i18n/moeda';
 
+/** Igual a duracao da animacao de fechar a busca em topbar.scss (200ms). */
+const DURACAO_FECHAR_BUSCA_MS = 200;
+
 /** Navegacao global e sugestoes; falhas de uma consulta nao encerram a entrada de busca. */
 @Component({
   selector: 'app-topbar',
@@ -28,9 +31,13 @@ export class Topbar implements OnInit, OnDestroy {
   suggestions: GameSummary[] = [];
   notifications: PriceNotification[] = [];
   showSuggestions = false;
-  // So tem efeito visual em mobile (ver @media em topbar.scss) — em desktop o campo de busca
-  // sempre fica visivel, entao esse estado nunca chega a ser lido pelo CSS la.
-  buscaMobileAberta = false;
+  // A busca e uma lupa que abre o campo por cima do menu (computador e celular, 21/10/2026).
+  buscaAberta = false;
+  // Janelinha da animacao de fechar: o campo ainda esta na tela enquanto recolhe pra direita.
+  buscaFechando = false;
+  private fecharTimer?: ReturnType<typeof setTimeout>;
+  // Barra transparente no alto da pagina; ao rolar vira vidro escuro (classe .rolou).
+  rolou = false;
   @ViewChild('searchInput') private searchInputRef?: ElementRef<HTMLInputElement>;
   private isCatalogPage = false;
   private sub!: Subscription;
@@ -55,6 +62,8 @@ export class Topbar implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    // Pagina restaurada ja rolada (voltar do navegador): a barra ja nasce com fundo.
+    this.rolou = typeof window !== 'undefined' && window.scrollY > 8;
     // Trocou de conta (ou saiu): o atalho de admin some ate o menu perguntar de novo.
     this.sub = this.auth.user$.subscribe(() => { this.ehAdmin = false; this.cdr.detectChanges(); });
     // Sem isto o bloco de login fica escondido: o template depende de sessaoResolvida, e a virada
@@ -71,7 +80,8 @@ export class Topbar implements OnInit, OnDestroy {
         // Fecha o drawer tambem em navegacao que nao veio de clicar num link da sidebar (voltar
         // do navegador, redirect programatico) — sem isso ele ficaria aberto sobre a pagina nova.
         this.menuMobile.close();
-        this.buscaMobileAberta = false;
+        this.buscaAberta = false;
+        this.buscaFechando = false;
         this.isCatalogPage = e.urlAfterRedirects.startsWith('/catalogo');
         this.searchQuery = '';
         this.suggestions = [];
@@ -103,6 +113,7 @@ export class Topbar implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    clearTimeout(this.fecharTimer);
     this.sub?.unsubscribe();
     this.avatarSub?.unsubscribe();
     this.routeSub?.unsubscribe();
@@ -135,26 +146,62 @@ export class Topbar implements OnInit, OnDestroy {
       this.showSuggestions = false;
       this.router.navigate(['/busca'], { queryParams: { q: this.searchQuery.trim() } });
     } else if (event.key === 'Escape') {
-      this.showSuggestions = false;
+      this.fecharBusca();
     }
   }
 
   /**
-   * Abre a busca expandida em mobile (icone de lupa na topbar — ver design da issue de
-   * responsividade). O campo de busca em si e o MESMO elemento sempre usado, so a visibilidade
-   * muda via CSS; nao ha um segundo input duplicado.
+   * Abre a busca por cima da barra (computador e celular), ja com o cursor no campo. O campo e o
+   * MESMO elemento sempre usado, so a visibilidade muda via CSS; nao ha um segundo input.
    */
-  abrirBuscaMobile() {
-    this.buscaMobileAberta = true;
+  abrirBusca() {
+    clearTimeout(this.fecharTimer);
+    this.buscaFechando = false;
+    this.buscaAberta = true;
     this.cdr.detectChanges();
     // setTimeout(0): a troca de classe que torna o input visivel (display:none -> flex) precisa
     // renderizar antes do focus — focar um elemento ainda display:none e um no-op silencioso.
-    setTimeout(() => this.searchInputRef?.nativeElement.focus());
+    setTimeout(() => {
+      const campo = this.searchInputRef?.nativeElement;
+      campo?.focus();
+      campo?.select();
+    });
   }
 
-  fecharBuscaMobile() {
-    this.buscaMobileAberta = false;
+  /** Recolhe o campo pra direita (animacao) e so depois tira ele da tela. */
+  fecharBusca() {
+    if (!this.buscaAberta || this.buscaFechando) return;
     this.showSuggestions = false;
+    this.buscaFechando = true;
+    this.cdr.markForCheck();
+    this.fecharTimer = setTimeout(() => {
+      this.buscaAberta = false;
+      this.buscaFechando = false;
+      this.cdr.markForCheck();
+    }, DURACAO_FECHAR_BUSCA_MS);
+  }
+
+  @HostListener('window:scroll')
+  aoRolar() {
+    const rolou = window.scrollY > 8;
+    if (rolou !== this.rolou) {
+      this.rolou = rolou;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** "/" ou Ctrl+K abrem a busca (fora de campos de texto); Esc fecha. */
+  @HostListener('document:keydown', ['$event'])
+  atalhosDeBusca(e: KeyboardEvent) {
+    if (e.key === 'Escape' && this.buscaAberta) { this.fecharBusca(); return; }
+    const alvo = e.target as HTMLElement | null;
+    const digitando = !!alvo && (alvo.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName));
+    const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+    const barra = e.key === '/' && !digitando && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (ctrlK || barra) {
+      e.preventDefault();
+      this.abrirBusca();
+    }
   }
 
   closeSuggestions() {
@@ -235,7 +282,7 @@ export class Topbar implements OnInit, OnDestroy {
     if (!target.closest('.user-menu')) this.dropdownOpen = false;
     if (!target.closest('.notifications-menu')) this.notificationsOpen = false;
     if (!target.closest('.search-wrapper')) this.showSuggestions = false;
-    if (!target.closest('.search-wrapper') && !target.closest('.search-toggle-btn')) this.buscaMobileAberta = false;
+    if (!target.closest('.search-wrapper') && !target.closest('.search-toggle-btn')) this.fecharBusca();
   }
 
   logout() {

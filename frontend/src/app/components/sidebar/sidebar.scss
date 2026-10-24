@@ -198,3 +198,10 @@
   0%, 100% { transform: scale(1); }
   45% { transform: scale(1.3); }
 }
+
+// 21/10/2026: no computador a navegacao mora na barra de topo (MenuPrincipal); a Sidebar so existe
+// como gaveta do celular, aberta pelo hamburguer (regras do drawer acima, ate 900px).
+@media (min-width: 901px) {
+  .sidebar,
+  .mobile-backdrop { display: none; }
+}
