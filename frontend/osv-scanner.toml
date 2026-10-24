@@ -1,0 +1,17 @@
+# undici 7.29.1 vem fixado EXATO por @angular/build (ferramenta de build/dev server, nao vai pro navegador
+# nem pro servidor SSR em producao) e a correcao so existe para a linha 20 do Angular (downgrade).
+# Reavaliar quando sair um @angular/build 21.x com undici >= 7.30.1.
+[[IgnoredVulns]]
+id = "GHSA-4qv8-2p9j-2685"
+ignoreUntil = 2026-11-07
+reason = "Dependencia de desenvolvimento (@angular/build fixa undici 7.29.1). EventSource nao e usado no build. Sem versao do Angular 21 com a correcao; revisar em duas semanas."
+
+[[IgnoredVulns]]
+id = "GHSA-f72v-6w45-q472"
+ignoreUntil = 2026-11-07
+reason = "Dependencia de desenvolvimento (@angular/build fixa undici 7.29.1). SRI via undici nao e usado no build. Revisar em duas semanas."
+
+[[IgnoredVulns]]
+id = "GHSA-xjj6-f33q-929c"
+ignoreUntil = 2026-11-07
+reason = "Dependencia de desenvolvimento (@angular/build fixa undici 7.29.1). O build nao faz requisicoes a servidores nao confiaveis. Revisar em duas semanas."
