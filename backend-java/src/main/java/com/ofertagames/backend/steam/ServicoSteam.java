@@ -26,7 +26,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Cliente das APIs publicas da Steam usadas para enriquecer o catalogo: {@code appdetails}
- * (capa, descricao, generos, midia, requisitos, DLCs), {@code appreviews} (resumo e avaliacoes) e
+ * (capa, descricao, generos, midia, requisitos, DLCs), {@code IUserReviewsService/GetAppReviews} (resumo e avaliacoes) e
  * {@code ISteamUserStats} (esquema de conquistas e percentuais globais).
  *
  * <p>Sao APIs de duas naturezas: as da <b>loja</b> ({@code store.steampowered.com}) sao publicas e
@@ -218,10 +218,7 @@ public class ServicoSteam {
    */
   public Optional<ReviewsSteam> buscarReviews(String appId) {
     try {
-      Map<String, Object> resposta = restClient.get()
-          .uri("https://store.steampowered.com/appreviews/{appId}?json=1&language=all&purchase_type=all", appId)
-          .retrieve()
-          .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+      Map<?, ?> resposta = consultarAvaliacoes(appId, "*", "summary", "all", 0);
       Map<?, ?> sumario = resposta == null ? null : comoMapa(resposta.get("query_summary"));
       if (sumario == null) {
         return Optional.empty();
@@ -330,21 +327,7 @@ public class ServicoSteam {
       int quantidade
   ) {
     try {
-      Map<String, Object> resposta = restClient.get()
-          .uri(uri -> uri
-              .scheme("https").host("store.steampowered.com")
-              .path("/appreviews/{appId}")
-              .queryParam("json", 1)
-              .queryParam("filter", filtro)
-              .queryParam("language", idioma)
-              .queryParam("review_type", "all")
-              .queryParam("purchase_type", "all")
-              .queryParam("day_range", 365)
-              .queryParam("cursor", cursor)
-              .queryParam("num_per_page", quantidade)
-              .build(appId))
-          .retrieve()
-          .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+      Map<?, ?> resposta = consultarAvaliacoes(appId, cursor, filtro, idioma, quantidade);
       List<Map<?, ?>> resultado = new ArrayList<>();
       for (Object item : resposta == null ? List.of() : comoLista(resposta.get("reviews"))) {
         Map<?, ?> avaliacao = comoMapa(item);
@@ -354,6 +337,49 @@ public class ServicoSteam {
     } catch (RuntimeException ignorado) {
       return new PaginaAvaliacoes(List.of(), null);
     }
+  }
+
+  /**
+   * Consulta a API de avaliacoes da Steam e devolve o objeto {@code response} (com {@code query_summary},
+   * {@code reviews} e {@code cursor}), ou {@code null} se a chamada falhar.
+   *
+   * <p>A Steam desligou o antigo {@code store.steampowered.com/appreviews/{appid}?json=1} em 22/10/2026:
+   * ele passou a devolver a pagina inicial da loja em HTML (status 200), e o nosso parser engolia o erro
+   * e mostrava "sem avaliacoes" em todos os jogos. O substituto e o metodo
+   * {@code IUserReviewsService/GetAppReviews}, que nao exige chave; os mesmos parametros vao num JSON em
+   * {@code input_json} e a resposta vem embrulhada em {@code response}. O {@code day_range} foi
+   * descartado (so valia para a ordenacao por utilidade). <b>Idioma:</b> o campo e {@code languages}
+   * (lista; {@code ["all"]} para todos). Sem ele, ou com {@code language} no singular, a API responde
+   * so em ingles — e o resumo sai com totais bem menores (124 mil em vez de 274 mil no 7 Days to Die).
+   * A ordenacao "recent" e "updated" continuam; o
+   * resumo usa {@code filter=summary} com 0 avaliacoes.
+   */
+  private Map<?, ?> consultarAvaliacoes(String appId, String cursor, String filtro, String idioma, int quantidade) {
+    // appId vira numero dentro do JSON; qualquer coisa nao numerica e recusada em vez de injetada.
+    if (appId == null || !appId.matches("[0-9]{1,10}")) return null;
+    String json = "{\"appid\":" + appId
+        + ",\"cursor\":\"" + escaparJson(cursor == null || cursor.isBlank() ? "*" : cursor) + "\""
+        + ",\"filter\":\"" + escaparJson(filtro) + "\""
+        + ",\"languages\":[\"" + escaparJson(idioma) + "\"]"
+        + ",\"num_per_page\":" + quantidade
+        + ",\"purchase_type\":\"all\",\"review_type\":\"all\"}";
+    try {
+      Map<String, Object> resposta = restClient.get()
+          .uri(uri -> uri
+              .scheme("https").host("api.steampowered.com")
+              .path("/IUserReviewsService/GetAppReviews/v1/")
+              .queryParam("input_json", "{entrada}")
+              .build(Map.of("entrada", json)))
+          .retrieve()
+          .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+      return resposta == null ? null : comoMapa(resposta.get("response"));
+    } catch (RuntimeException ignorado) {
+      return null;
+    }
+  }
+
+  private static String escaparJson(String valor) {
+    return valor.replace("\\", "\\\\").replace("\"", "\\\"");
   }
 
   private String normalizarOrdenacao(String ordenacao) {
