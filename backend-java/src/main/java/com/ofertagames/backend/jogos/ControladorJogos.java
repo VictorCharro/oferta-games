@@ -147,6 +147,20 @@ public class ControladorJogos {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(noIdioma.detalhes());
   }
 
+  /**
+   * Jogos do mesmo genero e de popularidade parecida, pra secao "Jogos parecidos" da pagina do jogo
+   * (ver {@link RepositorioJogos#listarParecidos}). Lista vazia (200) quando nao ha parecido: a
+   * secao simplesmente nao aparece. 404 so pra slug que nao existe.
+   */
+  @GetMapping("/{slug}/parecidos")
+  ResponseEntity<List<ResumoJogo>> parecidos(@PathVariable String slug, @RequestParam(required = false) String regiao) {
+    return jogos.buscarIdPorSlug(slug)
+        .map(id -> ResponseEntity.ok()
+            .cacheControl(CacheHttp.publico())
+            .body(jogos.listarParecidos(id, Regiao.deParametro(regiao), RepositorioJogos.LIMITE_PARECIDOS)))
+        .orElseGet(() -> ResponseEntity.notFound().build());
+  }
+
   @GetMapping("/{slug}/avaliacoes/steam")
   ResponseEntity<RespostaAvaliacoesSteam> avaliacoesSteam(
       @PathVariable String slug,

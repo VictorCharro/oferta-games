@@ -134,6 +134,60 @@ class CatalogoPostgresTest {
         "ordem por rank com os sem rank no fim; fora: sem oferta, DLC e so em loja bloqueada");
   }
 
+  @Test void parecidosSaoDoMesmoGeneroComPopularidadeProximaSemDlcENaRegiao() {
+    template.update("INSERT INTO games(id,title,slug,rank,is_dlc) VALUES "
+        + "(-99101,'Base','base-parecidos',100,false),"
+        + "(-99102,'Mais proximo','mais-proximo-parecidos',105,false),"
+        + "(-99103,'Outro genero em comum','outro-genero-parecidos',150,false),"
+        + "(-99104,'Genero diferente','genero-diferente-parecidos',101,false),"
+        + "(-99105,'Sem oferta','sem-oferta-parecidos',102,false),"
+        + "(-99106,'Uma DLC','dlc-parecidos',103,true),"
+        + "(-99107,'Longe no rank','longe-parecidos',5000,false),"
+        + "(-99108,'Dois generos em comum','dois-generos-parecidos',400,false)");
+    template.update("INSERT INTO game_details(game_id,genres) VALUES "
+        + "(-99101,ARRAY['Ação','Indie']),(-99102,ARRAY['Ação']),(-99103,ARRAY['Indie','RPG']),"
+        + "(-99104,ARRAY['Corrida']),(-99105,ARRAY['Ação']),(-99106,ARRAY['Ação']),(-99107,ARRAY['Ação']),"
+        + "(-99108,ARRAY['Ação','Indie'])");
+    template.update("INSERT INTO offers(game_id,source,store_name,price,regular_price,url,updated_at,region,currency) VALUES "
+        + "(-99102,'itad','Steam',10,20,'https://example.com/a',now(),'BR','BRL'),"
+        + "(-99103,'itad','Steam',30,30,'https://example.com/b',now(),'BR','BRL'),"
+        + "(-99104,'itad','Steam',10,10,'https://example.com/c',now(),'BR','BRL'),"
+        + "(-99106,'itad','Steam',10,10,'https://example.com/d',now(),'BR','BRL'),"
+        + "(-99107,'itad','Steam',10,10,'https://example.com/e',now(),'BR','BRL'),"
+        + "(-99108,'itad','Steam',15,15,'https://example.com/f',now(),'BR','BRL')");
+
+    var br = jogos.listarParecidos(-99101, Regiao.BR, 8);
+    assertEquals(List.of("dois-generos-parecidos", "mais-proximo-parecidos", "outro-genero-parecidos"),
+        br.stream().map(ResumoJogo::slug).toList(),
+        "mais generos em comum primeiro, depois o mais proximo no rank; fora: outro genero, sem oferta, DLC e longe no rank");
+    var maisProximo = br.get(1);
+    assertEquals(new BigDecimal("10.00"), maisProximo.minPrice());
+    assertEquals(new BigDecimal("20.00"), maisProximo.regularPrice());
+    assertEquals("Steam", maisProximo.storeName());
+    assertTrue(jogos.listarParecidos(-99101, Regiao.US, 8).isEmpty(), "sem oferta em dolar nao entra na regiao US");
+    assertEquals(1, jogos.listarParecidos(-99101, Regiao.BR, 1).size(), "respeita o limite");
+    assertTrue(jogos.listarParecidos(-99999, Regiao.BR, 8).isEmpty(), "jogo inexistente nao quebra");
+  }
+
+  @Test void parecidosDeJogoSemRankUsamVizinhancaPorIdEEspalhamOsLinks() {
+    template.update("INSERT INTO games(id,title,slug,rank,is_dlc) VALUES "
+        + "(-99201,'Sem rank A','sem-rank-a-parecidos',NULL,false),"
+        + "(-99202,'Sem rank B','sem-rank-b-parecidos',NULL,false),"
+        + "(-99203,'Sem rank C','sem-rank-c-parecidos',NULL,false),"
+        + "(-99250,'Sem rank D','sem-rank-d-parecidos',NULL,false),"
+        + "(-105000,'Fora da faixa','fora-faixa-parecidos',NULL,false)");
+    template.update("INSERT INTO game_details(game_id,genres) SELECT id, ARRAY['Estrategia'] FROM games WHERE slug LIKE '%-parecidos' AND id IN (-99201,-99202,-99203,-99250,-105000)");
+    template.update("INSERT INTO offers(game_id,source,store_name,price,url,updated_at,region,currency) SELECT id,'itad','Steam',10,'https://example.com/x',now(),'BR','BRL' FROM games WHERE id IN (-99201,-99202,-99203,-99250,-105000)");
+
+    assertEquals(List.of("sem-rank-b-parecidos", "sem-rank-c-parecidos", "sem-rank-d-parecidos"),
+        jogos.listarParecidos(-99201, Regiao.BR, 8).stream().map(ResumoJogo::slug).toList(),
+        "vizinhos por id, do mais perto ao mais longe; o de id distante (-105000, a mais de 3000 de distancia) fica fora da faixa");
+    // A e C estao a distancia 1 de B; o desempate e o id (menor primeiro), entao C vem antes de A.
+    assertEquals(List.of("sem-rank-c-parecidos", "sem-rank-a-parecidos", "sem-rank-d-parecidos"),
+        jogos.listarParecidos(-99202, Regiao.BR, 8).stream().map(ResumoJogo::slug).toList(),
+        "cada jogo aponta pra uma vizinhanca diferente, nao pros mesmos campeoes");
+  }
+
   @Test void lastmodDoSitemapVemDoHistoricoENaoDaSincronizacao() {
     template.update("INSERT INTO games(id,title,slug,rank,is_dlc,created_at,last_price_sync_at) VALUES "
         + "(-99001,'Com historico','com-historico-revisao',1,false,now()-interval '90 days',now()),"

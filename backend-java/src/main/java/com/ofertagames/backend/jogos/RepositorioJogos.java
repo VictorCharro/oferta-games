@@ -407,6 +407,84 @@ public class RepositorioJogos {
         .list();
   }
 
+  /** Quantos jogos parecidos cada pagina mostra. */
+  public static final int LIMITE_PARECIDOS = 8;
+  /** Vizinhanca de popularidade (rank) e de cadastro (id) onde se procura. Limita a consulta a uma faixa do indice. */
+  private static final int RAIO_RANK = 600;
+  private static final int RAIO_ID = 3000;
+
+  /**
+   * Jogos do mesmo genero e de popularidade parecida (20/10/2026): a secao "Jogos parecidos" da
+   * pagina do jogo. Serve a quem le e, principalmente, ao Google: so ~200 jogos tinham link vindo de
+   * algum lugar; o resto so aparecia no sitemap e ficava em "detectada, mas nao indexada".
+   *
+   * <p>Dentro da vizinhanca, quem divide <b>mais generos</b> com o jogo vem primeiro; o resto, por
+   * proximidade. A vizinhanca e por <b>rank</b> (jogo popular linka pra popular) ou, sem rank, por <b>id</b>
+   * (cada jogo sem rank linka pros cadastrados perto dele). Ordenar so por popularidade faria todas
+   * as paginas apontarem pros mesmos poucos campeoes, que ja estao indexados; assim o grafo de
+   * links se espalha pelo catalogo todo. A faixa de rank/id usa indice, entao a consulta nao varre
+   * os ~190 mil jogos. So entram jogos de verdade (sem DLC), com oferta visivel na regiao.
+   *
+   * @return vazia quando o jogo nao tem detalhes/generos ou nao ha parecido na faixa; a secao some
+   */
+  @Cacheable(value = ConfiguracaoCache.CACHE_CATALOGO, sync = true)
+  public List<ResumoJogo> listarParecidos(long jogoId, Regiao regiao, int limite) {
+    Integer rank = jdbc.sql("SELECT rank FROM games WHERE id = :jogoId")
+        .param("jogoId", jogoId)
+        .query((rs, linha) -> rs.getObject("rank", Integer.class))
+        .optional()
+        .orElse(null);
+    boolean porRank = rank != null;
+    String coluna = porRank ? "g.rank" : "g.id";
+    long centro = porRank ? rank : jogoId;
+    int raio = porRank ? RAIO_RANK : RAIO_ID;
+    String filtroOferta = filtroLojaBloqueada("o") + regiao.filtroSql("o");
+
+    return jdbc.sql("""
+        WITH base AS (
+          SELECT genres FROM game_details WHERE game_id = :jogoId
+        ),
+        escolhidos AS (
+          SELECT g.id, abs(%1$s - :centro) AS distancia,
+                 (SELECT count(*) FROM unnest(d.genres) AS gen(x) WHERE x = ANY(b.genres)) AS em_comum
+          FROM games g
+          JOIN game_details d ON d.game_id = g.id
+          CROSS JOIN base b
+          WHERE g.id <> :jogoId
+            AND g.slug IS NOT NULL
+            AND %1$s BETWEEN :centro - :raio AND :centro + :raio
+            AND d.genres && b.genres
+            AND EXISTS (SELECT 1 FROM offers o WHERE o.game_id = g.id %2$s)
+            %3$s
+            %4$s
+            %5$s
+          ORDER BY em_comum DESC, distancia, g.id
+          LIMIT :limite
+        )
+        SELECT
+          g.slug,
+          g.title,
+          g.cover_url AS cover_url,
+          g.is_dlc AS is_dlc,
+          MIN(o.price) AS min_price,
+          (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
+          (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
+          (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
+        FROM escolhidos e
+        JOIN games g ON g.id = e.id
+        LEFT JOIN offers o ON o.game_id = g.id %2$s
+        GROUP BY g.id, g.slug, g.title, g.cover_url, g.is_dlc, e.distancia, e.em_comum
+        ORDER BY e.em_comum DESC, e.distancia, g.id
+        """.formatted(coluna, filtroOferta, ConteudosNaoJogos.filtroSql("g"), JogosBloqueados.filtroSql("g"),
+            ClassificadorDlc.filtroApenasJogosSql("g")))
+        .param("jogoId", jogoId)
+        .param("centro", centro)
+        .param("raio", raio)
+        .param("limite", limite)
+        .query(RepositorioJogos::mapearResumo)
+        .list();
+  }
+
   /**
    * Caminho inverso de {@link #listarDlcsDoJogo}: dado uma DLC, os jogos base dos quais ela faz
    * parte — o que fecha a ida e volta entre as duas paginas.
