@@ -22,6 +22,7 @@ case "$1" in
   ps)
     nome=$(echo "$*" | sed -n 's/.*name=^\([^$]*\)\$.*/\1/p')
     for r in $TESTE_RODANDO; do [ "$r" = "$nome" ] && echo "id-$nome"; done ;;
+  inspect) echo "$TESTE_FRONT_SAUDE" ;;
   exec)
     cor=$(echo "$*" | sed -n 's#.*http://backend-\([a-z]*\):8080.*#\1#p')
     [ "$TESTE_SAUDAVEL" = "$cor" ] && echo '{"status":"UP"}' || exit 1 ;;
@@ -42,6 +43,7 @@ EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/sleep"
 chmod +x "$TMP/bin/"*
 sed "s#^cd /opt/oferta-games#cd \"$TMP/vm\"#" "$RAIZ/deploy/oracle/deploy.sh" > "$TMP/deploy.sh"
+sed "s#^cd /opt/oferta-games#cd \"$TMP/vm\"#" "$RAIZ/deploy/oracle/deploy-frontend.sh" > "$TMP/deploy-frontend.sh"
 
 FALHAS=0
 LOG="$TMP/log.txt"
@@ -113,9 +115,53 @@ rodar "oferta-games-backend-green" blue "" sha-velho 1
 codigo 0
 antes "--force-recreate backend-blue" "stop -t 30 backend-green"
 
+# --- Front (deploy-frontend.sh, migracao da Vercel em 10/11/2026) ---
+
+# release <sha> [completo]: cria frontend-dist/releases/<sha> como o workflow deixaria, sempre mais
+# novo que os anteriores (a poda ordena pela data da pasta)
+NUM_RELEASE=0
+release() {
+  mkdir -p "$TMP/vm/frontend-dist/releases/$1/browser" "$TMP/vm/frontend-dist/releases/$1/server"
+  NUM_RELEASE=$((NUM_RELEASE + 1))
+  touch -d "@$((1700000000 + NUM_RELEASE * 100))" "$TMP/vm/frontend-dist/releases/$1"
+  echo "chunk-$1" > "$TMP/vm/frontend-dist/releases/$1/browser/chunk-$1.js"
+  [ "${2:-completo}" = "completo" ] && echo "bundle" > "$TMP/vm/frontend-dist/releases/$1/server/server.mjs"
+  return 0
+}
+# rodar_front <sha> <saude do container>
+rodar_front() {
+  : > "$LOG"
+  TESTE_LOG="$LOG" TESTE_FRONT_SAUDE="$2" PATH="$TMP/bin:$PATH" bash "$TMP/deploy-frontend.sh" "$1" > "$TMP/saida.txt" 2>&1
+  CODIGO=$?
+}
+atual() { [ "$(readlink "$TMP/vm/frontend-dist/current")" = "releases/$1" ] || falhar "current deveria apontar pra releases/$1"; }
+
+rm -rf "$TMP/vm/frontend-dist"
+echo "Front: release novo saudavel entra no ar, acumula os estaticos e poda os antigos"
+release r1; rodar_front r1 healthy; codigo 0; atual r1
+release r2; rodar_front r2 healthy; codigo 0; atual r2
+release r3; rodar_front r3 healthy; codigo 0; atual r3
+release r4; rodar_front r4 healthy; codigo 0; atual r4
+tem "--no-deps --force-recreate frontend"
+[ -f "$TMP/vm/frontend-dist/site/chunk-r1.js" ] && [ -f "$TMP/vm/frontend-dist/site/chunk-r4.js" ] || falhar "site/ deveria acumular os estaticos de todos os deploys"
+[ ! -d "$TMP/vm/frontend-dist/releases/r1" ] || falhar "o release mais antigo (r1) deveria ter sido podado"
+[ -d "$TMP/vm/frontend-dist/releases/r2" ] && [ -d "$TMP/vm/frontend-dist/releases/r4" ] || falhar "os 3 ultimos releases deveriam ficar"
+
+echo "Front: container novo nao fica saudavel, volta pro release anterior e o deploy falha"
+release r5
+rodar_front r5 unhealthy; codigo 1
+atual r4
+[ "$(grep -cF -- '--no-deps --force-recreate frontend' "$LOG")" = "2" ] || falhar "esperava recriar o container duas vezes (novo, depois o anterior)"
+
+echo "Front: release incompleto nao mexe em nada"
+release r6 incompleto
+rodar_front r6 healthy; codigo 1
+atual r4
+nao_tem "--force-recreate"
+
 if [ "$FALHAS" -gt 0 ]; then
   echo "$FALHAS verificacao(oes) falharam. Saida do ultimo cenario:"
   cat "$TMP/saida.txt"
   exit 1
 fi
-echo "Deploy blue-green: todos os cenarios OK."
+echo "Deploy blue-green e front: todos os cenarios OK."

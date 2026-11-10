@@ -75,8 +75,8 @@ services:
   # Umami (20/10/2026): estatisticas de acesso (aba "Acessos" do admin e stats.ofertagames.com).
   # Banco "umami" dentro do catalogo-db, com role propria (criada a mao, ver doc.md "Estatisticas
   # de acesso"); nao toca nas tabelas do catalogo. O site manda as visitas por ofertagames.com/u/*,
-  # que a Vercel repassa pra ca: o IP de quem visitou chega em x-vercel-forwarded-for (o
-  # X-Forwarded-For o Caddy reescreve com o IP da Vercel), dai CLIENT_IP_HEADER.
+  # que o Caddy repassa (desde 10/11/2026 o site roda aqui, nao mais na Vercel): o Caddy poe o IP
+  # de quem visitou em X-Forwarded-For, dai CLIENT_IP_HEADER.
   umami:
     image: ghcr.io/umami-software/umami:3.4.0
     container_name: oferta-games-umami
@@ -87,11 +87,45 @@ services:
     environment:
       DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@catalogo-db:5432/umami
       APP_SECRET: ${UMAMI_APP_SECRET}
-      CLIENT_IP_HEADER: x-vercel-forwarded-for
+      CLIENT_IP_HEADER: x-forwarded-for
       DISABLE_TELEMETRY: "1"
     mem_limit: 512m
     expose:
       - "3000"
+
+  # Site (SSR do Angular), migrado da Vercel em 10/11/2026: a Vercel pausou o projeto por passar do
+  # limite do plano Hobby. Roda direto do build ja pronto em /opt/oferta-games/frontend-dist (o CI
+  # compila e o deploy-frontend.sh publica), entao nao ha imagem pra construir nem Angular na VM.
+  # Sem "ports:" de proposito: so o Caddy chega nele (o server.ts confia nos cabecalhos
+  # X-Forwarded-* por causa disso).
+  frontend:
+    image: node:24-alpine
+    container_name: oferta-games-frontend
+    restart: unless-stopped
+    working_dir: /app/current
+    command: ["node", "server/server.mjs"]
+    # Nao usa env_file: o .env tem as chaves do banco e do Supabase, e o front so precisa do token.
+    environment:
+      PORT: 4000
+      NODE_ENV: production
+      # Segredo que o SSR manda em X-SSR-Token pra API dar a ele um balde proprio no limite por IP
+      # (issue #21). O MESMO valor do backend; vem do .env.
+      SSR_API_TOKEN: ${SSR_API_TOKEN:?defina SSR_API_TOKEN no .env}
+      # O cache de HTML (128 MB) fica fora do heap; o heap tem teto pro container nao morrer de OOM.
+      NODE_OPTIONS: --max-old-space-size=384
+    mem_limit: 640m
+    stop_grace_period: 15s
+    volumes:
+      - ../../frontend-dist:/app:ro
+    expose:
+      - "4000"
+    # So o Node responde (nao depende da API): se a API cair o front nao deve ser reiniciado por isso.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
   caddy:
     image: caddy:2-alpine
@@ -104,8 +138,18 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    # Dentro da rede do compose, api.ofertagames.com aponta pro proprio Caddy. O SSR (container
+    # "frontend") chama a API por esse endereco: o certificado confere e o trafego nao sai da VM
+    # pra internet e volta (a Oracle nao garante que a VM alcance o proprio IP publico).
+    networks:
+      default:
+        aliases:
+          - api.ofertagames.com
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Arquivos estaticos do site, servidos direto pelo Caddy (ver Caddyfile). Monta a pasta toda
+      # e nao so "site": o deploy do front nao precisa recriar o Caddy.
+      - ../../frontend-dist:/srv/front:ro
       - caddy_data:/data
       - caddy_config:/config
 

@@ -68,3 +68,6 @@ out/
 
 # Vínculo e metadados locais da CLI Supabase; não fazem parte do schema/migrations.
 supabase/.temp/
+
+# Build do front publicado na VM pelo deploy-frontend.sh (so existe na VM).
+/frontend-dist/

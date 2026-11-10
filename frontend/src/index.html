@@ -72,22 +72,10 @@
   -->
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#080D18">
-  <!--
-    Vercel Web Analytics: visitantes e paginas vistas, sem cookie e sem dado pessoal. E o script
-    que o pacote @vercel/analytics injetaria; direto aqui porque o pacote conflita com as peer deps
-    do projeto (arrasta SvelteKit/Vite 8). O script e servido pela propria Vercel no mesmo dominio
-    (/_vercel/insights) e acompanha a troca de rota do Angular pelo History API. Fora da Vercel
-    (ng serve) o arquivo nao existe e simplesmente nao carrega.
-  -->
-  <script src="/analytics-init.js"></script>
-  <script defer src="/_vercel/insights/script.js"></script>
-  <!-- Vercel Speed Insights: Core Web Vitals (LCP, INP, CLS) medidos no navegador de quem visita.
-       Mesmo esquema acima, no lugar do pacote @vercel/speed-insights. -->
-  <script defer src="/_vercel/speed-insights/script.js"></script>
   <!-- Umami (20/10/2026): estatisticas de acesso da aba "Acessos" do admin, sem cookie. Servido
-       pelo proprio dominio (/u/*, repassado pela Vercel pro Umami da VM; ver vercel.json): passa
+       pelo proprio dominio (/u/*, repassado pelo Caddy da VM pro Umami; ver Caddyfile): passa
        pela CSP 'self' e escapa da maioria dos bloqueadores. data-domains: so conta no dominio
-       oficial (localhost e previas da Vercel ficam de fora). O id do site e publico por natureza. -->
+       oficial (localhost fica de fora). O id do site e publico por natureza. -->
   <script defer src="/u/script.js" data-website-id="7724fa8f-a975-4f2d-a75f-bcf9587787dd" data-domains="ofertagames.com"></script>
 </head>
 <body>

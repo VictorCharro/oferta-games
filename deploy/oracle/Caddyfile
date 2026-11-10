@@ -1,11 +1,5 @@
-# Dominio proprio da API (17/10/2026): api.ofertagames.com (registro A na Hostinger apontando pra
-# esta VM). O endereco antigo, api.163.176.220.243.sslip.io, continua atendido por um tempo pra aba
-# aberta de antes da troca e cache de SSR nao quebrarem; sai daqui depois (ver doc.md, "Dominio
-# proprio"). Os dois fixos aqui, e nao via API_DOMAIN do .env: com a variavel repetindo um deles,
-# o Caddy recusaria o endereco duplicado e nao subiria.
-api.ofertagames.com, api.163.176.220.243.sslip.io {
-    encode zstd gzip
-
+# Proxy pro backend (blue-green), usado pela API e pelos sitemaps do dominio principal.
+(backend) {
     # Blue-green (16/10/2026, ver compose.yml): as duas cores do backend, e o Caddy manda pra
     # que estiver de pe. A parada fica fora da rede (nome nao resolve) ou reprova no health check.
     reverse_proxy backend-blue:8080 backend-green:8080 {
@@ -31,6 +25,84 @@ api.ofertagames.com, api.163.176.220.243.sslip.io {
         lb_try_duration 25s
         lb_try_interval 500ms
     }
+}
+
+# Dominio proprio da API (17/10/2026): api.ofertagames.com (registro A na Hostinger apontando pra
+# esta VM). O endereco antigo, api.163.176.220.243.sslip.io, continua atendido por um tempo pra aba
+# aberta de antes da troca e cache de SSR nao quebrarem; sai daqui depois (ver doc.md, "Dominio
+# proprio"). Os dois fixos aqui, e nao via API_DOMAIN do .env: com a variavel repetindo um deles,
+# o Caddy recusaria o endereco duplicado e nao subiria.
+api.ofertagames.com, api.163.176.220.243.sslip.io {
+    encode zstd gzip
+
+    import backend
+}
+
+# Site (migracao da Vercel pra VM, 10/11/2026): a Vercel pausou o projeto por passar do limite do
+# plano Hobby (Fast Origin Transfer 23 GB/10 GB), entao o SSR do Angular passou a rodar aqui, no
+# container "frontend" (ver compose.yml). O Caddy serve os arquivos estaticos direto do disco e so
+# manda pro Node o que precisa renderizar. beta.ofertagames.com e o endereco de teste do corte: some
+# daqui quando o dominio principal estiver no ar e validado.
+ofertagames.com, beta.ofertagames.com {
+    encode zstd gzip
+
+    # Lixo de scanner (WordPress, PHP, .env, .git...): 404 aqui, sem acordar o Angular. Nada disso
+    # existe no site, e cada um renderizaria uma pagina de erro no unico vCPU.
+    @scanners path_regexp scanners (?i)(\.(php[0-9]?|aspx?|jsp|cgi|sql|bak|ini|env|git|svn)(/.*)?$|^/(wp-[a-z]+|wordpress|xmlrpc|phpmyadmin|cgi-bin|\.git|\.env)(/|$))
+    handle @scanners {
+        respond 404
+    }
+
+    # Estatisticas do Umami pelo proprio dominio (passa pela CSP 'self' e escapa de bloqueadores).
+    # So as duas rotas que o script usa: o painel do Umami fica em stats.ofertagames.com.
+    handle /u/script.js {
+        uri strip_prefix /u
+        reverse_proxy umami:3000
+    }
+    handle /u/api/send {
+        uri strip_prefix /u
+        reverse_proxy umami:3000
+    }
+
+    # Sitemaps: quem gera e o backend (149 mil jogos, divididos em arquivos de ate 50 mil URLs).
+    @sitemaps path /sitemap.xml /sitemap-estatico.xml /sitemap-jogos-*.xml
+    handle @sitemaps {
+        import backend
+    }
+
+    # Arquivos estaticos do build (JS, CSS, imagens, robots.txt, verificacao do Google...): os da
+    # raiz e as pastas de logos/bandeiras. Slug de jogo (/jogo/x.js) nunca cai aqui.
+    # Direto do disco, sem passar pelo Node: o vCPU e um so. Se o arquivo nao existe e 404 aqui mesmo
+    # (um bot pedindo /wp-login.php ou /x.js nao faz o Angular renderizar uma pagina de erro).
+    # /srv/front/site acumula os arquivos de TODOS os deploys (nomes com hash, sem conflito): quem
+    # estava com a aba aberta durante um deploy ainda encontra os chunks da versao que carregou.
+    @estatico path_regexp estatico ^/([^/]+\.(js|mjs|css|map|woff2?|ttf|otf|png|jpe?g|webp|avif|gif|svg|ico|txt|json|webmanifest|html)|(bandeiras|platform-logos|store-logos|media)/.+)$
+    handle @estatico {
+        root * /srv/front/site
+        # Os arquivos com hash no nome nunca mudam; o resto revalida (ETag) a cada uso.
+        @imutavel path_regexp imutavel ^/((main|polyfills|styles|chunk)-[A-Z0-9]{8}\.(js|css)|media/.+)$
+        # "?" so define se nada definiu antes: sem ele os dois header se anulam e o imutavel perdia.
+        header @imutavel Cache-Control "public, max-age=31536000, immutable"
+        header ?Cache-Control "public, max-age=0, must-revalidate"
+        # O CI gera .gz ao lado de cada JS/CSS/SVG/JSON/TXT: nada de comprimir 1 MB a cada visita.
+        file_server {
+            precompressed gzip
+        }
+    }
+
+    # O resto e pagina: SSR no Node, que guarda o HTML em cache seguindo o Cache-Control de cada rota.
+    # Segura a requisicao por ate 25s se o container estiver reiniciando (deploy), como na API.
+    handle {
+        reverse_proxy frontend:4000 {
+            lb_try_duration 25s
+            lb_try_interval 500ms
+        }
+    }
+}
+
+# O www sempre vai pro dominio sem www (era assim na Vercel; evita duas URLs por pagina no Google).
+www.ofertagames.com {
+    redir https://ofertagames.com{uri} permanent
 }
 
 # Estatisticas (Umami, 20/10/2026): painel em stats.ofertagames.com (registro A na Hostinger

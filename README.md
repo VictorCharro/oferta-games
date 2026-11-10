@@ -108,7 +108,7 @@ Nunca versione os valores. Em produção eles ficam só no `.env` da VM (modelo 
 | `XBL_APP_KEY` | Integração com Xbox via OpenXBL. |
 | `SYNC_SECRET_KEY` | Protege os disparos manuais de sincronização. |
 | `ADMIN_USER_IDS` | IDs de usuário com acesso ao painel `/admin`. |
-| `SSR_API_TOKEN` | Identifica as chamadas do SSR da Vercel (mesmo valor configurado na Vercel). |
+| `SSR_API_TOKEN` | Identifica as chamadas do SSR (o container `frontend` lê o mesmo valor do `.env` da VM). |
 | `CORS_ALLOWED_ORIGINS` | Origens permitidas (site e `http://localhost:4200`). |
 | `FRONTEND_URL`, `PUBLIC_BACKEND_URL` | Links gerados pela API (sitemap, retorno do login da Steam). |
 | `APP_SYNC_SCHEDULER_ENABLED` | Liga as coletas agendadas (só em produção). |

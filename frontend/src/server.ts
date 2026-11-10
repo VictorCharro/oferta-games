@@ -6,26 +6,28 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { CacheHtmlSsr, EstadoCache, RespostaCache } from './app/configuracao/cache-html-ssr';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 
 /**
- * `trustProxyHeaders` e obrigatorio atras da edge da Vercel.
+ * `trustProxyHeaders` e obrigatorio atras de um proxy (a edge da Vercel ate 10/11/2026; agora o
+ * Caddy da VM).
  *
  * Sem isso o engine ignora `X-Forwarded-Host`/`X-Forwarded-Proto`, nao consegue montar a URL real
  * da requisicao e devolve a casca CSR em vez de renderizar — silenciosamente, com HTTP 200. O
- * unico sinal e um warning no log da function ("Received x-forwarded-for header but
- * trustProxyHeaders was not set up to allow it").
+ * unico sinal e um warning no log ("Received x-forwarded-for header but trustProxyHeaders was not
+ * set up to allow it").
  *
- * Confiar nesses headers e seguro aqui porque quem os define e a edge da Vercel, que descarta os
- * equivalentes vindos do cliente, e porque `security.allowedHosts` no angular.json restringe o
- * host aceito — e essa validacao que impede um Host forjado de virar SSRF.
+ * Confiar nesses headers e seguro aqui porque este servidor so e alcancavel pelo Caddy (o container
+ * so faz `expose`, sem `ports:`, ver deploy/oracle/compose.yml) e porque `security.allowedHosts` no
+ * angular.json restringe o host aceito — e essa validacao que impede um Host forjado de virar SSRF.
  */
 const angularApp = new AngularNodeAppEngine({ trustProxyHeaders: true });
 
-// Scripts inline foram movidos para analytics-init.js. Estilos inline continuam necessarios
+// Scripts inline nao sao permitidos (script-src 'self'). Estilos inline continuam necessarios
 // aos blocos personalizados e ao Angular; scripts e conexoes usam restricoes aplicadas.
 const CSP_APLICADA = [
   "default-src 'self'",
@@ -35,7 +37,7 @@ const CSP_APLICADA = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://api.ofertagames.com https://gxukrzmiloqdmtcgigqm.supabase.co wss://gxukrzmiloqdmtcgigqm.supabase.co https://vitals.vercel-insights.com https://*.steamstatic.com https://*.steamcontent.com https://*.steamusercontent.com https://*.akamaized.net https://*.akamaihd.net",
+  "connect-src 'self' https://api.ofertagames.com https://gxukrzmiloqdmtcgigqm.supabase.co wss://gxukrzmiloqdmtcgigqm.supabase.co https://*.steamstatic.com https://*.steamcontent.com https://*.steamusercontent.com https://*.akamaized.net https://*.akamaihd.net",
   "worker-src 'self' blob:",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
@@ -65,25 +67,87 @@ app.use((_req, res, next) => {
  */
 
 /**
- * Serve static files from /browser
+ * Serve static files from /browser.
+ *
+ * Na VM quem serve os estaticos e o Caddy, direto do disco (ver deploy/oracle/Caddyfile); isto so
+ * atende o `ng serve`/`node server.mjs` local e e a rede de seguranca se o Caddy mudar. Mesma regra
+ * de cache dele: so arquivo com hash no nome (nunca muda) fica 1 ano; o resto revalida. Antes era
+ * 1 ano pra tudo, o que prenderia robots.txt e logos no navegador por um ano.
  */
+const ARQUIVO_COM_HASH = /[\\/]((main|polyfills|styles|chunk)-[A-Z0-9]{8}\.(js|css)|media[\\/].+)$/;
 app.use(
   express.static(browserDistFolder, {
-    maxAge: '1y',
     index: false,
     redirect: false,
+    setHeaders: (res, caminho) => {
+      if (ARQUIVO_COM_HASH.test(caminho)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    },
   }),
+);
+
+/**
+ * Health check do Docker (so o Node responde, sem renderizar nem chamar a API): se a API cair, o
+ * container do front nao deve ser reiniciado por isso.
+ */
+app.get('/healthz', (_req, res) => {
+  res.type('text/plain').send('ok');
+});
+
+/**
+ * Cache do HTML renderizado (ver cache-html-ssr.ts): faz na VM o papel que a CDN da Vercel fazia,
+ * seguindo o Cache-Control de cada rota (app.routes.server.ts). 128 MB de HTML guardado, alem do
+ * heap do Node; o container tem mem_limit proprio no compose.
+ */
+const cacheHtml = new CacheHtmlSsr(128 * 1024 * 1024, Date.now, (chave, erro) =>
+  console.warn(`Falha ao renovar ${chave} em segundo plano; mantida a copia anterior.`, erro),
 );
 
 /**
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
-  angularApp
-    .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+  // So GET entra no cache; o resto (e qualquer erro de render) segue o caminho original.
+  if (req.method !== 'GET') {
+    angularApp
+      .handle(req)
+      .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
+      .catch(next);
+    return;
+  }
+
+  let semResposta = false;
+  const renderizar = async (): Promise<RespostaCache> => {
+    const response = await angularApp.handle(req);
+    if (!response) {
+      semResposta = true;
+      return { status: 404, cabecalhos: [], corpo: new Uint8Array() };
+    }
+    return {
+      status: response.status,
+      cabecalhos: [...response.headers.entries()],
+      corpo: new Uint8Array(await response.arrayBuffer()),
+    };
+  };
+
+  cacheHtml
+    .obter(req.originalUrl, renderizar)
+    .then(({ resposta, estado }: { resposta: RespostaCache; estado: EstadoCache }) => {
+      if (semResposta) {
+        next();
+        return;
+      }
+      res.status(resposta.status);
+      for (const [nome, valor] of resposta.cabecalhos) {
+        // Quem comprime e o Caddy; o tamanho e o transfer-encoding originais nao valem mais.
+        const minusculo = nome.toLowerCase();
+        if (minusculo === 'content-length' || minusculo === 'transfer-encoding') continue;
+        res.setHeader(nome, valor);
+      }
+      res.setHeader('X-Cache', estado);
+      res.end(resposta.corpo);
+    })
     .catch(next);
 });
 
@@ -93,13 +157,17 @@ app.use((req, res, next) => {
  */
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
   const port = process.env['PORT'] || 4000;
-  app.listen(port, (error) => {
+  const servidor = app.listen(port, (error) => {
     if (error) {
       throw error;
     }
 
     console.log(`Node Express server listening on http://localhost:${port}`);
   });
+
+  // Como PID 1 do container o Node ignora SIGTERM sem handler, e o deploy esperaria o SIGKILL.
+  // Fecha o servidor (termina o que esta atendendo) e sai.
+  process.on('SIGTERM', () => servidor.close(() => process.exit(0)));
 }
 
 /**

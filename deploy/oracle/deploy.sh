@@ -15,6 +15,11 @@ cd /opt/oferta-games
 # meio, deixou a VM no commit novo com a imagem velha, e o deploy seguinte comparou
 # HEAD-antes com HEAD-depois, viu "nada de backend mudou" e pulou. Sem marcador, trata
 # como primeiro deploy e publica.
+# Pasta do site (migracao da Vercel, 10/11/2026), montada pelo Caddy e pelo container "frontend".
+# Criada aqui, por quem tem permissao: se ela nao existir quando o Docker sobe o Caddy, o Docker a
+# cria como root e o deploy-frontend.sh (usuario ubuntu) nao consegue escrever nela.
+mkdir -p frontend-dist/site frontend-dist/releases
+
 MARCADOR=.deployed-sha
 PUBLICADO=$(cat "$MARCADOR" 2>/dev/null || true)
 DEPOIS=$(git rev-parse HEAD)
