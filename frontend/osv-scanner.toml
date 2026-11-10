@@ -1,17 +1,16 @@
-# undici 7.29.1 vem fixado EXATO por @angular/build (ferramenta de build/dev server, nao vai pro navegador
-# nem pro servidor SSR em producao) e a correcao so existe para a linha 20 do Angular (downgrade).
-# Reavaliar quando sair um @angular/build 21.x com undici >= 7.30.1.
+# Dependencias de DESENVOLVIMENTO do front (ferramenta de linha de comando; nao vao pro navegador nem
+# pro servidor SSR em producao). glob 13.0.6 e minimatch 10.2.6 chegam por @angular/cli > pacote, que
+# so os usa em comandos como "ng add"/"ng update", sobre padroes da propria maquina de quem desenvolve,
+# nunca sobre entrada de terceiros. A correcao so existe em versao major (glob 14, minimatch 11), que
+# o pacote do Angular nao declara: forcar por "overrides" arrisca quebrar a CLI. Reavaliar quando um
+# @angular/cli 21.x atualizar o pacote. (O undici, que tinha excecao aqui ate 10/11/2026, foi corrigido
+# de verdade: @angular/build/cli/ssr 21.2.29 trazem undici 7.30.1.)
 [[IgnoredVulns]]
-id = "GHSA-4qv8-2p9j-2685"
-ignoreUntil = 2026-11-07
-reason = "Dependencia de desenvolvimento (@angular/build fixa undici 7.29.1). EventSource nao e usado no build. Sem versao do Angular 21 com a correcao; revisar em duas semanas."
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2026-12-10
+reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote). Cancelamento por AbortSignal nao e usado em entrada de terceiros. Correcao so na major 14. Revisar em um mes."
 
 [[IgnoredVulns]]
-id = "GHSA-f72v-6w45-q472"
-ignoreUntil = 2026-11-07
-reason = "Dependencia de desenvolvimento (@angular/build fixa undici 7.29.1). SRI via undici nao e usado no build. Revisar em duas semanas."
-
-[[IgnoredVulns]]
-id = "GHSA-xjj6-f33q-929c"
-ignoreUntil = 2026-11-07
-reason = "Dependencia de desenvolvimento (@angular/build fixa undici 7.29.1). O build nao faz requisicoes a servidores nao confiaveis. Revisar em duas semanas."
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2026-12-10
+reason = "Dependencia de desenvolvimento (minimatch 10.2.6 via glob, via @angular/cli > pacote). Amplificacao de padrao so com padrao controlado por atacante; a CLI so avalia padroes locais. Correcao so na major 11. Revisar em um mes."
