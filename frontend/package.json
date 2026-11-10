@@ -26,7 +26,7 @@
     "express": "^5.1.0",
     "hls.js": "^1.6.16",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
     "@angular/build": "21.2.29",
