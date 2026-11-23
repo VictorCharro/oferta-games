@@ -41,9 +41,8 @@ api.ofertagames.com, api.163.176.220.243.sslip.io {
 # Site (migracao da Vercel pra VM, 10/11/2026): a Vercel pausou o projeto por passar do limite do
 # plano Hobby (Fast Origin Transfer 23 GB/10 GB), entao o SSR do Angular passou a rodar aqui, no
 # container "frontend" (ver compose.yml). O Caddy serve os arquivos estaticos direto do disco e so
-# manda pro Node o que precisa renderizar. beta.ofertagames.com e o endereco de teste do corte: some
-# daqui quando o dominio principal estiver no ar e validado.
-ofertagames.com, beta.ofertagames.com {
+# manda pro Node o que precisa renderizar. No ar desde o corte do DNS, em 10/11/2026.
+ofertagames.com {
     encode zstd gzip
 
     # Lixo de scanner (WordPress, PHP, .env, .git...): 404 aqui, sem acordar o Angular. Nada disso

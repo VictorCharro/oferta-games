@@ -112,7 +112,10 @@ services:
       # (issue #21). O MESMO valor do backend; vem do .env.
       SSR_API_TOKEN: ${SSR_API_TOKEN:?defina SSR_API_TOKEN no .env}
       # O cache de HTML (128 MB) fica fora do heap; o heap tem teto pro container nao morrer de OOM.
-      NODE_OPTIONS: --max-old-space-size=384
+      # --max-http-header-size: o padrao do Node e 16 KB e acima disso ele responde 431 (medido: 20 KB
+      # de cookies = 431). Um navegador com cookies acumulados de meses nao abriria o site, enquanto a
+      # janela anonima abre. 64 KB cobre com folga (o Caddy aceita ate 1 MB).
+      NODE_OPTIONS: --max-old-space-size=384 --max-http-header-size=65536
     mem_limit: 640m
     stop_grace_period: 15s
     volumes:

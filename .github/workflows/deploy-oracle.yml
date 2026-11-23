@@ -119,10 +119,9 @@ jobs:
 
       # Pela URL publica, entao valida o caminho inteiro (DNS, Caddy, TLS, Node e a API por tras).
       # ng-server-context so aparece no HTML renderizado de verdade, nao na casca vazia do navegador.
-      # No corte do dominio principal, trocar pra https://ofertagames.com.
       - name: Verificar que o site respondeu
         env:
-          URL_SITE: https://beta.ofertagames.com
+          URL_SITE: https://ofertagames.com
         run: |
           for i in $(seq 1 20); do
             # Arquivo e nao pipe: com pipefail o grep -q fecha o pipe cedo e o curl sai com erro mesmo achando.

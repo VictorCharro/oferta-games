@@ -45,6 +45,24 @@ public class RegistroErros {
     this.whatsapp = whatsapp;
   }
 
+  /**
+   * Navegadores sem tela com motor de JavaScript incompleto, que leem paginas pra IA e raspagem. Em
+   * 22/11/2026 o Lightpanda gerou ~90 relatos em 29 horas ("Error:" do roteador do Angular e "Converting
+   * circular structure to JSON", o proprio console dele falhando): ruido de um motor que nao roda o
+   * Angular direito, nao bug do site (o mesmo endereco abre sem erro num Chromium). Sem este filtro
+   * cada visita dele reabriria o erro resolvido e dispararia aviso por WhatsApp.
+   *
+   * <p>Fica de fora de proposito o Googlebot e afins (Chromium de verdade): erro de renderizacao ali
+   * pode ser problema real de SEO. So entra na lista quem foi visto gerando ruido; pra incluir outro,
+   * acrescentar o nome aqui.
+   */
+  private static final java.util.regex.Pattern ROBOS_SEM_MOTOR_COMPLETO =
+      java.util.regex.Pattern.compile("lightpanda|phantomjs|htmlunit", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+  static boolean ehRoboSemMotorCompleto(String userAgent) {
+    return userAgent != null && ROBOS_SEM_MOTOR_COMPLETO.matcher(userAgent).find();
+  }
+
   boolean aceitarRelatoNavegador() {
     return relatosNavegador.tentarConsumir();
   }

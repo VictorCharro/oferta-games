@@ -30,6 +30,20 @@ class RegistroErrosTest {
   }
 
   @Test
+  void robosSemMotorCompletoSaoIgnoradosMasGooglebotENavegadoresNao() {
+    assertTrue(RegistroErros.ehRoboSemMotorCompleto("Lightpanda/1.0"));
+    assertTrue(RegistroErros.ehRoboSemMotorCompleto("Mozilla/5.0 (X11) lightpanda"));
+    assertTrue(RegistroErros.ehRoboSemMotorCompleto("Mozilla/5.0 PhantomJS/2.1.1"));
+    // Chromium de verdade: erro ali pode ser bug do site (inclusive de renderizacao pro Google).
+    assertFalse(RegistroErros.ehRoboSemMotorCompleto(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0 Safari/537.36"));
+    assertFalse(RegistroErros.ehRoboSemMotorCompleto(
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"));
+    assertFalse(RegistroErros.ehRoboSemMotorCompleto(null));
+    assertFalse(RegistroErros.ehRoboSemMotorCompleto(""));
+  }
+
+  @Test
   void observadorIgnoraErroComStatusDeProposito() throws Exception {
     assertFalse(ObservadorExcecoes.deveRegistrar(new ResponseStatusException(HttpStatus.NOT_FOUND)));
     assertTrue(ObservadorExcecoes.deveRegistrar(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)));
