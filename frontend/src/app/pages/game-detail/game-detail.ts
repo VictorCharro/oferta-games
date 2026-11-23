@@ -35,6 +35,7 @@ import { mensagemMeta } from '../../services/mensagem-monitoramento';
 import { registrarLojaClicada } from '../../services/estatisticas';
 import { MudancaOferta, compararOfertas } from './comparar-ofertas';
 import { resumoDoJogo, textoDoSobre } from './sobre-jogo';
+import { resumoDePreco } from './resumo-preco';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
@@ -267,13 +268,22 @@ export class GameDetail implements OnInit, OnDestroy {
     return temHistoricoParaGrafico(this.priceHistory);
   }
 
-  get historicoMenorPreco(): number | null {
-    return this.priceHistory.length ? Math.min(...this.priceHistory.map(p => Number(p.price))) : null;
-  }
-
-  get historicoMenorPrecoLoja(): string | null {
-    if (!this.priceHistory.length) return null;
-    return this.priceHistory.reduce((menor, p) => Number(p.price) < Number(menor.price) ? p : menor).lojaNome;
+  /**
+   * Texto de preco embaixo do grafico (23/11/2026, ver resumo-preco.ts): preco de hoje, menor preco com
+   * data e loja, quantas vezes o melhor preco mudou e a distancia do minimo. E o dado que so o site tem.
+   */
+  get resumoPreco(): string {
+    if (!this.game) return '';
+    const melhor = this.bestOffer(this.game.offers);
+    const lojas = new Set(this.game.offers.map(o => o.storeName.toLowerCase()));
+    return resumoDePreco({
+      titulo: this.game.title,
+      melhorPreco: melhor?.price ?? null,
+      melhorLoja: melhor?.storeName ?? null,
+      totalLojas: lojas.size,
+      precoRegular: melhor?.regularPrice ?? null,
+      historico: this.priceHistory,
+    }, valor => this.moeda.formatar(valor), this.i18n.locale, this.i18n.t);
   }
 
   get historicoUltimoPreco(): number | null {

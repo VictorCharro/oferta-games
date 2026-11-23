@@ -2024,13 +2024,12 @@
   font-weight: 700;
 }
 
-.price-chart-note {
-  margin-top: 12px;
+// Texto de preco embaixo do grafico: discreto, em linha corrida (ver resumo-preco.ts).
+.price-chart-resumo {
+  margin: 12px 0 0;
   font-size: 12px;
-  color: var(--color-green);
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  line-height: 1.55;
+  color: var(--text-muted);
 }
 
 .offers-table {

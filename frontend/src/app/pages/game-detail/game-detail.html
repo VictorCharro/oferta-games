@@ -226,9 +226,7 @@
           <span class="price-chart-current" *ngIf="historicoUltimoPreco != null">{{ formatPrice(historicoUltimoPreco) }}</span>
         </div>
         <app-price-history-chart [pontos]="priceHistory"></app-price-history-chart>
-        <div class="price-chart-note" *ngIf="historicoMenorPreco != null">
-          <span aria-hidden="true">↘</span> {{ 'Menor preço dos últimos 90 dias: {valor}' | t: { valor: formatPrice(historicoMenorPreco) } }}<ng-container *ngIf="historicoMenorPrecoLoja as loja"> {{ 'na {loja}' | t: { loja: loja } }}</ng-container>
-        </div>
+        <p class="price-chart-resumo" *ngIf="resumoPreco as resumo">{{ resumo }}</p>
       </div>
       <div class="price-chart-card price-chart-empty" *ngIf="!temHistoricoSuficiente && game.offers.length">
         <span>{{ 'Ainda estamos acompanhando o histórico de preço deste jogo — volte em alguns dias para ver a evolução.' | t }}</span>
