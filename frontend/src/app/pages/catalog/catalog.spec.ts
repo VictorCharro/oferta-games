@@ -1,7 +1,7 @@
 import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { Catalog } from './catalog';
+import { Catalog, catalogoFacetado } from './catalog';
 
 describe('paginacao do catalogo', () => {
   it('repete a pagina que falhou sem apagar os jogos ja carregados', () => {
@@ -23,5 +23,13 @@ describe('paginacao do catalogo', () => {
       expect(catalogo.games.length).toBe(21);
       expect(catalogo.hasMore).toBe(false);
     } finally { vi.clearAllTimers(); vi.useRealTimers(); }
+  });
+});
+
+describe('catalogo facetado', () => {
+  it('URL com query fica fora do indice; a URL limpa continua', () => {
+    expect(catalogoFacetado(['type', 'sort'])).toBe(true);
+    expect(catalogoFacetado(['utm_source'])).toBe(true);
+    expect(catalogoFacetado([])).toBe(false);
   });
 });

@@ -2428,3 +2428,18 @@
 
 // Medidor de preco dentro da caixa de compra: largura toda, com folga do preco acima.
 .hero-medidor { margin-top: 14px; align-self: stretch; }
+
+// FAQ visivel na aba de precos (25/11/2026), no mesmo tom do resto da pagina.
+.faq-jogo {
+  margin-top: 28px;
+
+  h2 { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+
+  .faq-item {
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+
+    h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+    p { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.55; }
+  }
+}

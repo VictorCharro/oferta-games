@@ -236,6 +236,14 @@
       </div>
     </div>
 
+    <section class="faq-jogo" *ngIf="perguntasFaq.length">
+      <h2>{{ 'Perguntas frequentes' | t }}</h2>
+      <div class="faq-item" *ngFor="let item of perguntasFaq">
+        <h3>{{ item.pergunta }}</h3>
+        <p>{{ item.resposta }}</p>
+      </div>
+    </section>
+
     <section class="sobre-resumo" *ngIf="textoSobre || resumoJogo || temFichaTecnica">
       <div class="sobre-resumo-coluna">
         <h2>{{ 'Sobre {titulo}' | t: { titulo: game.title } }}</h2>

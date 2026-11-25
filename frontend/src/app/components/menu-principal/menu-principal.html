@@ -1,17 +1,17 @@
 <nav [attr.aria-label]="'Menu principal' | t">
   <a routerLink="/" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }" [title]="'Início' | t">
-    <img src="home.png" alt="" /><span>{{ 'Início' | t }}</span>
+    <img src="home.png" alt="" aria-hidden="true" /><span>{{ 'Início' | t }}</span>
   </a>
   <a routerLink="/catalogo" routerLinkActive="ativo" [title]="'Catálogo' | t">
-    <img src="catalogo.png" alt="" /><span>{{ 'Catálogo' | t }}</span>
+    <img src="catalogo.png" alt="" aria-hidden="true" /><span>{{ 'Catálogo' | t }}</span>
   </a>
   <a routerLink="/mais-vendidos" routerLinkActive="ativo" [title]="'Mais Vendidos' | t">
-    <img src="mais-vendidos.png" alt="" /><span>{{ 'Mais Vendidos' | t }}</span>
+    <img src="mais-vendidos.png" alt="" aria-hidden="true" /><span>{{ 'Mais Vendidos' | t }}</span>
   </a>
   <a routerLink="/gratuitos" routerLinkActive="ativo" [title]="'Gratuitos' | t">
-    <img src="gratuito.png" alt="" /><span>{{ 'Gratuitos' | t }}</span>
+    <img src="gratuito.png" alt="" aria-hidden="true" /><span>{{ 'Gratuitos' | t }}</span>
   </a>
   <a routerLink="/monitorados" routerLinkActive="ativo" [class.destaque]="destacarMonitorados" [title]="'Jogos Monitorados' | t">
-    <img src="jogos-monitorados-modo-escuro.png" alt="" /><span>{{ 'Monitorados' | t }}</span>
+    <img src="jogos-monitorados-modo-escuro.png" alt="" aria-hidden="true" /><span>{{ 'Monitorados' | t }}</span>
   </a>
 </nav>

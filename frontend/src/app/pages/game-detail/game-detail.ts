@@ -37,6 +37,7 @@ import { registrarLojaClicada } from '../../services/estatisticas';
 import { MudancaOferta, compararOfertas } from './comparar-ofertas';
 import { resumoDoJogo, textoDoSobre } from './sobre-jogo';
 import { resumoDePreco } from './resumo-preco';
+import { perguntasDoJogo } from './texto-precos';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
@@ -264,12 +265,24 @@ export class GameDetail implements OnInit, OnDestroy {
     this.gameService.getPriceHistory(slug).pipe(catchError(() => of([]))).subscribe(historico => {
       this.priceHistory = historico;
       this.precosHistorico = historico.map(p => Number(p.price));
+      // O FAQ (e o JSON-LD) inclui o piso de 90 dias, que so existe depois do historico.
+      if (this.game) this.seo.dadosEstruturados(this.jsonLdJogo(this.game));
       this.cdr.detectChanges();
     });
   }
 
   get temHistoricoSuficiente(): boolean {
     return temHistoricoParaGrafico(this.priceHistory);
+  }
+
+  /** Perguntas visiveis e, as mesmas, no JSON-LD FAQPage. */
+  get perguntasFaq() {
+    if (!this.game) return [];
+    return perguntasDoJogo({
+      titulo: this.game.title,
+      ofertas: this.game.offers,
+      historico: this.priceHistory,
+    }, this.formatarValor, this.i18n.locale, this.i18n.t);
   }
 
   /**
@@ -917,8 +930,7 @@ export class GameDetail implements OnInit, OnDestroy {
    */
   private jsonLdJogo(jogo: GameDetailModel): object {
     const precos = jogo.offers.map(o => o.price).filter(p => p != null && p >= 0);
-    return {
-      '@context': 'https://schema.org',
+    const produto = {
       '@type': ['Product', 'VideoGame'],
       name: jogo.title,
       description: textoDoSobre(this.detalhes, 300) || descricaoSeoJogo(jogo.title, jogo.offers, this.i18n.t, this.formatarValor),
@@ -936,6 +948,22 @@ export class GameDetail implements OnInit, OnDestroy {
           offerCount: precos.length,
         },
       } : {}),
+    };
+    const faq = this.perguntasFaq;
+    if (!faq.length) return { '@context': 'https://schema.org', ...produto };
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        produto,
+        {
+          '@type': 'FAQPage',
+          mainEntity: faq.map(item => ({
+            '@type': 'Question',
+            name: item.pergunta,
+            acceptedAnswer: { '@type': 'Answer', text: item.resposta },
+          })),
+        },
+      ],
     };
   }
 

@@ -91,9 +91,28 @@ describe('SeoService', () => {
     expect(dados['@type']).toBe('WebSite');
     expect(dados.name).toBe('Oferta Games');
     expect(dados.url).toBe('https://ofertagames.com/');
+    expect(dados.potentialAction['@type']).toBe('SearchAction');
+    expect(dados.potentialAction.target).toBe('https://ofertagames.com/busca?q={search_term_string}');
+    expect(dados.potentialAction['query-input']).toBe('required name=search_term_string');
 
     // Outra página não pode herdar o WebSite: o Google lê esse dado da pagina inicial.
     seo.set({ title: 'Jogo X', description: 'Desc' });
     expect(document.getElementById('seo-json-ld')).toBeNull();
+  });
+
+  it('poe canonical e hreflang logo depois do title, antes do CSS', () => {
+    document.head.innerHTML = '<meta charset="utf-8"><title>Oferta Games</title><style>.a{color:red}</style>';
+    seo.set({ title: 'Hades', description: 'Desc', path: '/jogo/hades' });
+    const html = document.head.innerHTML;
+    const title = html.indexOf('<title>');
+    const canonical = html.indexOf('rel="canonical"');
+    const hreflang = html.indexOf('hreflang="pt-BR"');
+    const style = html.indexOf('<style');
+    expect(title).toBeGreaterThanOrEqual(0);
+    expect(title).toBeLessThan(canonical);
+    expect(canonical).toBeLessThan(hreflang);
+    expect(hreflang).toBeLessThan(style);
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'))
+      .toBe('https://ofertagames.com/jogo/hades');
   });
 });
