@@ -12,23 +12,23 @@
 
   <nav class="nav-section" (click)="menuMobile.close()">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
-      <img class="nav-icon" src="home.png" alt="" /> {{ 'Início' | t }}
+      <img class="nav-icon" src="home.png" alt="" aria-hidden="true" /> {{ 'Início' | t }}
     </a>
     <a routerLink="/catalogo" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="catalogo.png" alt="" /> {{ 'Catálogo' | t }}
+      <img class="nav-icon" src="catalogo.png" alt="" aria-hidden="true" /> {{ 'Catálogo' | t }}
     </a>
     <a routerLink="/mais-vendidos" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="mais-vendidos.png" [alt]="'Mais Vendidos' | t" /> {{ 'Mais Vendidos' | t }}
+      <img class="nav-icon" src="mais-vendidos.png" alt="" aria-hidden="true" /> {{ 'Mais Vendidos' | t }}
     </a>
     <a routerLink="/gratuitos" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="gratuito.png" alt="" /> {{ 'Gratuitos' | t }}
+      <img class="nav-icon" src="gratuito.png" alt="" aria-hidden="true" /> {{ 'Gratuitos' | t }}
     </a>
   </nav>
 
   <div class="nav-label">{{ 'BIBLIOTECA' | t }}</div>
   <nav class="nav-section" (click)="menuMobile.close()">
     <a routerLink="/monitorados" routerLinkActive="active" class="nav-item" [class.destaque]="destacarMonitorados">
-      <img class="nav-icon" src="jogos-monitorados-modo-escuro.png" alt="" /> {{ 'Jogos Monitorados' | t }}
+      <img class="nav-icon" src="jogos-monitorados-modo-escuro.png" alt="" aria-hidden="true" /> {{ 'Jogos Monitorados' | t }}
     </a>
   </nav>
 

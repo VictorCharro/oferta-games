@@ -172,6 +172,7 @@
   </section>
 
   <div class="offers-section" *ngIf="activeTab === 'precos'" [appEntradaAnimada]="animarTrocaDeAba">
+    <p class="precos-texto" *ngIf="textoPrecos as precos">{{ precos }}</p>
     <div class="precos-split" [class.com-grafico]="game.offers.length">
       <div class="offers-table" *ngIf="game.offers.length; else noOffers">
         <div class="offer-header">
@@ -235,6 +236,14 @@
         <span>{{ 'Ainda estamos acompanhando o histórico de preço deste jogo — volte em alguns dias para ver a evolução.' | t }}</span>
       </div>
     </div>
+
+    <section class="faq-jogo" *ngIf="perguntasFaq.length">
+      <h2>{{ 'Perguntas frequentes' | t }}</h2>
+      <div class="faq-item" *ngFor="let item of perguntasFaq">
+        <h3>{{ item.pergunta }}</h3>
+        <p>{{ item.resposta }}</p>
+      </div>
+    </section>
 
     <section class="sobre-resumo" *ngIf="textoSobre || resumoJogo || temFichaTecnica">
       <div class="sobre-resumo-coluna">

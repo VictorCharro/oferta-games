@@ -9,6 +9,14 @@ import { SeoService } from '../../services/seo';
 import { Traducao } from '../../i18n/traducao';
 import { Moeda } from '../../i18n/moeda';
 
+/**
+ * Qualquer query na URL do catalogo (/catalogo?type=dlc&sort=discount, utm, etc.) e uma faceta:
+ * o conteudo muda e nao deve virar outra pagina no indice. A URL limpa /catalogo continua indexavel.
+ */
+export function catalogoFacetado(chaves: readonly string[]): boolean {
+  return chaves.length > 0;
+}
+
 /** Catalogo paginado; so confirma o cursor depois de receber a pagina com sucesso. */
 @Component({
   selector: 'app-catalog',
@@ -99,12 +107,13 @@ export class Catalog implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    const params = this.route.snapshot.queryParamMap;
     this.seo.set({
       title: this.i18n.t('Catálogo de jogos'),
       description: this.i18n.t('Veja todos os jogos com o menor preço entre as principais lojas, com filtros de tipo, plataforma e desconto.'),
       path: '/catalogo',
+      noindex: catalogoFacetado(params.keys),
     });
-    const params = this.route.snapshot.queryParamMap;
     const type = params.get('type');
     const sort = params.get('sort');
     const platform = params.get('platform');

@@ -7,6 +7,7 @@ import {
 import express from 'express';
 import { join } from 'node:path';
 import { CacheHtmlSsr, EstadoCache, RespostaCache } from './app/configuracao/cache-html-ssr';
+import { extrairEstilosDoHtml, lerEstiloSsr } from './app/configuracao/estilos-ssr';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -95,6 +96,21 @@ app.get('/healthz', (_req, res) => {
   res.type('text/plain').send('ok');
 });
 
+// CSS de componente tirado do HTML do SSR (ver estilos-ssr.ts). Nao e arquivo do build: o conteudo
+// so existe depois da primeira renderizacao deste processo.
+app.get('/estilos-ssr/:arquivo', (req, res) => {
+  const arquivo = String(req.params['arquivo'] ?? '');
+  const hash = arquivo.endsWith('.css') ? arquivo.slice(0, -4) : '';
+  const css = /^[A-Za-z0-9_-]{8,32}$/.test(hash) ? lerEstiloSsr(hash) : undefined;
+  if (!css) {
+    res.status(404).type('text/plain').send('nao encontrado');
+    return;
+  }
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.send(css);
+});
+
 /**
  * Cache do HTML renderizado (ver cache-html-ssr.ts): faz na VM o papel que a CDN da Vercel fazia,
  * seguindo o Cache-Control de cada rota (app.routes.server.ts). 128 MB de HTML guardado, alem do
@@ -124,10 +140,17 @@ app.use((req, res, next) => {
       semResposta = true;
       return { status: 404, cabecalhos: [], corpo: new Uint8Array() };
     }
+    const tipo = response.headers.get('content-type') ?? '';
+    let corpo = new Uint8Array(await response.arrayBuffer());
+    if (tipo.includes('text/html')) {
+      const html = new TextDecoder().decode(corpo);
+      const semCssInline = extrairEstilosDoHtml(html);
+      if (semCssInline !== html) corpo = new TextEncoder().encode(semCssInline);
+    }
     return {
       status: response.status,
       cabecalhos: [...response.headers.entries()],
-      corpo: new Uint8Array(await response.arrayBuffer()),
+      corpo,
     };
   };
 

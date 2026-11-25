@@ -108,6 +108,12 @@ export class SeoService {
       alternateName: ['OfertaGames'],
       url: SITE_URL + '/',
       inLanguage: ['pt-BR', 'en'],
+      // Caixa de busca nos resultados do Google (sitelinks searchbox). O alvo e a busca do site.
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${SITE_URL}/busca?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
     });
   }
 
@@ -144,7 +150,8 @@ export class SeoService {
     if (!link) {
       link = this.document.createElement('link');
       link.setAttribute('rel', 'canonical');
-      this.document.head.appendChild(link);
+      // Logo depois do <title>, nao no fim do <head>: o CSS de componente entra no meio.
+      this.inserirNoGrupoDeSeo(link);
     }
     link.setAttribute('href', url);
   }
@@ -167,8 +174,28 @@ export class SeoService {
       link.setAttribute('rel', 'alternate');
       link.setAttribute('hreflang', lingua);
       link.setAttribute('href', href);
-      this.document.head.appendChild(link);
+      this.inserirNoGrupoDeSeo(link);
     }
+  }
+
+  /**
+   * Canonical e hreflang ficam juntos, imediatamente depois do <title>. appendChild jogava os dois
+   * pro fim do <head>, depois dos ~90 kB de CSS inline.
+   */
+  private inserirNoGrupoDeSeo(el: HTMLElement) {
+    const head = this.document.head;
+    const grupo = [...head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang]')];
+    const ultima = grupo[grupo.length - 1];
+    if (ultima?.parentNode) {
+      ultima.parentNode.insertBefore(el, ultima.nextSibling);
+      return;
+    }
+    const titulo = head.querySelector('title');
+    if (titulo?.parentNode) {
+      titulo.parentNode.insertBefore(el, titulo.nextSibling);
+      return;
+    }
+    head.insertBefore(el, head.firstChild);
   }
 
   private setTag(property: string, content: string) {

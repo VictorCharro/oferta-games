@@ -108,7 +108,7 @@
       <div class="catalog-header">
         <div class="page-header">
           <h1>{{ 'Catálogo' | t }}</h1>
-          <p>{{ 'Todos os jogos com menor preço entre as principais lojas' | t }}</p>
+          <p>{{ 'Compare o menor preço de cada jogo na Steam, Epic, Nuuvem e outras lojas. Dá para filtrar por tipo, plataforma e desconto.' | t }}</p>
         </div>
         <button type="button" class="btn-outline filters-open-btn" (click)="abrirFiltros()">{{ 'Filtros' | t }}</button>
         <div class="view-toggle">
@@ -146,6 +146,7 @@
         [message]="'Não foi possível carregar o catálogo.' | t"
         (retry)="load(false)"
       ></app-load-error>
+      <app-links-populares></app-links-populares>
     </div>
 
   </div>
