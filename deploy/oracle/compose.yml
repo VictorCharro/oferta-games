@@ -153,10 +153,13 @@ services:
       # Arquivos estaticos do site, servidos direto pelo Caddy (ver Caddyfile). Monta a pasta toda
       # e nao so "site": o deploy do front nao precisa recriar o Caddy.
       - ../../frontend-dist:/srv/front:ro
+      # Log de acesso (ver Caddyfile). Volume nomeado pra sobreviver a recriacao do container.
+      - caddy_logs:/var/log/caddy
       - caddy_data:/data
       - caddy_config:/config
 
 volumes:
+  caddy_logs:
   caddy_data:
   caddy_config:
   catalogo_db_data:

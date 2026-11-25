@@ -1,3 +1,36 @@
+# Log de acesso (24/11/2026): o Umami so conta quem executa JavaScript, e um robo que so baixa o HTML
+# era invisivel (em 22/11 um coletor com ~900 paginas/dia so apareceu porque roda JS). Um arquivo por
+# site em /var/log/caddy (volume caddy_logs), girado pelo proprio Caddy a cada 24h (ou aos 20 MB), os
+# antigos compactados; arquivo girado ha mais de 30 dias e apagado. A politica de privacidade promete
+# "cerca de 30 dias": o roll_interval e o que garante isso, porque o roll_keep_for so apaga arquivo JA
+# girado, e so por tamanho um site com pouco trafego guardaria IP por meses no arquivo atual. Uso: import log_acesso <nome-do-arquivo>.
+(log_acesso) {
+    log {
+        output file /var/log/caddy/acesso-{args[0]}.log {
+            roll_size 20MiB
+            roll_interval 24h
+            # Folga pra 30 dias de arquivos diarios mais os extras por tamanho.
+            roll_keep 60
+            roll_keep_for 720h
+        }
+        # Nada de segredo em disco: sai todo cabecalho com credencial (o X-SSR-Token e o X-Sync-Key sao
+        # nossos, o Caddy nao os esconde sozinho) e a query string inteira (retorno do login da Steam e
+        # links com token passam por ela). IP, caminho, status e user-agent ficam: e o que identifica robo.
+        format filter {
+            wrap json
+            fields {
+                request>uri regexp \?.* ?[removido]
+                request>headers>Referer regexp \?.* ?[removido]
+                request>headers>Cookie delete
+                request>headers>Authorization delete
+                request>headers>X-Ssr-Token delete
+                request>headers>X-Sync-Key delete
+                resp_headers delete
+            }
+        }
+    }
+}
+
 # Proxy pro backend (blue-green), usado pela API e pelos sitemaps do dominio principal.
 (backend) {
     # Blue-green (16/10/2026, ver compose.yml): as duas cores do backend, e o Caddy manda pra
@@ -35,6 +68,12 @@
 api.ofertagames.com, api.163.176.220.243.sslip.io {
     encode zstd gzip
 
+    import log_acesso api
+    # As chamadas do SSR (container "frontend", pela rede do compose) ficam fora: sao o nosso proprio
+    # trafego, varias por pagina, e afogariam o que se quer ver.
+    @interno remote_ip private_ranges
+    log_skip @interno
+
     import backend
 }
 
@@ -44,6 +83,8 @@ api.ofertagames.com, api.163.176.220.243.sslip.io {
 # manda pro Node o que precisa renderizar. No ar desde o corte do DNS, em 10/11/2026.
 ofertagames.com {
     encode zstd gzip
+
+    import log_acesso site
 
     # Lixo de scanner (WordPress, PHP, .env, .git...): 404 aqui, sem acordar o Angular. Nada disso
     # existe no site, e cada um renderizaria uma pagina de erro no unico vCPU.
