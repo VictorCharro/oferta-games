@@ -74,6 +74,13 @@ class ServicoSitemapTest {
     assertTrue(xml.contains("<loc>" + FRONTEND + "/catalogo</loc>"));
     assertTrue(xml.contains("<loc>" + FRONTEND + "/mais-vendidos</loc>"));
     assertTrue(xml.contains("<loc>" + FRONTEND + "/gratuitos</loc>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/catalogo</loc><changefreq>daily</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/contato</loc><changefreq>monthly</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/en/contato</loc><changefreq>monthly</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/termos</loc><changefreq>monthly</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/en/termos</loc><changefreq>monthly</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/privacidade</loc><changefreq>monthly</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/en/privacidade</loc><changefreq>monthly</changefreq>"));
     // As paginas em si sao do site, nunca do backend.
     assertFalse(xml.contains(BACKEND));
   }

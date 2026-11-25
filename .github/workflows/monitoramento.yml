@@ -14,6 +14,15 @@ on:
   schedule:
     # Horario em UTC: 03/09/15/21 UTC = 00:17, 06:17, 12:17 e 18:17 de Brasilia (UTC-3, sem horario
     # de verao). A das 18h e a que o dono confere a noite.
+    #
+    # O agendador do GitHub nao cumpre esse cron. A documentacao diz que, em carga alta, o schedule
+    # atrasa e pode descartar o tick sem criar run nenhum (nao ha replay). Minuto 17 ja foge do
+    # inicio da hora, que e o unico ajuste que o GitHub sugere, e nao bastou. Medido em 04-25/11/2026
+    # (50 runs, evento schedule): intervalo mediano ~10,5 h em vez de 6 h, atraso mediano ~2 h, e os
+    # horarios 03:17 e 15:17 UTC quase nunca geram run. O grupo de concorrencia abaixo nao e a causa:
+    # os runs que existem comecam no mesmo instante em que sao criados e o job acaba em minutos.
+    # Nada neste arquivo faz o GitHub honrar o horario. Monitor pontual continua sendo um servico
+    # externo; este workflow tambem aceita workflow_dispatch.
     - cron: "17 3,9,15,21 * * *"
   workflow_dispatch:
     inputs:

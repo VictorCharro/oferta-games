@@ -9,8 +9,8 @@ Backend Spring Boot do Oferta Games.
 - Supabase Auth para autenticar.
 - ITAD como fonte principal de ofertas.
 - Steam usado para complementar capa e classificar DLC quando existe oferta da loja Steam.
-- Frontend Angular hospedado separadamente na Vercel (SSR).
-- Deploy do backend na VM Oracle via Docker Compose + Caddy, disparado pelo GitHub Actions depois da CI (ver `deploy/oracle/` e `doc.md`).
+- Frontend Angular com SSR no container `oferta-games-frontend` da mesma VM Oracle (desde 10/11/2026; a Vercel esta pausada e nao publica mais).
+- Deploy do backend na VM Oracle via Docker Compose + Caddy, disparado pelo GitHub Actions depois da CI (ver `deploy/oracle/` e `doc.md`). O mesmo workflow publica o frontend, compilado no runner, nao na VM.
 
 ## Padrao de codigo
 
@@ -33,7 +33,7 @@ SUPABASE_ANON_KEY=...
 ITAD_API_KEY=...
 SYNC_SECRET_KEY=...
 APP_SYNC_SCHEDULER_ENABLED=true
-CORS_ALLOWED_ORIGINS=https://seu-front.vercel.app,http://localhost:4200
+CORS_ALLOWED_ORIGINS=https://ofertagames.com,http://localhost:4200
 PORT=8080
 ```
 
@@ -90,9 +90,11 @@ mvn spring-boot:run
 
 ## Deploy
 
-O backend roda na VM Oracle (`deploy/oracle/compose.yml`: backend, Postgres do catalogo e Caddy com
-HTTPS). Todo push em `master` que passa na CI dispara `.github/workflows/deploy-oracle.yml`, que so
-reconstroi o container quando algo em `backend-java/` ou no `compose.yml` mudou.
+O backend roda na VM Oracle (`deploy/oracle/compose.yml`: backend em blue/green, Postgres do
+catalogo, o SSR do Angular no container `frontend`, Umami e Caddy com HTTPS). Todo push em `master`
+que passa na CI dispara `.github/workflows/deploy-oracle.yml`. O script do backend so reconstroi o
+container quando algo em `backend-java/` ou no `compose.yml` mudou; o mesmo workflow sempre publica
+o frontend compilado no runner. A Vercel nao faz deploy.
 
 As variaveis ficam em `deploy/oracle/.env` na VM; a lista completa, com a explicacao de cada uma,
 esta em [`deploy/oracle/.env.example`](../deploy/oracle/.env.example). Backup e restauracao:
