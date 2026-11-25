@@ -8,6 +8,8 @@ name: Monitoramento
 # 1 minuto da cota gratis do Actions (2000/mes), que ja e usada pela CI e pelo deploy. De hora em
 # hora eram ~720 min/mes; a cada 6 h sao ~120 (folga pedida em 20/10/2026). Monitor de minuto a
 # minuto fica pra um servico externo (UptimeRobot).
+# Na pratica o GitHub atrasa e pula agendamentos: em 11/2026 rodava umas 2 vezes por dia, com ate
+# 14h de intervalo. Checagem que olha o passado precisa de janela maior que isso.
 on:
   schedule:
     # Horario em UTC: 03/09/15/21 UTC = 00:17, 06:17, 12:17 e 18:17 de Brasilia (UTC-3, sem horario
@@ -49,7 +51,7 @@ jobs:
             done
             problemas="${problemas}- **${nome}** fora do ar ou com erro: \`${url}\` respondeu HTTP ${status:-sem resposta}\n"
           }
-          checar "Site (SSR na Vercel)" "https://ofertagames.com/" "Oferta Games"
+          checar "Site (front na VM)" "https://ofertagames.com/" "Oferta Games"
           checar "API (backend na Oracle)" "https://api.ofertagames.com/actuator/health" '"UP"'
           checar "Ofertas da Home (API + banco do catalogo)" "https://api.ofertagames.com/api/deals/top?size=1" "slug"
           if [ "${{ inputs.simular_falha }}" = "true" ]; then
@@ -84,6 +86,22 @@ jobs:
           # normal. Problema e nenhuma estar de pe.
           if ! docker ps --filter status=running --format '{{.Names}}' | grep -qE '^oferta-games-backend-(blue|green)$'; then
             echo "- **Backend fora do ar: nem \`oferta-games-backend-blue\` nem \`-green\` esta rodando**."
+          fi
+          # Front (SSR): o Docker religa o container sozinho, entao "esta rodando" nao basta. Em
+          # 25/11/2026 ele caia por falta de memoria a cada poucas horas sem nenhum alerta. A janela
+          # e de 24h porque o agendamento do GitHub atrasa e pula rodadas (intervalos de ate 14h).
+          # Publicar o front recria o container e zera a contagem.
+          front=$(docker inspect -f '{{.State.Status}} {{.RestartCount}} {{.State.StartedAt}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' oferta-games-frontend 2>/dev/null)
+          if [ -z "$front" ]; then
+            echo "- **Container \`oferta-games-frontend\` esta \`ausente\`**."
+          else
+            read -r estado reinicios inicio saude <<< "$front"
+            [ "$estado" != "running" ] && echo "- **Container \`oferta-games-frontend\` esta \`$estado\`**."
+            [ "$saude" = "unhealthy" ] && echo "- **Front sem responder: \`oferta-games-frontend\` esta \`unhealthy\`**."
+            if [ "$reinicios" -gt 0 ] && [ $(( $(date +%s) - $(date -d "$inicio" +%s) )) -lt 86400 ]; then
+              sem_memoria=$(docker logs --since 24h oferta-games-frontend 2>&1 </dev/null | grep -c 'heap out of memory')
+              echo "- **Front reiniciou sozinho** (${reinicios} vez(es) desde a ultima publicacao, a ultima nas ultimas 24h; quedas por falta de memoria no log de 24h: ${sem_memoria}). Ver \`docker logs oferta-games-frontend\`."
+            fi
           fi
           # Backup roda as 04:00 UTC; mais de 26h sem arquivo novo = pulou pelo menos um dia.
           for tipo in catalogo supabase; do

@@ -1,5 +1,7 @@
 package com.ofertagames.backend.sincronizacao;
 
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -24,10 +26,13 @@ import org.springframework.stereotype.Component;
 class AgendadorColetas {
   private final ServicoSincronizacao sincronizacao;
   private final ServicoExecucaoColeta execucao;
+  private final RodadaDiaria rodadaRanking;
 
-  AgendadorColetas(ServicoSincronizacao sincronizacao, ServicoExecucaoColeta execucao) {
+  AgendadorColetas(ServicoSincronizacao sincronizacao, ServicoExecucaoColeta execucao,
+      @Value("${app.sync.scheduler.ranking-delay-ms:86400000}") long rankingIntervaloMs) {
     this.sincronizacao = sincronizacao;
     this.execucao = execucao;
+    this.rodadaRanking = new RodadaDiaria(Duration.ofMillis(rankingIntervaloMs), System::nanoTime);
   }
 
   @Scheduled(
@@ -81,12 +86,14 @@ class AgendadorColetas {
 
   // Ranking de popularidade (ServicoRankingJogos), 1x por dia: as listas de origem mudam por dia,
   // nao por hora, e a rodada custa ~30 chamadas externas. Sem ele o rank ficava congelado no valor
-  // da importacao inicial de cada jogo (Home sempre com os mesmos jogos).
+  // da importacao inicial de cada jogo (Home sempre com os mesmos jogos). A batida e de 5 em 5 min
+  // pra uma rodada pulada nao ficar pro dia seguinte (ver RodadaDiaria); o intervalo de 24h
+  // continua em ranking-delay-ms.
   @Scheduled(
-      fixedDelayString = "${app.sync.scheduler.ranking-delay-ms:86400000}",
+      fixedDelayString = "${app.sync.scheduler.ranking-retry-delay-ms:300000}",
       initialDelayString = "${app.sync.scheduler.ranking-initial-delay-ms:120000}")
   void atualizarRanking() {
-    execucao.executar("ranking", sincronizacao::sincronizarRodadaRanking);
+    rodadaRanking.tentar(() -> execucao.executar("ranking", sincronizacao::sincronizarRodadaRanking));
   }
 
   // Instant Gaming nao tem API: varredura por id numerico de produto (permitida pelo robots.txt

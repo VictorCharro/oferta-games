@@ -30,7 +30,11 @@ public class ServicoExecucaoColeta {
 
   public boolean executar(String tipo, Supplier<ResultadoRodadaColeta> coleta) {
     Thread thread = Thread.currentThread();
-    if (parando.get() || !executando.compareAndSet(null, thread)) return false;
+    if (parando.get()) return false;
+    if (!executando.compareAndSet(null, thread)) {
+      logger.info("Coleta {} pulada: esta instancia ja esta rodando outra coleta", tipo);
+      return false;
+    }
     String token = UUID.randomUUID().toString();
     boolean adquirida = false;
     ScheduledFuture<?> renovacao = null;
@@ -39,7 +43,10 @@ public class ServicoExecucaoColeta {
     long inicio = System.nanoTime();
     try {
       adquirida = controle.tentarAdquirir(BLOQUEIO, token);
-      if (!adquirida) return false;
+      if (!adquirida) {
+        logger.info("Coleta {} pulada: a trava esta com outra coleta", tipo);
+        return false;
+      }
       if (parando.get()) return false;
       renovacao = renovacoes.scheduleAtFixedRate(() -> {
         try {
