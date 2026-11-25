@@ -1,4 +1,5 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { BehaviorSubject, filter } from 'rxjs';
 import { supabase } from './supabase';
@@ -19,6 +20,7 @@ export class AuthService {
   private _user = new BehaviorSubject<User | null>(null);
   private _avatar = new BehaviorSubject<string>('');
   private readonly perfis = inject(PerfisService);
+  private readonly noNavegador = isPlatformBrowser(inject(PLATFORM_ID));
   /** Usuarios cuja foto ja foi conferida no perfil nesta visita (getSession e onAuthStateChange chamam os dois). */
   private readonly avatarConferido = new Set<string>();
   private readonly sessaoInicial: Promise<void>;
@@ -49,7 +51,26 @@ export class AuthService {
       if (typeof window !== 'undefined') this._sessaoResolvida.next(true);
     });
 
-    // Escuta mudanças de sessão
+    // Escuta mudanças de sessão. SO NO NAVEGADOR: o cliente do Supabase e um so pro processo inteiro
+    // e este servico e recriado a cada pagina que o servidor renderiza. Um ouvinte registrado la
+    // nunca saia e segurava o app inteiro daquela requisicao, ate o servidor cair por falta de
+    // memoria (25/11/2026). No servidor nao existe sessao, entao nao ha o que ouvir.
+    if (this.noNavegador) this.ouvirSessao();
+
+    // Enquanto a recuperacao nao terminar, o site prende a pessoa na tela de nova senha. O link do
+    // e-mail ja cria sessao (e assim que o Supabase permite trocar a senha), entao sem isso quem
+    // abrisse o link entrava na conta e podia navegar sem nunca definir senha nova — e o link do
+    // e-mail viraria um atalho de login permanente. Saidas: salvar a senha ou sair da conta.
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(evento => {
+        if (this.recuperacaoPendente && !evento.urlAfterRedirects.startsWith('/redefinir-senha')) {
+          this.router.navigateByUrl('/redefinir-senha');
+        }
+      });
+  }
+
+  private ouvirSessao() {
     supabase.auth.onAuthStateChange((event, session) => {
       this._user.next(session?.user ?? null);
       this.loadAvatar(session?.user ?? null);
@@ -67,18 +88,6 @@ export class AuthService {
         try { if (typeof window !== 'undefined') sessionStorage.removeItem('oferta-games-xbox-tentativa'); } catch { /* storage indisponivel */ }
       }
     });
-
-    // Enquanto a recuperacao nao terminar, o site prende a pessoa na tela de nova senha. O link do
-    // e-mail ja cria sessao (e assim que o Supabase permite trocar a senha), entao sem isso quem
-    // abrisse o link entrava na conta e podia navegar sem nunca definir senha nova — e o link do
-    // e-mail viraria um atalho de login permanente. Saidas: salvar a senha ou sair da conta.
-    this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(evento => {
-        if (this.recuperacaoPendente && !evento.urlAfterRedirects.startsWith('/redefinir-senha')) {
-          this.router.navigateByUrl('/redefinir-senha');
-        }
-      });
   }
 
   /** Recuperacao de senha aberta: sessao criada pelo link do e-mail, senha ainda nao trocada. */

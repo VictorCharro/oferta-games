@@ -786,6 +786,14 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **Politica de privacidade atualizada no mesmo dia** (`pages/legal/legal.html`, `REVISAO_TEXTOS_LEGAIS` 2026-11-24): ainda citava Vercel Web Analytics/Speed Insights e a Vercel como hospedagem (removidos na migracao de 10/11 sem atualizar o texto). Agora cita o Umami no nosso servidor (sem cookie, sem guardar IP; guarda pais, regiao, cidade, tela, idioma, navegador e cliques), a Oracle como servidor do site e a retencao de ~30 dias dos registros de acesso.
 - **Ler:** `docker exec oferta-games-caddy cat /var/log/caddy/acesso-site.log` na VM.
 
+### Vazamento de memoria no SSR (25/11/2026)
+
+- **Sintoma:** o container `frontend` caia a cada 2-3h com `FATAL ERROR: Reached heap limit ... JavaScript heap out of memory` (~376 de 384 MB; 5 reinicios em 25/11). O Docker subia de novo e o Caddy segurava as requisicoes, entao o site quase sempre respondia, mas o cache de HTML se perdia a cada queda.
+- **Causa:** o cliente do Supabase (`services/supabase.ts`) e um so pro processo inteiro, e o `AuthService`, recriado a cada pagina renderizada, registrava nele um `onAuthStateChange` que nunca saia. O ouvinte segurava o servico, o roteador, o injetor e o app inteiro de cada requisicao (~140 KB por pagina). Na Vercel nao aparecia porque as funcoes eram recicladas o tempo todo.
+- **Correcao:** o ouvinte so e registrado no navegador (`isPlatformBrowser`). No servidor nao existe sessao, entao nao havia o que ouvir. Teste em `services/auth-ssr.spec.ts`.
+- **Medido (build de producao, heap de 384 MB, GC forcado):** antes, o heap ia a 354 MB com 2.400 paginas de jogo; depois, fica entre 21 e 30 MB ao longo de ~5.700 requisicoes (o cache de HTML para no teto de 128 MB, fora do heap).
+- **Regra:** nada criado por requisicao pode se inscrever em objeto que vive no modulo (cliente Supabase, `process`, singletons) sem cancelar a inscricao; no SSR, o melhor e nem inscrever. Como achar de novo: duas fotos do heap com carga entre elas (objetos `_Request` crescendo um por pagina) e seguir quem segura um deles ate a raiz.
+
 ### Estatisticas de acesso: Umami (20/10/2026)
 
 - **O que e:** Umami 3.4.0 (codigo aberto, sem cookie, sem banner de LGPD) no container `oferta-games-umami` da VM, servico `umami` do `deploy/oracle/compose.yml`. Painel completo em `https://stats.ofertagames.com` (registro A `stats` na Hostinger, bloco proprio no `Caddyfile`). Login `admin` com senha trocada pelo dono (a de fabrica e `umami`; nunca deixar a padrao com o painel publico).
