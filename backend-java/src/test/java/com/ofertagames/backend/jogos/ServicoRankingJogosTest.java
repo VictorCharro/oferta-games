@@ -18,7 +18,9 @@ class ServicoRankingJogosTest {
     when(itad.buscarMaisPopulares(anyInt(), anyInt())).thenReturn(List.of(new ItemPopularItad(4, "id", "jogo", "Jogo")));
     when(itad.buscarOfertas(anyInt(), anyInt())).thenReturn(new RespostaOfertasItad(false, null,
         List.of(new ItemOfertaItad("id", "jogo", "Jogo", null, null))));
-    var servico = new ServicoRankingJogos(itad, steam, jogos);
+    var fotos = mock(RepositorioPopulares.class);
+    when(fotos.registrarFotoDoRanking()).thenThrow(new RuntimeException("sem a tabela"));
+    var servico = new ServicoRankingJogos(itad, steam, jogos, fotos);
     servico.atualizarRanking();
     verify(jogos).atualizarRanksPorItadId(Map.of("id", 1), true);
     when(itad.buscarMaisPopulares(anyInt(), anyInt())).thenThrow(new RuntimeException("timeout"));

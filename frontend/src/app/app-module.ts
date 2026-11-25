@@ -19,6 +19,7 @@ import { DealsCarousel } from './components/deals-carousel/deals-carousel';
 import { LoadError } from './components/load-error/load-error';
 import { PriceHistoryChart } from './components/price-history-chart/price-history-chart';
 import { MedidorPreco } from './components/medidor-preco/medidor-preco';
+import { BotaoMonitorar } from './components/botao-monitorar/botao-monitorar';
 import { MonitoredDealsCarousel } from './components/monitored-deals-carousel/monitored-deals-carousel';
 import { MonitoredGameCard } from './components/monitored-game-card/monitored-game-card';
 import { Home } from './pages/home/home';
@@ -67,7 +68,7 @@ registerLocaleData(localePt);
   // GameCard e PriceHistoryChart sao standalone (usados tanto pelas paginas lazy quanto pelas
   // declaradas aqui), entao entram como import, nao como declaration.
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule, DragDropModule,
-    GameCard, PriceHistoryChart, MedidorPreco, FadeImagem, Avisos, TraduzirPipe, SeletorRegiao],
+    GameCard, PriceHistoryChart, MedidorPreco, BotaoMonitorar, FadeImagem, Avisos, TraduzirPipe, SeletorRegiao],
   providers: [
     // Idioma vem da URL ("/en/..." = ingles; ver i18n/idioma.ts). Os tres abaixo derivam dele:
     // formato de numero/data, prefixo dos links internos e o dicionario carregado antes da 1a tela.

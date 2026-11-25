@@ -67,3 +67,9 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+.medidor--compacto {
+  .medidor-veredito { margin-bottom: 6px; font-size: 15px; white-space: nowrap; }
+  .medidor-trilho { height: 5px; }
+  .medidor-marca { height: 12px; width: 3px; box-shadow: 0 0 0 2px var(--bg-card); }
+}

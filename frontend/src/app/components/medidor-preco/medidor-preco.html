@@ -1,9 +1,13 @@
-<div class="medidor" *ngIf="leitura as l" [ngClass]="'medidor--' + l.estado">
+<div class="medidor" *ngIf="leitura as l" [ngClass]="'medidor--' + l.estado" [class.medidor--compacto]="compacto"
+  [title]="compacto && l.estado !== 'estavel' ? (('Mín. {valor}' | t: { valor: formatar(l.minimo) }) + ' · ' + ('Máx. {valor}' | t: { valor: formatar(l.maximo) })) : null">
   <p class="medidor-veredito">
     <ng-container [ngSwitch]="l.estado">
       <ng-container *ngSwitchCase="'minimo'">{{ 'Menor preço em 90 dias' | t }}</ng-container>
       <ng-container *ngSwitchCase="'estavel'">{{ 'Preço estável há 90 dias' | t }}</ng-container>
-      <ng-container *ngSwitchDefault>{{ '{pct}% acima do menor preço' | t: { pct: l.percentualAcima } }}</ng-container>
+      <!-- A partir do dobro, "356% acima" confunde: dizer quanto ja custou e mais claro. -->
+      <ng-container *ngSwitchDefault>{{ l.percentualAcima >= 100
+        ? ('Já custou {valor} em 90 dias' | t: { valor: formatar(l.minimo) })
+        : ('{pct}% acima do menor preço' | t: { pct: l.percentualAcima }) }}</ng-container>
     </ng-container>
   </p>
   <!-- A barra e enfeite pra quem ve: o que ela diz esta no texto acima e nas pontas abaixo. -->
@@ -13,7 +17,7 @@
       <span class="medidor-marca" [style.left.%]="l.posicao"></span>
     </ng-container>
   </div>
-  <div class="medidor-pontas" *ngIf="l.estado !== 'estavel'">
+  <div class="medidor-pontas" *ngIf="!compacto && l.estado !== 'estavel'">
     <span>{{ 'Mín. {valor}' | t: { valor: formatar(l.minimo) } }}</span>
     <span>{{ 'Máx. {valor}' | t: { valor: formatar(l.maximo) } }}</span>
   </div>

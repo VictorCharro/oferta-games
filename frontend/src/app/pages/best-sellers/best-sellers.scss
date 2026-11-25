@@ -1,62 +1,273 @@
+// Mais Vendidos como placar (25/11/2026). Numeros grandes na condensada; a linha inteira abre o jogo
+// (link "esticado"), e o botao de monitorar fica por cima dele, sem botao dentro de link.
 .page-header {
-  margin-bottom: 32px;
-  h1 { font-size: 28px; font-weight: 700; }
-  p { color: var(--text-secondary); margin-top: 4px; }
+  margin-bottom: 20px;
+  h1 { font-size: 32px; font-weight: 700; }
+  p { color: var(--text-secondary); margin-top: 4px; max-width: 70ch; }
 }
 
-.rank-list {
-  background: var(--bg-card);
-  border-radius: var(--border-radius);
+ol { list-style: none; }
+
+// ---- filtros ----
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: 600 14px var(--fonte-texto);
+  cursor: pointer;
+  transition: color var(--dur-rapido), border-color var(--dur-rapido), background var(--dur-rapido);
+
+  &:hover { color: var(--text-primary); border-color: var(--color-action); }
+  &.ativo { background: var(--color-action); border-color: var(--color-action); color: #06121c; }
+}
+
+.filtro-total { font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+@media (pointer: coarse) { .filtro { min-height: 44px; } }
+
+// A linha/o card inteiro abre o jogo: o link do titulo cobre a area.
+.esticado {
+  color: var(--text-primary);
+  text-decoration: none;
+  &::after { content: ''; position: absolute; inset: 0; }
+  &:focus-visible { outline: none; }
+  &:focus-visible::after { outline: 2px solid var(--color-action); outline-offset: -2px; border-radius: inherit; }
+}
+
+.loja {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  img { width: 18px; height: 18px; object-fit: contain; }
+  span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.preco-atual {
+  font-family: var(--fonte-destaque);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 800;
+  color: var(--color-green);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.preco-regular {
+  font-family: var(--fonte-destaque);
+  font-size: 15px;
+  color: var(--text-muted);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+
+.selo-desc {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--color-green);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.movimento {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  &.sobe { color: var(--color-green); }
+  &.desce { color: var(--color-red); }
+  &.novo {
+    padding: 1px 6px;
+    border-radius: var(--border-radius-xs);
+    background: rgba(251, 191, 36, 0.16);
+    color: var(--color-warn);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+// ---- podio ----
+.podio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.podio-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  transition: border-color var(--dur-rapido), background var(--dur-rapido);
+
+  &:hover { background: var(--bg-card-hover); }
+  &.primeiro { border-color: var(--color-action); }
+  > .podio-corpo, > .podio-preco, > .loja, > .podio-medidor { margin-left: 16px; margin-right: 16px; }
+}
+
+.podio-capa {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-input);
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}
+
+.podio-monitorar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  background: rgba(8, 13, 24, 0.75);
+  border-radius: var(--border-radius-sm);
+}
+
+.podio-corpo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.podio-numero {
+  font-family: var(--fonte-destaque);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 0.9;
+  color: var(--text-secondary);
+  .primeiro & { color: var(--color-action); font-size: 68px; }
+}
+
+.podio-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+
+.podio-titulo {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.rank-row {
+.podio-preco {
   display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  .preco-atual { font-size: 34px; }
+  .selo-desc { align-self: center; }
+}
+
+.podio-medidor { width: auto; }
+
+// ---- placar ----
+.placar {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+}
+
+.linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 112px minmax(0, 1fr) 190px 150px 40px;
+  grid-template-areas: 'pos capa info medidor preco monitorar';
   align-items: center;
-  gap: 16px;
-  padding: 14px 20px;
+  column-gap: 16px;
+  padding: 12px 20px 12px 8px;
   border-bottom: 1px solid var(--border-color);
   transition: background var(--dur-rapido);
-  cursor: pointer;
 
   &:last-child { border-bottom: none; }
   &:hover { background: var(--bg-card-hover); }
 }
 
-.rank-pos {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text-muted);
-  width: 36px;
-  text-align: center;
-  flex-shrink: 0;
-
-  &.top3 { color: var(--color-action); }
+.linha-pos {
+  grid-area: pos;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
-.rank-cover {
-  width: 56px;
-  height: 36px;
+.linha-numero {
+  font-family: var(--fonte-destaque);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.linha-capa {
+  grid-area: capa;
+  width: 112px;
+  height: 56px;
   object-fit: cover;
   border-radius: var(--border-radius-xs);
   background: var(--bg-input);
-  flex-shrink: 0;
 }
 
-.rank-title {
-  flex: 1;
-  font-size: 14px;
-  font-weight: 500;
+.linha-info { grid-area: info; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.linha-titulo {
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.rank-price { font-size: 14px; font-weight: 600; flex-shrink: 0; }
+.linha-medidor { grid-area: medidor; min-width: 0; }
+
+.linha-preco {
+  grid-area: preco;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  .preco-atual { font-size: 22px; }
+}
+
+.linha-regular { display: flex; align-items: center; gap: 8px; }
+
+.linha-monitorar { grid-area: monitorar; position: relative; z-index: 1; }
+
+.placar-vazio {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+}
 
 .skeleton-row {
-  height: 64px;
+  height: 80px;
   border-bottom: 1px solid var(--border-color);
   background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
   background-size: 200% 100%;
@@ -64,3 +275,30 @@
   &:last-child { border-bottom: none; }
 }
 
+@media (max-width: 1000px) {
+  .linha { grid-template-columns: 52px 96px minmax(0, 1fr) 140px 40px; grid-template-areas: 'pos capa info preco monitorar' 'pos capa medidor medidor medidor'; row-gap: 6px; }
+  .linha-capa { width: 96px; height: 48px; }
+  .linha-medidor { max-width: 240px; }
+}
+
+@media (max-width: 760px) {
+  // Podio empilhado: o 1o grande, o resto abaixo.
+  .podio { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .linha {
+    grid-template-columns: 40px minmax(0, 1fr) 44px;
+    grid-template-areas: 'pos info monitorar' 'pos preco preco' 'pos medidor medidor';
+    column-gap: 10px;
+    row-gap: 8px;
+    padding: 14px 12px 14px 4px;
+  }
+  // No celular a capa pequena tomava o espaco do nome: sai, e o nome ganha ate 2 linhas.
+  .linha-capa { display: none; }
+  .linha-titulo { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .linha-numero { font-size: 26px; }
+  .linha-preco { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .linha-medidor { max-width: none; }
+  .linha-medidor:empty { display: none; }
+}

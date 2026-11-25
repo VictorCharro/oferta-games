@@ -52,10 +52,13 @@ public class ServicoRankingJogos {
   private final ServicoSteam steam;
   private final RepositorioJogos jogos;
 
-  ServicoRankingJogos(ClienteItad itad, ServicoSteam steam, RepositorioJogos jogos) {
+  private final RepositorioPopulares fotos;
+
+  ServicoRankingJogos(ClienteItad itad, ServicoSteam steam, RepositorioJogos jogos, RepositorioPopulares fotos) {
     this.itad = itad;
     this.steam = steam;
     this.jogos = jogos;
+    this.fotos = fotos;
   }
 
   /** @return quantos jogos tiveram o rank alterado */
@@ -73,6 +76,13 @@ public class ServicoRankingJogos {
     }
     int alterados = jogos.atualizarRanksPorItadId(ranks, steam.completa() && populares.completa() && ofertas.completa());
     logger.info("Ranking atualizado: {} jogos nas listas, {} com rank novo", ranks.size(), alterados);
+    // A foto alimenta as setas de Mais Vendidos. Falhar aqui (ex.: sem a migracao 007) nao pode
+    // derrubar a atualizacao do ranking, que ja foi feita.
+    try {
+      fotos.registrarFotoDoRanking();
+    } catch (RuntimeException erro) {
+      logger.warn("Ranking: foto diaria nao gravada: {}", erro.getMessage());
+    }
     return alterados;
   }
 

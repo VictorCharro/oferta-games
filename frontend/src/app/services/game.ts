@@ -110,6 +110,16 @@ export interface RespostaAvaliacoesSteam {
 /** Idioma das avaliacoes da Steam pedido primeiro (o backend completa com os outros). */
 export type IdiomaAvaliacoes = 'brazilian' | 'english';
 
+/** Jogo do placar de Mais Vendidos (GET /games/populares), em ordem de popularidade. */
+export interface JogoPopular extends GameSummary {
+  /** Menor e maior preco nos ultimos 90 dias; null sem historico. */
+  minimo90d: number | string | null;
+  maximo90d: number | string | null;
+  /** Posicoes ganhas (+) ou perdidas (-) desde a foto de referencia; null sem comparacao. */
+  variacao: number | null;
+  novoNoRanking: boolean;
+}
+
 export interface PontoHistoricoPreco {
   price: number;
   lojaNome: string | null;
@@ -149,6 +159,10 @@ export class GameService {
     if (filters.q && filters.q.trim()) params.set('q', filters.q.trim());
     if (filters.stores && filters.stores.length > 0) params.set('stores', filters.stores.join(','));
     return this.http.get<GameSummary[]>(this.moeda.naUrl(`${this.api}/games?${params}`));
+  }
+
+  getPopulares(): Observable<JogoPopular[]> {
+    return this.http.get<JogoPopular[]>(this.moeda.naUrl(`${this.api}/games/populares`));
   }
 
   getGame(slug: string): Observable<GameDetail> {

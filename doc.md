@@ -1094,6 +1094,16 @@ Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem co
 - **Toque:** links do rodape 32px (44px em tela de toque), "Ver mais" 40px e "Atualizar precos" 44px em tela de toque, "Ver oferta" 32px no celular.
 - Verificado local em 375px e 1440px nas paginas publicas: sem rolagem lateral nem texto abaixo de 12px. Os avisos `NG0100` do catalogo e da pagina do jogo em modo de desenvolvimento ja existiam antes (conferido com o codigo original).
 
+### Mais Vendidos como placar (25/11/2026)
+
+- **Bug corrigido:** a pagina chamava `GET /games` com a ordem padrao `rank` (= destaque por MAIOR DESCONTO entre os populares): os 40 itens tinham 85-95% off e eram a mesma lista do Catalogo "Mais relevantes" (provavel causa do "rastreada, mas nao indexada" no Search Console). Agora usa popularidade de verdade.
+- **API nova `GET /api/games/populares?regiao=`** (`ControladorPopulares`/`ServicoPopulares`/`RepositorioPopulares`, cache de catalogo): 100 jogos (sem DLC) em ordem de popularidade, cada um com o resumo do catalogo + `minimo90d`/`maximo90d` (conta o preco que ja valia no comeco da janela, porque `price_history` so grava quando muda; so a regiao pedida; ignora preco 0) + `variacao`/`novoNoRanking`.
+- **Movimento no ranking:** tabela `rank_diario(dia, game_id, posicao)` (migracao `backend-java/sql/catalogo/007_rank_diario.sql`, **aplicar no catalogo**). O `ServicoRankingJogos` grava a foto do dia (500 posicoes) depois de atualizar o ranking e poda >30 dias; a seta compara com a foto mais antiga dos ultimos 7 dias (sem foto anterior, nada aparece; mesma posicao tambem nao). Sem a tabela o backend segue funcionando, so sem setas (falha vira aviso no log).
+- **Pagina:** subtitulo diz a origem (Steam mais vendidos + popularidade ITAD, nao sao vendas nossas); podio dos 3 primeiros; placar com posicao, movimento, capa, loja, preco, regular, desconto, medidor compacto e botao de monitorar (`components/botao-monitorar/`); "Gratis" pra preco 0; filtros no navegador sobre os 100 (Todos, Em promocao, No menor preco, Ate R$ 50/US$ 10, Gratis; podio so em "Todos", posicao original mantida). Regras em `pages/best-sellers/placar.ts` com spec. No celular, sem a capa pequena e nome em ate 2 linhas.
+- **Medidor:** a partir do dobro do minimo, o texto vira "Ja custou R$ X em 90 dias" ("356% acima" confundia; vale tambem na pagina do jogo e no destaque da home).
+- **Testes:** `ServicoPopularesTest`, `PopularesPostgresTest` (SQL real; roda com `TEST_CATALOGO_JDBC` num Postgres local com o schema ate a 007, banco VAZIO porque o `CatalogoPostgresTest` assume isso), `placar.spec.ts`.
+- **Rodar local com dados reais sem tocar em producao:** cluster temporario com o PostgreSQL 17 instalado (`initdb` numa pasta temporaria), schema de `sql/catalogo/`, recorte copiado por `COPY ... TO STDOUT` (so leitura), `DATABASE_URL` num banco local vazio com `coleta_status`/`sync_locks`, agendador desligado.
+
 ## Seguranca
 
 ### RLS: a chave do Supabase e publica, e o RLS e a unica barreira (01/09/2026)

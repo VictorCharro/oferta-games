@@ -18,6 +18,8 @@ export class MedidorPreco {
   @Input() historico: number[] = [];
   @Input() atual: number | null = null;
   @Input({ required: true }) formatar!: (valor: number) => string;
+  /** Versao de linha de lista: veredito curto e barra fina, sem as pontas. */
+  @Input() compacto = false;
 
   get leitura(): LeituraMedidor | null {
     return lerMedidor(this.historico, this.atual);

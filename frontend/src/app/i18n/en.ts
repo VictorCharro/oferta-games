@@ -1034,4 +1034,17 @@ export const EN: Record<string, string> = {
   'Moeda': 'Currency',
   'Preços do Brasil': 'Brazil prices',
   'Preços dos EUA': 'US prices',
+  // Mais Vendidos como placar
+  'Os jogos mais populares do momento, em ordem, com o melhor preço de cada um e se está no menor preço dos últimos 90 dias.': 'The most popular games right now, in order, with the best price for each and whether it is at its lowest price in 90 days.',
+  'Os jogos mais populares agora, juntando os mais vendidos da Steam e a popularidade no IsThereAnyDeal. Não são números de venda nossos.': 'The most popular games right now, combining Steam top sellers and IsThereAnyDeal popularity. These are not our own sales figures.',
+  'Filtrar o ranking': 'Filter the ranking',
+  'Em promoção': 'On sale',
+  'No menor preço': 'At lowest price',
+  'Até {valor}': 'Under {valor}',
+  'Nenhum jogo popular nesse filtro agora.': 'No popular game matches this filter right now.',
+  'Novo no ranking': 'New in the ranking',
+  'Novo': 'New',
+  'Já custou {valor} em 90 dias': 'Was {valor} within 90 days',
+  'Subiu {n} posições': 'Up {n} places',
+  'Caiu {n} posições': 'Down {n} places',
 };

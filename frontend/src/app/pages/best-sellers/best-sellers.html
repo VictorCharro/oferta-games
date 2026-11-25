@@ -1,22 +1,77 @@
 <div class="page-content">
   <div class="page-header">
     <h1>{{ 'Mais Vendidos' | t }}</h1>
-    <p>{{ 'Os jogos mais populares com os melhores preços' | t }}</p>
+    <p>{{ 'Os jogos mais populares agora, juntando os mais vendidos da Steam e a popularidade no IsThereAnyDeal. Não são números de venda nossos.' | t }}</p>
   </div>
 
-  <div class="rank-list" *ngIf="!loading && !error">
-    <a *ngFor="let game of games; let i = index" class="rank-row" [routerLink]="['/jogo', game.slug]">
-      <span class="rank-pos" [class.top3]="i < 3">#{{ i + 1 }}</span>
-      <img [src]="game.coverUrl || 'no-cover.svg'" [alt]="game.title" class="rank-cover" />
-      <span class="rank-title">{{ game.title }}</span>
-      <span class="rank-price price-current" *ngIf="game.minPrice != null">
-        {{ formatPrice(game.minPrice) }}
-      </span>
-      <span class="rank-price text-muted" *ngIf="game.minPrice == null">—</span>
-    </a>
+  <div class="filtros" *ngIf="!loading && !error && filtros.length > 1" role="group" [attr.aria-label]="'Filtrar o ranking' | t">
+    <button type="button" *ngFor="let f of filtros" class="filtro" [class.ativo]="filtro === f.id"
+      [attr.aria-pressed]="filtro === f.id" (click)="aplicar(f.id)">
+      {{ f.rotulo }} <span class="filtro-total">{{ f.total }}</span>
+    </button>
   </div>
 
-  <div class="rank-list" *ngIf="loading">
+  <!-- Podio: os 3 primeiros da lista completa -->
+  <ol class="podio" *ngIf="!loading && !error && podio.length">
+    <li class="podio-card" *ngFor="let l of podio; trackBy: posicaoDe" [class.primeiro]="l.posicao === 1">
+      <div class="podio-capa">
+        <img appFadeImagem [src]="l.jogo.coverUrl || 'no-cover.svg'" [alt]="l.jogo.title" (error)="capaIndisponivel($event)" />
+        <app-botao-monitorar class="podio-monitorar" [jogo]="l.jogo"></app-botao-monitorar>
+      </div>
+      <div class="podio-corpo">
+        <span class="podio-numero">{{ l.posicao }}</span>
+        <div class="podio-texto">
+          <a class="esticado podio-titulo" [routerLink]="['/jogo', l.jogo.slug]">{{ l.jogo.title }}</a>
+          <ng-container *ngTemplateOutlet="movimento; context: { $implicit: l }"></ng-container>
+        </div>
+      </div>
+      <div class="podio-preco">
+        <span class="preco-atual" [class.gratis]="l.gratis">{{ l.gratis ? ('Grátis' | t) : preco(l.preco) }}</span>
+        <span class="preco-regular" *ngIf="l.precoRegular != null">{{ preco(l.precoRegular) }}</span>
+        <span class="selo-desc" *ngIf="l.desconto > 0">-{{ l.desconto }}%</span>
+      </div>
+      <p class="loja" *ngIf="l.jogo.storeName">
+        <img [src]="logoDaLoja(l.jogo.storeName)" alt="" /><span>{{ l.jogo.storeName }}</span>
+      </p>
+      <app-medidor-preco class="podio-medidor" *ngIf="l.faixa.length" [historico]="l.faixa" [atual]="l.preco"
+        [formatar]="formatarValor" [compacto]="true"></app-medidor-preco>
+    </li>
+  </ol>
+
+  <!-- Placar -->
+  <ol class="placar" *ngIf="!loading && !error && lista.length">
+    <li class="linha" *ngFor="let l of lista; trackBy: posicaoDe">
+      <div class="linha-pos">
+        <span class="linha-numero">{{ l.posicao }}</span>
+        <ng-container *ngTemplateOutlet="movimento; context: { $implicit: l }"></ng-container>
+      </div>
+      <img class="linha-capa" appFadeImagem [src]="l.jogo.coverUrl || 'no-cover.svg'" alt="" loading="lazy" decoding="async" (error)="capaIndisponivel($event)" />
+      <div class="linha-info">
+        <a class="esticado linha-titulo" [routerLink]="['/jogo', l.jogo.slug]">{{ l.jogo.title }}</a>
+        <p class="loja" *ngIf="l.jogo.storeName">
+          <img [src]="logoDaLoja(l.jogo.storeName)" alt="" /><span>{{ l.jogo.storeName }}</span>
+        </p>
+      </div>
+      <div class="linha-medidor">
+        <app-medidor-preco *ngIf="l.faixa.length" [historico]="l.faixa" [atual]="l.preco"
+          [formatar]="formatarValor" [compacto]="true"></app-medidor-preco>
+      </div>
+      <div class="linha-preco">
+        <span class="preco-atual" [class.gratis]="l.gratis">{{ l.gratis ? ('Grátis' | t) : preco(l.preco) }}</span>
+        <span class="linha-regular">
+          <span class="selo-desc" *ngIf="l.desconto > 0">-{{ l.desconto }}%</span>
+          <span class="preco-regular" *ngIf="l.precoRegular != null">{{ preco(l.precoRegular) }}</span>
+        </span>
+      </div>
+      <app-botao-monitorar class="linha-monitorar" [jogo]="l.jogo"></app-botao-monitorar>
+    </li>
+  </ol>
+
+  <p class="placar-vazio" *ngIf="!loading && !error && !podio.length && !lista.length">
+    {{ 'Nenhum jogo popular nesse filtro agora.' | t }}
+  </p>
+
+  <div class="placar" *ngIf="loading">
     <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5,6,7,8,9,10]"></div>
   </div>
 
@@ -26,3 +81,13 @@
     (retry)="load()"
   ></app-load-error>
 </div>
+
+<!-- Movimento no ranking: subiu, caiu ou novo. Mesma posicao ou sem foto anterior: nada aparece. -->
+<ng-template #movimento let-l>
+  <span class="movimento" *ngIf="textoMovimento(l) as texto" [title]="texto" [attr.aria-label]="texto" role="img"
+    [class.sobe]="l.jogo.variacao > 0" [class.desce]="l.jogo.variacao < 0" [class.novo]="l.jogo.novoNoRanking">
+    <ng-container *ngIf="l.jogo.novoNoRanking">{{ 'Novo' | t }}</ng-container>
+    <ng-container *ngIf="!l.jogo.novoNoRanking && l.jogo.variacao > 0">▲ {{ l.jogo.variacao }}</ng-container>
+    <ng-container *ngIf="!l.jogo.novoNoRanking && l.jogo.variacao < 0">▼ {{ modulo(l.jogo.variacao) }}</ng-container>
+  </span>
+</ng-template>
