@@ -10,7 +10,7 @@
   &:hover {
     transform: translateY(-4px);
     box-shadow: 0 12px 32px rgba(0,0,0,0.3);
-    border-color: var(--color-purple);
+    border-color: var(--color-action);
   }
 }
 
@@ -41,12 +41,12 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    background: var(--color-purple);
+    background: var(--color-action);
     color: #fff;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 800;
     padding: 3px 6px;
-    border-radius: 4px;
+    border-radius: var(--border-radius-xs);
     letter-spacing: 1px;
     z-index: 1;
   }
@@ -101,7 +101,7 @@
     }
 
     &.active {
-      .monitor-bg { opacity: 1; background: var(--color-purple); }
+      .monitor-bg { opacity: 1; background: var(--color-action); }
       .monitor-icon { opacity: 1; }
     }
 
@@ -149,7 +149,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-top: 4px;
 
@@ -163,7 +163,7 @@
 .store-logo {
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--border-radius-xs);
   flex-shrink: 0;
   object-fit: contain;
 }
@@ -183,16 +183,16 @@
   max-width: 100%;
   min-width: 0;
   padding: 3px 6px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   background: rgba(255,255,255,0.06);
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 
   img {
     width: 14px;
     height: 14px;
-    border-radius: 4px;
+    border-radius: var(--border-radius-xs);
     flex-shrink: 0;
   }
 

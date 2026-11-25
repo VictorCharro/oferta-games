@@ -64,13 +64,13 @@
   border: 1px solid rgba(41,168,224,0.45);
   border-radius: 999px;
   background: rgba(41,168,224,0.12);
-  color: var(--color-purple);
+  color: var(--color-action);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--color-purple);
+    border-color: var(--color-action);
   }
 }
 
@@ -89,7 +89,7 @@
   }
 }
 
-.public-profile-url { display: flex; align-items: center; gap: 10px; margin: -4px 0 12px; min-width: 0; a { color: var(--color-purple); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } button { flex: 0 0 auto; padding: 5px 9px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 11px; font-weight: 700; &:hover { border-color: var(--color-purple); color: var(--color-purple); } } }
+.public-profile-url { display: flex; align-items: center; gap: 10px; margin: -4px 0 12px; min-width: 0; a { color: var(--color-action); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } button { flex: 0 0 auto; padding: 5px 9px; border: 1px solid var(--border-color); border-radius: var(--border-radius-xs); background: transparent; color: var(--text-secondary); font-size: 12px; font-weight: 700; &:hover { border-color: var(--color-action); color: var(--color-action); } } }
 
 .bio-btn {
   border: 0;
@@ -100,7 +100,7 @@
   cursor: pointer;
   text-align: left;
 
-  &:hover { color: var(--color-purple); }
+  &:hover { color: var(--color-action); }
 }
 
 .bio-editor {
@@ -112,14 +112,14 @@
     resize: vertical;
     padding: 12px 14px;
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: var(--border-radius-sm);
     outline: none;
     background: rgba(8,13,24,0.65);
     color: var(--text-primary);
     font: inherit;
 
     &:focus {
-      border-color: var(--color-purple);
+      border-color: var(--color-action);
       box-shadow: 0 0 0 3px rgba(41,168,224,0.12);
     }
   }
@@ -141,7 +141,7 @@
   button {
     min-height: 34px;
     padding: 0 14px;
-    border-radius: 8px;
+    border-radius: var(--border-radius-sm);
     font-weight: 800;
     cursor: pointer;
   }
@@ -154,8 +154,8 @@
 }
 
 .save-btn {
-  border: 1px solid var(--color-purple);
-  background: var(--color-purple);
+  border: 1px solid var(--color-action);
+  background: var(--color-action);
   color: #fff;
 }
 
@@ -206,7 +206,7 @@
 
   small {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -218,7 +218,7 @@
   min-height: 42px;
   padding: 8px 10px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   background: rgba(8,13,24,0.42);
 
   img {
@@ -228,7 +228,7 @@
   }
 
   strong {
-    color: var(--color-purple);
+    color: var(--color-action);
     font-size: 13px;
   }
 }
@@ -259,7 +259,7 @@
     cursor: pointer;
 
     &.active {
-      color: var(--color-purple);
+      color: var(--color-action);
 
       &::after {
         content: '';
@@ -269,7 +269,7 @@
         bottom: 0;
         height: 2px;
         border-radius: 2px;
-        background: var(--color-purple);
+        background: var(--color-action);
       }
     }
   }
@@ -317,7 +317,7 @@
   justify-content: center;
   flex-shrink: 0;
   background: rgba(41,168,224,0.14);
-  color: var(--color-purple);
+  color: var(--color-action);
   font-size: 22px;
 
   img {
@@ -356,7 +356,7 @@
   }
 
   a {
-    color: var(--color-purple);
+    color: var(--color-action);
     font-size: 13px;
     font-weight: 700;
   }
@@ -378,13 +378,13 @@
   border-bottom: 1px solid var(--border-color);
 
   &:last-child { border-bottom: 0; }
-  &:hover h3 { color: var(--color-purple); }
+  &:hover h3 { color: var(--color-action); }
 }
 
 .favorite-cover {
   width: 180px;
   aspect-ratio: 16 / 9;
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   object-fit: cover;
   background: var(--bg-input);
 }
@@ -409,10 +409,10 @@
 
   span {
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: var(--border-radius-xs);
     background: var(--bg-input);
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
   }
 }
@@ -439,7 +439,7 @@
     height: 100%;
     width: 54%;
     border-radius: inherit;
-    background: var(--color-purple);
+    background: var(--color-action);
   }
 }
 
@@ -451,7 +451,7 @@
 
   span {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   strong {
@@ -526,7 +526,7 @@
 
   small {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -631,7 +631,7 @@
 
 .library-list-panel { min-height: 360px; .panel-header > span { color: var(--text-muted); font-size: 12px; } }
 .library-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.library-game { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); img { width: 42px; height: 42px; border-radius: 6px; object-fit: cover; } h3 { margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } span { color: var(--text-muted); font-size: 12px; } }
+.library-game { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); background: var(--bg-primary); img { width: 42px; height: 42px; border-radius: var(--border-radius-xs); object-fit: cover; } h3 { margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } span { color: var(--text-muted); font-size: 12px; } }
 
 @media (max-width: 1180px) {
   .profile-hero,

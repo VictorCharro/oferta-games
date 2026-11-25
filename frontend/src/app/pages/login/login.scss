@@ -21,7 +21,7 @@
   gap: 8px;
 
   h1 { font-size: 24px; font-weight: 700; }
-  .logo-oferta { color: var(--color-purple); }
+  .logo-oferta { color: var(--color-action); }
 
   // Erro de envio: balanca de leve pros lados. Com menos movimento (ver styles.scss) nao balanca, mas
   // a animacao "parada" dura o mesmo e o animationend continua tirando a classe.
@@ -45,7 +45,7 @@
   top: 16px;
   left: 16px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   color: var(--text-muted);
   font-size: 13px;
   text-decoration: none;
@@ -69,7 +69,7 @@
 .mode-tabs {
   display: flex;
   background: var(--bg-primary);
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   padding: 4px;
   gap: 4px;
   width: 100%;
@@ -85,7 +85,7 @@
     bottom: 4px;
     left: 4px;
     width: calc(50% - 6px);
-    border-radius: 6px;
+    border-radius: var(--border-radius-xs);
     background: var(--bg-card);
     transition: translate var(--dur-lento) var(--curva-entrada);
   }
@@ -95,7 +95,7 @@
     position: relative;
     flex: 1;
     padding: 8px;
-    border-radius: 6px;
+    border-radius: var(--border-radius-xs);
     font-size: 14px;
     font-weight: 500;
     background: transparent;
@@ -128,7 +128,7 @@ form {
   input {
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: var(--border-radius-sm);
     padding: 10px 14px;
     font-size: 14px;
     color: var(--text-primary);
@@ -136,7 +136,7 @@ form {
     transition: border-color var(--dur-medio);
 
     &::placeholder { color: var(--text-muted); }
-    &:focus { outline: none; border-color: var(--color-purple); }
+    &:focus { outline: none; border-color: var(--color-action); }
   }
 }
 
@@ -157,7 +157,7 @@ form {
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -180,7 +180,7 @@ form {
   gap: 10px;
   width: 100%;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -239,7 +239,7 @@ form {
 .login-motivo { margin: -2px 0 12px; color: var(--text-secondary); font-size: 13px; text-align: center; }
 .login-ajuda { margin: 4px 0 16px; color: var(--text-muted); font-size: 13px; line-height: 1.5; text-align: center; }
 .login-termos { margin: 12px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; text-align: center; }
-.login-termos a { color: var(--color-purple); }
+.login-termos a { color: var(--color-action); }
 
 // Links de texto (esqueci, reenviar, voltar): botao sem cara de botao, mas focavel por teclado.
 .link-esqueci, .link-reenviar, .link-voltar {
@@ -247,7 +247,7 @@ form {
   padding: 2px 0;
   border: 0;
   background: none;
-  color: var(--color-purple);
+  color: var(--color-action);
   cursor: pointer;
   font-size: 12px;
   &:hover { text-decoration: underline; }
@@ -257,5 +257,5 @@ form {
 .link-voltar { display: block; margin: 16px auto 0; font-size: 13px; }
 
 // Saida da tela de nova senha (recuperacao aberta): botao com cara de link.
-.link-sair { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--color-purple); font: inherit; font-size: 13px; cursor: pointer; }
+.link-sair { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--color-action); font: inherit; font-size: 13px; cursor: pointer; }
 .link-sair:hover { text-decoration: underline; }

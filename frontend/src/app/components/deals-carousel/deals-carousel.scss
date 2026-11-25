@@ -18,7 +18,7 @@
   flex-shrink: 0;
   transition: border-color var(--dur-medio), color var(--dur-medio);
   cursor: pointer;
-  &:hover { border-color: var(--color-purple); color: var(--color-purple); }
+  &:hover { border-color: var(--color-action); color: var(--color-action); }
   &.prev { margin-right: 8px; }
   &.next { margin-left: 8px; }
 }
@@ -45,7 +45,7 @@
   transition: transform var(--dur-medio), border-color var(--dur-medio);
   cursor: pointer;
 
-  &:hover { transform: translateY(-4px); border-color: var(--color-purple); }
+  &:hover { transform: translateY(-4px); border-color: var(--color-action); }
 }
 
 // Entrada em cascata (ver animarAoAparecer). --i vem do template, limitado a 8 pra fila
@@ -73,12 +73,12 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    background: var(--color-purple);
+    background: var(--color-action);
     color: #fff;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 800;
     padding: 3px 6px;
-    border-radius: 4px;
+    border-radius: var(--border-radius-xs);
     letter-spacing: 1px;
   }
 }
@@ -104,7 +104,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 
   span {
@@ -117,7 +117,7 @@
 .store-logo {
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--border-radius-xs);
   flex-shrink: 0;
   object-fit: contain;
 }
@@ -137,16 +137,16 @@
   max-width: 100%;
   min-width: 0;
   padding: 3px 6px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   background: rgba(255,255,255,0.06);
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 
   img {
     width: 14px;
     height: 14px;
-    border-radius: 4px;
+    border-radius: var(--border-radius-xs);
     flex-shrink: 0;
   }
 
@@ -172,7 +172,7 @@
 
   .deal-info { padding: 8px; gap: 3px; }
 
-  .deal-title { font-size: 11px; }
+  .deal-title { font-size: 12px; }
 
   .deal-prices { font-size: 12px; gap: 6px; }
 }

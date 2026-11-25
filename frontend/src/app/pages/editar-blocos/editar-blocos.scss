@@ -34,10 +34,10 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
-    color: var(--color-purple);
-    background: color-mix(in srgb, var(--color-purple) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-purple) 35%, transparent);
+    border-radius: var(--border-radius-sm);
+    color: var(--color-action);
+    background: color-mix(in srgb, var(--color-action) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-action) 35%, transparent);
   }
 
   h1 { margin: 0; font-size: 1.45rem; color: var(--text-primary); }
@@ -48,7 +48,7 @@
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--border-radius-sm);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   width: fit-content;
@@ -60,13 +60,13 @@
     font-size: .85rem;
     font-weight: 600;
     padding: 8px 16px;
-    border-radius: 9px;
+    border-radius: var(--border-radius-sm);
     cursor: pointer;
     text-decoration: none;
     transition: background var(--dur-rapido), color var(--dur-rapido);
 
     &:hover { color: var(--text-primary); background: var(--bg-card-hover); }
-    &.ativo { background: var(--color-purple); color: #fff; }
+    &.ativo { background: var(--color-action); color: #fff; }
   }
 }
 
@@ -87,7 +87,7 @@
 
   .loading-line {
     height: 18px;
-    border-radius: 8px;
+    border-radius: var(--border-radius-sm);
     background: var(--bg-card);
     &.short { width: 40%; }
   }
@@ -130,12 +130,12 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--border-radius-sm);
   background: var(--bg-input);
   border: 1px solid var(--border-color);
   transition: border-color var(--dur-rapido), opacity var(--dur-rapido);
 
-  &:hover { border-color: color-mix(in srgb, var(--color-purple) 45%, var(--border-color)); }
+  &:hover { border-color: color-mix(in srgb, var(--color-action) 45%, var(--border-color)); }
   &.inativo { opacity: .55; }
   &.cdk-drag-preview { box-shadow: 0 14px 32px rgba(0, 0, 0, .45); }
 
@@ -146,11 +146,11 @@
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
-    border-radius: 8px;
+    border-radius: var(--border-radius-sm);
     font-size: .75rem;
     font-weight: 700;
-    color: var(--color-purple);
-    background: color-mix(in srgb, var(--color-purple) 15%, transparent);
+    color: var(--color-action);
+    background: color-mix(in srgb, var(--color-action) 15%, transparent);
   }
   // img e emoji ocupam a mesma caixa, senao a lista perde o alinhamento entre um tipo e outro.
   .bloco-icone { flex: 0 0 20px; width: 20px; height: 20px; object-fit: contain; }
@@ -190,8 +190,8 @@
   }
 
   &.on {
-    background: color-mix(in srgb, var(--color-purple) 55%, transparent);
-    .knob { transform: translateX(18px); background: var(--color-purple); }
+    background: color-mix(in srgb, var(--color-action) 55%, transparent);
+    .knob { transform: translateX(18px); background: var(--color-action); }
   }
 }
 
@@ -215,7 +215,7 @@
     padding: 2px 4px;
     cursor: pointer;
 
-    &:hover:not(:disabled) { color: var(--color-purple); }
+    &:hover:not(:disabled) { color: var(--color-action); }
     &:disabled { opacity: .3; cursor: default; }
   }
 }
@@ -231,7 +231,7 @@
     line-height: 1;
     padding: 4px 8px;
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: var(--border-radius-xs);
 
     &:hover { background: var(--bg-card-hover); color: var(--text-primary); }
   }
@@ -246,7 +246,7 @@
     flex-direction: column;
     gap: 2px;
     padding: 8px;
-    border-radius: 12px;
+    border-radius: var(--border-radius-sm);
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     box-shadow: 0 16px 32px rgba(0, 0, 0, .4);
@@ -267,11 +267,11 @@
     color: var(--text-secondary);
     font-size: .82rem;
     padding: 7px 8px;
-    border-radius: 8px;
+    border-radius: var(--border-radius-sm);
     cursor: pointer;
 
     &:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-    &.selecionada { color: var(--color-purple); background: color-mix(in srgb, var(--color-purple) 12%, transparent); }
+    &.selecionada { color: var(--color-action); background: color-mix(in srgb, var(--color-action) 12%, transparent); }
     &.perigo { color: var(--color-red); margin-top: 6px; }
   }
 
@@ -291,7 +291,7 @@
   width: 100%;
   margin: 2px 0;
   padding: 7px 8px;
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   border: 1px solid var(--border-color);
   background: var(--bg-input);
   color: var(--text-primary);
@@ -299,7 +299,7 @@
   font-family: inherit;
   resize: vertical;
 
-  &:focus { outline: none; border-color: var(--color-purple); }
+  &:focus { outline: none; border-color: var(--color-action); }
 }
 
 // Previa: o proprio app-public-profile em modo preview, dentro de uma moldura discreta pra
@@ -323,8 +323,8 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: var(--border-radius-sm);
-  background: color-mix(in srgb, var(--color-purple) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-purple) 32%, transparent);
+  background: color-mix(in srgb, var(--color-action) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-action) 32%, transparent);
   color: var(--text-secondary);
   font-size: .82rem;
 }
@@ -347,7 +347,7 @@
 }
 
 .btn-primario, .btn-secundario {
-  border-radius: 10px;
+  border-radius: var(--border-radius-sm);
   font-size: .85rem;
   font-weight: 600;
   padding: 9px 18px;
@@ -357,10 +357,10 @@
 
 .btn-primario {
   border: 0;
-  background: var(--color-purple);
+  background: var(--color-action);
   color: #fff;
 
-  &:hover:not(:disabled) { background: var(--color-purple-hover); }
+  &:hover:not(:disabled) { background: var(--color-action-hover); }
   &:disabled { opacity: .6; cursor: default; }
 }
 
@@ -421,13 +421,13 @@
   width: 100%;
   text-align: left;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--border-radius-sm);
   border: 1px solid transparent;
   background: var(--bg-input);
   cursor: pointer;
   transition: border-color var(--dur-rapido), opacity var(--dur-rapido);
 
-  &:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-purple) 45%, transparent); }
+  &:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-action) 45%, transparent); }
   &:disabled { opacity: .4; cursor: default; }
 
   .bloco-icone { flex: 0 0 20px; width: 20px; height: 20px; object-fit: contain; }
@@ -441,7 +441,7 @@
     strong { font-size: .84rem; color: var(--text-primary); }
     small { font-size: .72rem; color: var(--text-muted); }
   }
-  .mais { color: var(--color-purple); font-size: 1.05rem; }
+  .mais { color: var(--color-action); font-size: 1.05rem; }
 }
 
 .dica p {

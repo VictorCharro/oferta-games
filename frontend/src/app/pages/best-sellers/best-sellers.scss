@@ -32,14 +32,14 @@
   text-align: center;
   flex-shrink: 0;
 
-  &.top3 { color: var(--color-purple); }
+  &.top3 { color: var(--color-action); }
 }
 
 .rank-cover {
   width: 56px;
   height: 36px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
   background: var(--bg-input);
   flex-shrink: 0;
 }

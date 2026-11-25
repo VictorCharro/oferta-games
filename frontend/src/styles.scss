@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+// "Placar de precos" (24/11/2026): Barlow Condensed nos titulos e precos (numero forte e estreito,
+// como placar de cotacoes) e Figtree no texto corrido.
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Figtree:wght@400;500;600;700;800&display=swap');
 
 :root {
   --bg-primary: #080D18;
@@ -8,18 +10,26 @@
   // Fundo de item da barra de topo em hover/ativo (menu, bandeira, sino, perfil, lupa): branco clarinho, nao azul.
   --fundo-barra-destaque: rgba(255, 255, 255, 0.13);
   --bg-input: #1a2234;
-  --color-purple: #29A8E0;
-  --color-purple-hover: #1a8fc4;
+  // Cores por PAPEL (24/11/2026): azul so pra acao (botao, link, aba), verde so pra preco/economia,
+  // ambar pra "acima do menor preco". O azul se chamava --color-purple, resto de um tema antigo.
+  --color-action: #29A8E0;
+  --color-action-hover: #1a8fc4;
   --color-green: #4ADE80;
+  --color-warn: #FBBF24;
   --color-red: #EF4444;
   --color-yellow: #F59E0B;
   --text-primary: #ffffff;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  // Contraste medido (24/11/2026): 5,5:1 no fundo, 5,1:1 no card e 4,5:1 no card em hover. O anterior
+  // (#64748b) dava 4,1 e 3,7, abaixo dos 4,5:1 pra texto pequeno.
+  --text-muted: #7b8aa1;
   --border-color: #1e293b;
   --border-radius: 16px;
-  --border-radius-sm: 8px;
+  // So tres cantos no site: 6 (controle), 10 (bloco interno) e 16 (cartao).
+  --border-radius-sm: 10px;
   --border-radius-xs: 6px;
+  --fonte-texto: 'Figtree', system-ui, sans-serif;
+  --fonte-destaque: 'Barlow Condensed', 'Figtree', system-ui, sans-serif;
   // Altura da barra de topo fixa (ver topbar.scss); o conteudo da pagina comeca abaixo dela.
   --topbar-h: 72px;
 
@@ -98,6 +108,34 @@ img[src="biblioteca.png"] { content: url('/biblioteca-modo-escuro.png'); }
   100% { background-position: -200% 0; }
 }
 
+// "Placar de precos" (24/11/2026): titulos e precos na fonte condensada, com numeros de largura fixa
+// (o preco nao "anda" quando muda). Global de proposito: sao as mesmas classes em varios componentes.
+h1, h2,
+.price-current, .hero-best .large, .banner-price, .card-price, .deal-prices, .favorite-price,
+.monitor-price-current, .rank-price, .free-prices, .price-chart-current {
+  font-family: var(--fonte-destaque) !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.01em;
+}
+
+// A condensada e mais estreita: no mesmo px parece menor. Precos de card e de tabela e titulos de
+// secao ganham uns px (!important porque o estilo do componente e mais especifico).
+.card-price .price-current, .deal-prices .price-current { font-size: 19px !important; font-weight: 700; }
+.card-price .price-original, .deal-prices .price-original { font-size: 14px !important; }
+.offer-row .price-current { font-size: 19px !important; font-weight: 700; }
+.monitor-price-current { font-size: 22px !important; }
+.rank-price { font-size: 19px !important; }
+.free-prices .price-original { font-size: 14px !important; }
+.section-header h2 { font-size: 24px !important; }
+
+// Enquanto a capa nao chega (FadeImagem deixa a imagem invisivel), o espaco dela mostra o mesmo brilho
+// dos skeletons, no lugar de uma caixa escura vazia que parecia imagem quebrada.
+:has(> img.capa-fade:not(.carregada)) {
+  background-image: linear-gradient(100deg, var(--bg-input) 40%, #26324a 50%, var(--bg-input) 60%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
 // Capa que ainda esta baixando fica invisivel e aparece com fade quando termina (diretiva
 // FadeImagem). A classe so e posta no navegador e so em imagem que ainda nao carregou: capa ja
 // pronta, e o HTML vindo do servidor, nunca ficam escondidos.
@@ -165,7 +203,7 @@ img.capa-fade {
   left: 0;
   height: var(--aba-indicador-altura, 2px);
   border-radius: var(--aba-indicador-raio, 0);
-  background: var(--color-purple);
+  background: var(--color-action);
   box-shadow: var(--aba-indicador-brilho, none);
   pointer-events: none;
   transition: translate var(--dur-lento) var(--curva-entrada), width var(--dur-lento) var(--curva-entrada);
@@ -181,7 +219,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--fonte-texto);
   background-color: var(--bg-primary);
   color: var(--text-primary);
   min-height: 100vh;
@@ -194,7 +232,7 @@ body {
 a { text-decoration: none; color: inherit; }
 button { cursor: pointer; border: none; outline: none; font-family: inherit; }
 
-app-public-profile .text-color-picker { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 7px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-input); color: var(--text-secondary); }
+app-public-profile .text-color-picker { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 7px; border: 1px solid var(--border-color); border-radius: var(--border-radius-xs); background: var(--bg-input); color: var(--text-secondary); }
 app-public-profile .text-color-picker input { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 app-public-profile .reset-text-color { color: var(--text-secondary) !important; }
 app-public-profile .text-colors { padding-left: 2px; border-left: 1px solid var(--border-color); }
@@ -255,7 +293,7 @@ app-public-profile .profile-block.size-pequeno .library-total { align-items: fle
 app-public-profile .profile-block.size-pequeno .library-total strong, app-public-profile .profile-block.size-pequeno .platform-split strong { font-size: 24px; }
 app-public-profile .profile-block.size-pequeno .activity-item { grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px 0; font-size: 12px; }
 app-public-profile .profile-block.size-pequeno .activity-item span { min-width: 0; overflow-wrap: anywhere; }
-app-public-profile .profile-block.size-pequeno .activity-item small { display: block; padding-top: 1px; font-size: 11px; }
+app-public-profile .profile-block.size-pequeno .activity-item small { display: block; padding-top: 1px; font-size: 12px; }
 app-public-profile .profile-block.size-pequeno .custom-image { max-height: 150px; }
 app-public-profile .profile-block.size-medio .custom-image { max-height: 260px; }
 /* Listas crescem PRO LADO com o tamanho, nunca pra baixo: pequeno/medio tem 1 coluna (374px nao
@@ -297,7 +335,7 @@ app-public-profile .profile-strip-item > img {
   flex: 0 0 auto;
   padding: 6px;
   border: 1px solid rgba(41, 168, 224, .22);
-  border-radius: 9px;
+  border-radius: var(--border-radius-sm);
   background: rgba(41, 168, 224, .08);
   box-sizing: border-box;
   object-fit: contain;
@@ -305,7 +343,7 @@ app-public-profile .profile-strip-item > img {
 /* O numero e o dado; o rotulo so explica. tabular-nums evita a faixa "pulando" quando um valor
    muda de largura (ex: 999 -> 1091) porque os digitos deixam de ter larguras diferentes. */
 app-public-profile .profile-strip-item strong { display: block; font-size: 19px; line-height: 1.15; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
-app-public-profile .profile-strip-item span { display: block; margin-top: 1px; color: var(--text-muted); font-size: 11px; line-height: 1.3; }
+app-public-profile .profile-strip-item span { display: block; margin-top: 1px; color: var(--text-muted); font-size: 12px; line-height: 1.3; }
 app-public-profile .platform-icons { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
 /* Mesma moldura do tile de icone dos outros itens, pra faixa inteira ficar no mesmo ritmo visual. */
 app-public-profile .platform-icons img {
@@ -313,7 +351,7 @@ app-public-profile .platform-icons img {
   height: 26px;
   padding: 5px;
   border: 1px solid rgba(41, 168, 224, .22);
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   background: rgba(41, 168, 224, .08);
   box-sizing: border-box;
   object-fit: contain;
@@ -359,20 +397,20 @@ app-public-profile .profile-game-card.cover-unavailable > a::before { position: 
 app-public-profile .profile-game-card.cover-unavailable .game-card-shade { background: linear-gradient(180deg, transparent 28%, rgba(5, 9, 18, .35) 52%, rgba(5, 9, 18, .95) 100%); }
 app-public-profile .game-card-info { position: absolute; right: 10px; bottom: 9px; left: 10px; z-index: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 app-public-profile .game-card-info h3 { display: -webkit-box; overflow: hidden; margin: 0; color: #fff; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; line-height: 1.18; text-overflow: ellipsis; }
-app-public-profile .game-card-info span, app-public-profile .game-card-info small { overflow: hidden; color: #cbd5e1; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+app-public-profile .game-card-info span, app-public-profile .game-card-info small { overflow: hidden; color: #cbd5e1; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 app-public-profile .game-card-info strong { color: var(--color-green); font-size: 13px; }
-app-public-profile .game-platform { position: absolute; top: 8px; left: 8px; z-index: 1; display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid rgba(255, 255, 255, .18); border-radius: 6px; background: rgba(8, 13, 24, .82); }
+app-public-profile .game-platform { position: absolute; top: 8px; left: 8px; z-index: 1; display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid rgba(255, 255, 255, .18); border-radius: var(--border-radius-xs); background: rgba(8, 13, 24, .82); }
 app-public-profile .game-platform img { width: 17px; height: 17px; object-fit: contain; }
 app-public-profile .gallery-remove, app-public-profile .gallery-favorite { position: absolute; top: 8px; right: 8px; z-index: 2; }
-app-public-profile .gallery-remove { padding: 5px 7px; border-radius: 6px; background: rgba(8, 13, 24, .9); }
-app-public-profile .gallery-favorite { width: 28px; height: 28px; border-color: rgba(255, 255, 255, .28); border-radius: 6px; background: rgba(8, 13, 24, .9); }
+app-public-profile .gallery-remove { padding: 5px 7px; border-radius: var(--border-radius-xs); background: rgba(8, 13, 24, .9); }
+app-public-profile .gallery-favorite { width: 28px; height: 28px; border-color: rgba(255, 255, 255, .28); border-radius: var(--border-radius-xs); background: rgba(8, 13, 24, .9); }
 app-public-profile .gallery-favorite img { width: 17px; height: 17px; }
 app-public-profile .library-game-card:hover > a > img { filter: blur(2px) brightness(.72); }
 app-public-profile .library-hover-actions { position: absolute; inset: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 12px; opacity: 0; transition: opacity var(--dur-rapido) ease; pointer-events: none; }
 app-public-profile .library-game-card:hover .library-hover-actions { opacity: 1; }
-app-public-profile .library-hover-btn { pointer-events: auto; padding: 7px 12px; border: 1px solid rgba(255, 255, 255, .32); border-radius: 999px; background: rgba(8, 13, 24, .82); color: #fff; font-size: 11px; font-weight: 700; text-align: center; text-decoration: none; white-space: nowrap; }
-app-public-profile .library-hover-btn:hover { border-color: var(--color-purple); background: rgba(41, 168, 224, .3); }
-app-public-profile .library-hover-btn.primary { border-color: var(--color-purple); background: var(--color-purple); }
+app-public-profile .library-hover-btn { pointer-events: auto; padding: 7px 12px; border: 1px solid rgba(255, 255, 255, .32); border-radius: 999px; background: rgba(8, 13, 24, .82); color: #fff; font-size: 12px; font-weight: 700; text-align: center; text-decoration: none; white-space: nowrap; }
+app-public-profile .library-hover-btn:hover { border-color: var(--color-action); background: rgba(41, 168, 224, .3); }
+app-public-profile .library-hover-btn.primary { border-color: var(--color-action); background: var(--color-action); }
 app-public-profile .library-hover-btn.primary:hover { filter: brightness(1.1); }
 app-public-profile .favorites-gallery, app-public-profile .library-gallery { margin-top: 4px; }
 app-public-profile .favorites-reorder-hint { margin: -4px 0 12px; color: var(--text-muted); font-size: 12px; }
@@ -381,7 +419,7 @@ app-public-profile .platinum-icon { filter: grayscale(1) brightness(1.4); }
 /* Ao organizar, o card nao navega: so o handle e o Remover respondem. */
 app-public-profile .favorites-gallery.organizando .profile-game-card > a { pointer-events: none; }
 app-public-profile .favorites-gallery.organizando .profile-game-card { border-color: rgba(41, 168, 224, .45); }
-app-public-profile .favorite-drag-handle { position: absolute; top: 8px; left: 50%; z-index: 3; display: grid; width: 28px; height: 24px; place-items: center; transform: translateX(-50%); border: 1px solid rgba(255, 255, 255, .18); border-radius: 6px; background: rgba(8, 13, 24, .9); color: #fff; cursor: grab; font-size: 14px; line-height: 1; }
+app-public-profile .favorite-drag-handle { position: absolute; top: 8px; left: 50%; z-index: 3; display: grid; width: 28px; height: 24px; place-items: center; transform: translateX(-50%); border: 1px solid rgba(255, 255, 255, .18); border-radius: var(--border-radius-xs); background: rgba(8, 13, 24, .9); color: #fff; cursor: grab; font-size: 14px; line-height: 1; }
 app-public-profile .favorite-drag-handle:active { cursor: grabbing; }
 app-public-profile .favorites-gallery .profile-game-card.cdk-drag-preview { overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
 app-public-profile .favorites-gallery .cdk-drag-placeholder { opacity: .3; }
@@ -428,24 +466,24 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
 .badge-discount {
   background: var(--color-green);
   color: #000;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
 }
 
 .price-current { color: var(--color-green); font-weight: 700; }
 .price-original { color: var(--text-muted); text-decoration: line-through; font-size: 0.85em; }
 
 .btn-primary {
-  background: var(--color-purple);
+  background: var(--color-action);
   color: #fff;
   border-radius: var(--border-radius-sm);
   padding: 10px 20px;
   font-weight: 600;
   font-size: 14px;
   transition: background var(--dur-medio);
-  &:hover { background: var(--color-purple-hover); }
+  &:hover { background: var(--color-action-hover); }
 }
 
 .btn-outline {
@@ -457,7 +495,7 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
   font-weight: 500;
   font-size: 14px;
   transition: border-color var(--dur-medio);
-  &:hover { border-color: var(--color-purple); color: var(--color-purple); }
+  &:hover { border-color: var(--color-action); color: var(--color-action); }
 }
 
 .section-header {
@@ -471,7 +509,7 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
   h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; min-width: 0; }
   // flex-shrink:0 + nowrap: e um rotulo curto de UI, nunca deve quebrar em duas linhas
   // ("Ver" / "todos") por falta de espaco - quem cede espaco e o titulo (h2), acima.
-  a { flex-shrink: 0; white-space: nowrap; color: var(--color-purple); font-size: 14px; font-weight: 500; &:hover { text-decoration: underline; } }
+  a { flex-shrink: 0; white-space: nowrap; color: var(--color-action); font-size: 14px; font-weight: 500; &:hover { text-decoration: underline; } }
 }
 
 // Sem o menu lateral o conteudo ocupava a tela inteira em monitores largos; fica numa coluna central
@@ -502,7 +540,7 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
-    &:focus { border-color: var(--color-purple); outline: none; }
+    &:focus { border-color: var(--color-action); outline: none; }
   }
 
   .btn-more-filters {
@@ -517,7 +555,7 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
     gap: 6px;
     margin-left: auto;
     transition: border-color var(--dur-medio);
-    &:hover { border-color: var(--color-purple); color: var(--color-purple); }
+    &:hover { border-color: var(--color-action); color: var(--color-action); }
   }
 }
 
@@ -545,8 +583,8 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
     font-size: 14px;
     font-weight: 500;
     transition: all var(--dur-medio);
-    &:hover { border-color: var(--color-purple); color: var(--color-purple); }
-    &.active { background: var(--color-purple); color: #fff; border-color: var(--color-purple); }
+    &:hover { border-color: var(--color-action); color: var(--color-action); }
+    &.active { background: var(--color-action); color: #fff; border-color: var(--color-action); }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
 }

@@ -14,7 +14,7 @@
   transition: background var(--dur-rapido);
 
   &:hover, &[aria-expanded="true"] { background: var(--fundo-barra-destaque); }
-  &:focus-visible { outline: 2px solid var(--color-purple); outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
 }
 
 .bandeira {
@@ -40,7 +40,7 @@
 .seletor-titulo {
   margin: 6px 8px 4px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -55,7 +55,7 @@
   width: 100%;
   padding: 9px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
@@ -69,7 +69,7 @@
   &.ativa { color: var(--text-primary); font-weight: 600; }
 }
 
-.marca { margin-left: auto; color: var(--color-purple); }
+.marca { margin-left: auto; color: var(--color-action); }
 
 .opcao-detalhe { color: var(--text-muted); font-size: 12px; font-weight: 400; }
 
@@ -84,14 +84,14 @@
 
 .sugestao-sim, .sugestao-nao {
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
-.sugestao-sim { border: 0; background: var(--color-purple); color: #fff; font-weight: 600; }
-.sugestao-sim:hover { background: var(--color-purple-hover); }
+.sugestao-sim { border: 0; background: var(--color-action); color: #fff; font-weight: 600; }
+.sugestao-sim:hover { background: var(--color-action-hover); }
 .sugestao-nao { border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); }
 .sugestao-nao:hover { color: var(--text-primary); }
 

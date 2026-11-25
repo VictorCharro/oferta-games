@@ -17,6 +17,10 @@
   gap: 20px;
 
   a {
+    // Area de toque: o link media 14px de altura.
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
     color: var(--text-secondary);
     text-decoration: none;
     transition: color var(--dur-rapido);
@@ -26,4 +30,8 @@
 
 @media (max-width: 900px) {
   .rodape { padding: 20px 16px 24px; }
+}
+
+@media (pointer: coarse) {
+  .rodape-links a { min-height: 44px; }
 }

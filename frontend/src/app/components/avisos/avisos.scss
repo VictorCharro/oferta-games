@@ -22,7 +22,7 @@
   padding: 12px 12px 12px 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-left: 3px solid var(--color-purple);
+  border-left: 3px solid var(--color-action);
   border-radius: var(--border-radius-sm);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   color: var(--text-primary);
@@ -39,7 +39,7 @@
 
 .aviso-sucesso { border-left-color: var(--color-green); .aviso-icone { background: var(--color-green); } }
 .aviso-erro    { border-left-color: var(--color-red);   .aviso-icone { background: var(--color-red); } }
-.aviso-info    { border-left-color: var(--color-purple); .aviso-icone { background: var(--color-purple); } }
+.aviso-info    { border-left-color: var(--color-action); .aviso-icone { background: var(--color-action); } }
 
 .aviso-icone {
   flex-shrink: 0;

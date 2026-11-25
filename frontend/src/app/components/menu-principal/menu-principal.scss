@@ -7,7 +7,7 @@ a {
   align-items: center;
   gap: 9px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--border-radius-sm);
   color: #cbd5e1;
   font-size: 15px;
   font-weight: 600;
@@ -20,7 +20,7 @@ a {
   &:hover { background: var(--fundo-barra-destaque); color: var(--text-primary); }
 
   // Pagina atual: fundo branco bem clarinho (pedido do dono; antes era azul), texto continua azul.
-  &.ativo { background: var(--fundo-barra-destaque); color: var(--color-purple); }
+  &.ativo { background: var(--fundo-barra-destaque); color: var(--color-action); }
 
   // Jogo novo entrou nos monitorados: o item acende e o icone salta uma vez, mostrando pra onde
   // o jogo foi (ver MenuPrincipal.destacarMonitorados).

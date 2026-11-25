@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { GameCard } from '../../components/game-card/game-card';
 import { PriceHistoryChart } from '../../components/price-history-chart/price-history-chart';
+import { MedidorPreco } from '../../components/medidor-preco/medidor-preco';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of, Subscription } from 'rxjs';
@@ -44,7 +45,7 @@ import { Moeda } from '../../i18n/moeda';
 
 @Component({
   selector: 'app-game-detail',
-  imports: [TraduzirPipe, CommonModule, FormsModule, RouterModule, GameCard, PriceHistoryChart, AbasDeslizantes, EntradaAnimada],
+  imports: [TraduzirPipe, CommonModule, FormsModule, RouterModule, GameCard, PriceHistoryChart, MedidorPreco, AbasDeslizantes, EntradaAnimada],
   templateUrl: './game-detail.html',
   styleUrl: './game-detail.scss',
 })
@@ -120,6 +121,8 @@ export class GameDetail implements OnInit, OnDestroy {
   enviandoAvaliacao = false;
   filtroConquistas: 'todas' | 'desbloqueadas' | 'bloqueadas' = 'todas';
   priceHistory: PontoHistoricoPreco[] = [];
+  /** So os precos do historico, pro medidor (guardado pra nao criar um array novo a cada ciclo). */
+  precosHistorico: number[] = [];
   private routeSub?: Subscription;
   private favoriteSub?: Subscription;
   private profileFavoriteSub?: Subscription;
@@ -260,6 +263,7 @@ export class GameDetail implements OnInit, OnDestroy {
   private carregarHistoricoPrecos(slug: string) {
     this.gameService.getPriceHistory(slug).pipe(catchError(() => of([]))).subscribe(historico => {
       this.priceHistory = historico;
+      this.precosHistorico = historico.map(p => Number(p.price));
       this.cdr.detectChanges();
     });
   }
@@ -956,7 +960,7 @@ export class GameDetail implements OnInit, OnDestroy {
   }
 
   /** Arrow pra passar como funcao (SEO, aviso de meta) sem perder o this. */
-  private readonly formatarValor = (valor: number) => this.moeda.formatar(valor);
+  readonly formatarValor = (valor: number) => this.moeda.formatar(valor);
 
   formatPrice(price: number | string | null): string {
     const n = Number(price);

@@ -13,7 +13,7 @@ header {
   padding: 24px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
   h2 { font-size: 18px; }
   p { color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
 }
@@ -38,8 +38,8 @@ header {
   cursor: pointer;
   input { position: absolute; opacity: 0; pointer-events: none; }
   &:hover { color: var(--text-primary); }
-  &:focus-within { outline: 2px solid var(--color-purple); outline-offset: 2px; }
-  &.ativo { color: #fff; background: var(--color-purple); border-color: var(--color-purple); }
+  &:focus-within { outline: 2px solid var(--color-action); outline-offset: 2px; }
+  &.ativo { color: #fff; background: var(--color-action); border-color: var(--color-action); }
 }
 
 .campo {
@@ -48,7 +48,7 @@ header {
   gap: 7px;
   span { color: var(--text-secondary); font-size: 13px; font-weight: 600; }
   em { color: var(--text-muted); font-style: normal; font-weight: 400; }
-  small { align-self: flex-end; color: var(--text-muted); font-size: 11px; }
+  small { align-self: flex-end; color: var(--text-muted); font-size: 12px; }
 }
 
 textarea {
@@ -56,35 +56,35 @@ textarea {
   padding: 11px 12px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   color: var(--text-primary);
   font: inherit;
   font-size: 14px;
-  &:focus { outline: none; border-color: var(--color-purple); }
+  &:focus { outline: none; border-color: var(--color-action); }
 }
 textarea { resize: vertical; min-height: 140px; }
 
 .anexos-dica { margin: -2px 0 2px; font-size: 12px !important; color: var(--text-muted) !important; }
 .anexos-lista { display: flex; flex-wrap: wrap; gap: 10px; }
-.anexo, .anexo-adicionar { position: relative; width: 120px; height: 90px; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: var(--bg-primary); }
+.anexo, .anexo-adicionar { position: relative; width: 120px; height: 90px; border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); overflow: hidden; background: var(--bg-primary); }
 .anexo {
   img, video { width: 100%; height: 100%; object-fit: cover; display: block; }
 }
-.anexo-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 10.5px; }
+.anexo-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; }
 .anexo-remover { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .7); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; &:hover { background: var(--color-red); } }
 .anexo-adicionar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-style: dashed; color: var(--text-secondary); cursor: pointer;
   input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   strong { font-size: 22px; line-height: 1; }
   small { font-size: 12px; align-self: center !important; }
-  &:hover { border-color: var(--color-purple); color: var(--color-purple); }
+  &:hover { border-color: var(--color-action); color: var(--color-action); }
   &.desativado { opacity: .5; pointer-events: none; }
 }
-.progresso { flex: 1 1 160px; align-self: center; height: 6px; border-radius: 6px; background: var(--bg-card-hover); overflow: hidden;
-  div { height: 100%; background: var(--color-purple); transition: width var(--dur-medio); }
+.progresso { flex: 1 1 160px; align-self: center; height: 6px; border-radius: var(--border-radius-xs); background: var(--bg-card-hover); overflow: hidden;
+  div { height: 100%; background: var(--color-action); transition: width var(--dur-medio); }
 }
 
 .aviso-resposta { margin: -4px 0 0; font-size: 13px !important; }
-.link { padding: 0; border: 0; background: none; color: var(--color-purple); font: inherit; font-weight: 600; cursor: pointer; &:hover { text-decoration: underline; } }
+.link { padding: 0; border: 0; background: none; color: var(--color-action); font: inherit; font-weight: 600; cursor: pointer; &:hover { text-decoration: underline; } }
 
 .minhas {
   display: flex;
@@ -95,18 +95,18 @@ textarea { resize: vertical; min-height: 140px; }
   > h2 { font-size: 20px; }
 }
 .mensagem { gap: 10px; padding: 18px 20px;
-  &.nova { border-color: var(--color-purple); }
+  &.nova { border-color: var(--color-action); }
 }
 .mensagem-topo, .resposta-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   small { color: var(--text-muted); font-size: 12px; }
 }
-.tag { padding: 2px 8px; border-radius: 6px; background: var(--bg-card-hover); color: var(--text-secondary); font-size: 11px; font-weight: 700; }
+.tag { padding: 2px 8px; border-radius: var(--border-radius-xs); background: var(--bg-card-hover); color: var(--text-secondary); font-size: 12px; font-weight: 700; }
 .texto { margin: 0; color: var(--text-primary) !important; white-space: pre-wrap; overflow-wrap: anywhere; }
-.resposta { padding: 12px 14px; border-left: 3px solid var(--color-purple); border-radius: 0 6px 6px 0; background: rgba(41, 168, 224, .07);
-  strong { font-size: 13px; color: var(--color-purple); }
+.resposta { padding: 12px 14px; border-left: 3px solid var(--color-action); border-radius: 0 6px 6px 0; background: rgba(41, 168, 224, .07);
+  strong { font-size: 13px; color: var(--color-action); }
   .texto { margin-top: 6px; }
 }
-.selo-nova { padding: 1px 7px; border-radius: 999px; background: var(--color-purple); color: #fff; font-size: 10px; font-weight: 700; }
+.selo-nova { padding: 1px 7px; border-radius: 999px; background: var(--color-action); color: #fff; font-size: 12px; font-weight: 700; }
 .aguardando { color: var(--text-muted); font-size: 12px; }
 
 .isca { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
@@ -115,14 +115,14 @@ textarea { resize: vertical; min-height: 140px; }
 
 .message.error {
   padding: 11px 14px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   color: var(--color-red);
   background: rgba(239, 68, 68, .08);
   border: 1px solid rgba(239, 68, 68, .2);
   font-size: 13px;
 }
 
-.rodape { font-size: 12px !important; color: var(--text-muted) !important; a { color: var(--color-purple); } }
+.rodape { font-size: 12px !important; color: var(--text-muted) !important; a { color: var(--color-action); } }
 
 @media (max-width: 620px) {
   header h1 { font-size: 24px; }

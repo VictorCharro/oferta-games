@@ -1080,6 +1080,20 @@ No frontend, o `(error)` da `<img>` do bloco cai no mesmo fallback `🏅` do `ic
 
 Pra testar de novo: apagar as linhas de `game_achievements` do jogo e zerar `achievements_checked_at`. Sao dados derivados da Steam, recolhidos sozinhos na visita seguinte.
 
+### "Placar de precos": revisao visual (24/11/2026)
+
+Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem contraste, nome de loja cortado no celular, capas em branco enquanto carregavam, cantos com 10 valores).
+
+- **Celular, tabela de ofertas** (`game-detail.scss`, ate 640px): duas linhas por loja (loja inteira + preco de hoje; embaixo desconto, preco riscado e "Ver oferta"). Antes o nome era cortado ("Microso..."). Sem desconto, o "—"/preco riscado nao aparece.
+- **Contraste:** `--text-muted` `#64748b` -> `#7b8aa1` (5,5:1 no fundo, 5,1:1 no card, 4,5:1 no card em hover; antes 4,1 e 3,7).
+- **Escala:** nenhum texto abaixo de 12px (93 declaracoes subidas); **tres cantos** (`--border-radius-xs` 6, `-sm` 10, `--border-radius` 16; 190 declaracoes trocadas).
+- **Cores por papel:** `--color-purple` (que era azul) virou `--color-action` (so acao); verde = preco/economia; `--color-warn` (ambar) = acima do menor preco.
+- **Fontes:** Barlow Condensed (h1, h2 e precos, numeros tabulares) + Figtree (texto), no lugar da Inter; a condensada parece menor, entao precos de card/carrossel/tabela/rank e titulos de secao ganharam uns px (regras globais em `styles.scss`).
+- **Medidor de preco** (`components/medidor-preco/`, conta em `leitura-medidor.ts` com spec): barra do menor ao maior preco dos 90 dias com a marca no preco de hoje; verde no minimo ou ate 10% acima, ambar acima disso, "Preco estavel" quando variou menos de 1%. Na caixa de compra da pagina do jogo e no destaque da home (no lugar de "Menor em 90 dias"; no celular o destaque nao mostra, como ja nao mostrava o grafico). **Cards do catalogo ficaram de fora:** as listas da API nao trazem min/max de 90 dias; exigiria mudanca no backend.
+- **Capas carregando:** enquanto a `FadeImagem` deixa a capa invisivel, o espaco mostra o brilho de skeleton (`:has(> img.capa-fade:not(.carregada))`).
+- **Toque:** links do rodape 32px (44px em tela de toque), "Ver mais" 40px e "Atualizar precos" 44px em tela de toque, "Ver oferta" 32px no celular.
+- Verificado local em 375px e 1440px nas paginas publicas: sem rolagem lateral nem texto abaixo de 12px. Os avisos `NG0100` do catalogo e da pagina do jogo em modo de desenvolvimento ja existiam antes (conferido com o codigo original).
+
 ## Seguranca
 
 ### RLS: a chave do Supabase e publica, e o RLS e a unica barreira (01/09/2026)

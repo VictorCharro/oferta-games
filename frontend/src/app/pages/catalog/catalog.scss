@@ -52,7 +52,7 @@
   justify-content: space-between;
   gap: 10px;
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   background: var(--bg-primary);
   color: var(--text-primary);
   font-size: 13px;
@@ -61,7 +61,7 @@
   transition: border-color var(--dur-rapido), box-shadow var(--dur-rapido), background var(--dur-rapido);
 
   &:hover { border-color: rgba(41, 168, 224, .55); background: var(--bg-card-hover); }
-  &:focus-visible { border-color: var(--color-purple); box-shadow: 0 0 0 3px rgba(41, 168, 224, .14); }
+  &:focus-visible { border-color: var(--color-action); box-shadow: 0 0 0 3px rgba(41, 168, 224, .14); }
 }
 
 .select-chevron {
@@ -75,7 +75,7 @@
 
 .custom-select.open {
   z-index: 10;
-  .custom-select-trigger { border-color: var(--color-purple); box-shadow: 0 0 0 3px rgba(41, 168, 224, .12); }
+  .custom-select-trigger { border-color: var(--color-action); box-shadow: 0 0 0 3px rgba(41, 168, 224, .12); }
   .select-chevron { transform: rotate(225deg) translate(-1px, -1px); }
 }
 
@@ -86,7 +86,7 @@
   right: 0;
   padding: 5px;
   border: 1px solid var(--border-color);
-  border-radius: 7px;
+  border-radius: var(--border-radius-xs);
   background: var(--bg-card);
   box-shadow: 0 14px 30px rgba(0, 0, 0, .35);
   overflow: hidden;
@@ -98,18 +98,18 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-radius: 5px;
+    border-radius: var(--border-radius-xs);
     background: transparent;
     color: var(--text-secondary);
     font-size: 13px;
     text-align: left;
 
     &:hover, &:focus-visible { background: var(--bg-card-hover); color: var(--text-primary); }
-    &.selected { background: rgba(41, 168, 224, .12); color: var(--color-purple); font-weight: 600; }
+    &.selected { background: rgba(41, 168, 224, .12); color: var(--color-action); font-weight: 600; }
   }
 }
 
-.option-check { color: var(--color-purple); font-size: 14px; font-weight: 700; }
+.option-check { color: var(--color-action); font-size: 14px; font-weight: 700; }
 
 .price-inputs {
   display: grid;
@@ -133,7 +133,7 @@
   gap: 6px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   padding: 6px 8px;
   font-size: 14px;
 
@@ -156,10 +156,10 @@
 
 .btn-apply {
   width: 100%;
-  background: var(--color-purple);
+  background: var(--color-action);
   color: #fff;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   padding: 9px;
   font-size: 14px;
   font-weight: 600;
@@ -175,12 +175,12 @@
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--border-radius-xs);
   padding: 8px;
   font-size: 13px;
   cursor: pointer;
   transition: color var(--dur-rapido), border-color var(--dur-rapido);
-  &:hover { color: var(--color-purple); border-color: var(--color-purple); }
+  &:hover { color: var(--color-action); border-color: var(--color-action); }
 }
 
 .catalog-header {
@@ -205,7 +205,7 @@
   button {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 6px;
+    border-radius: var(--border-radius-xs);
     padding: 7px 10px;
     color: var(--text-muted);
     cursor: pointer;
@@ -215,8 +215,8 @@
 
     &:hover { color: var(--text-primary); }
     &.active {
-      background: var(--color-purple);
-      border-color: var(--color-purple);
+      background: var(--color-action);
+      border-color: var(--color-action);
       color: #fff;
     }
   }

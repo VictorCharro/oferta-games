@@ -1,0 +1,20 @@
+<div class="medidor" *ngIf="leitura as l" [ngClass]="'medidor--' + l.estado">
+  <p class="medidor-veredito">
+    <ng-container [ngSwitch]="l.estado">
+      <ng-container *ngSwitchCase="'minimo'">{{ 'Menor preço em 90 dias' | t }}</ng-container>
+      <ng-container *ngSwitchCase="'estavel'">{{ 'Preço estável há 90 dias' | t }}</ng-container>
+      <ng-container *ngSwitchDefault>{{ '{pct}% acima do menor preço' | t: { pct: l.percentualAcima } }}</ng-container>
+    </ng-container>
+  </p>
+  <!-- A barra e enfeite pra quem ve: o que ela diz esta no texto acima e nas pontas abaixo. -->
+  <div class="medidor-trilho" aria-hidden="true">
+    <ng-container *ngIf="l.estado !== 'estavel'">
+      <span class="medidor-cheio" [style.width.%]="l.posicao"></span>
+      <span class="medidor-marca" [style.left.%]="l.posicao"></span>
+    </ng-container>
+  </div>
+  <div class="medidor-pontas" *ngIf="l.estado !== 'estavel'">
+    <span>{{ 'Mín. {valor}' | t: { valor: formatar(l.minimo) } }}</span>
+    <span>{{ 'Máx. {valor}' | t: { valor: formatar(l.maximo) } }}</span>
+  </div>
+</div>

@@ -19,7 +19,7 @@
   font-size: 15px;
   outline: none;
   transition: border-color var(--dur-medio);
-  &:focus { border-color: var(--color-purple); }
+  &:focus { border-color: var(--color-action); }
   &::placeholder { color: var(--text-muted); }
 }
 

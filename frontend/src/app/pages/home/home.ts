@@ -287,16 +287,19 @@ export class Home implements OnInit, OnDestroy {
     return temHistoricoParaGrafico(this.historicoPorSlug[slug] ?? []);
   }
 
-  historicoMenorPreco(slug: string): number | null {
-    const historico = this.historicoPorSlug[slug];
-    return historico?.length ? Math.min(...historico.map(p => Number(p.price))) : null;
+  /** Precos do historico de cada destaque, pro medidor (guardados: o array nao muda a cada ciclo). */
+  private readonly precosPorSlug = new Map<string, { de: PontoHistoricoPreco[]; precos: number[] }>();
+
+  precosDoHistorico(slug: string): number[] {
+    const historico = this.historicoPorSlug[slug] ?? [];
+    const guardado = this.precosPorSlug.get(slug);
+    if (guardado?.de === historico) return guardado.precos;
+    const precos = historico.map(p => Number(p.price));
+    this.precosPorSlug.set(slug, { de: historico, precos });
+    return precos;
   }
 
-  historicoMenorPrecoLoja(slug: string): string | null {
-    const historico = this.historicoPorSlug[slug];
-    if (!historico?.length) return null;
-    return historico.reduce((menor, p) => Number(p.price) < Number(menor.price) ? p : menor).lojaNome;
-  }
+  readonly formatarValor = (valor: number) => this.formatPrice(valor);
 
   private carregarHistoricoSlideAtual() {
     const slide = this.featuredDeals[this.featuredIndex];

@@ -56,6 +56,9 @@
               <span class="selo-desconto" *ngIf="descontoDaMelhor >= 5">-{{ descontoDaMelhor }}%</span>
             </span>
             <span class="voucher-badge" *ngIf="bestOffer(game.offers)?.voucherCode as codigo" [title]="'Use o cupom {codigo} no carrinho da loja pra garantir esse preço' | t: { codigo: codigo }">{{ 'Cupom {codigo}' | t: { codigo: codigo } }}</span>
+            <!-- Medidor de preco: onde o de hoje esta entre o menor e o maior dos 90 dias. -->
+            <app-medidor-preco class="hero-medidor" *ngIf="temHistoricoSuficiente" [historico]="precosHistorico"
+              [atual]="bestPrice(game.offers)" [formatar]="formatarValor"></app-medidor-preco>
           </div>
           <!-- So aparece em mobile (ver @media em game-detail.scss) — em desktop a tabela de ofertas
                logo abaixo ja cumpre esse papel; no card empilhado de mobile ela fica mais longe do

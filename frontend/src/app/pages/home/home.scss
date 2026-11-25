@@ -45,7 +45,7 @@
     aspect-ratio: 16 / 9;
     height: auto;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: var(--border-radius-sm);
     flex-shrink: 0;
   }
 
@@ -66,12 +66,12 @@
 
 
   .banner-tag {
-    background: var(--color-purple);
+    background: var(--color-action);
     color: #fff;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     padding: 4px 10px;
-    border-radius: 4px;
+    border-radius: var(--border-radius-xs);
     width: fit-content;
     letter-spacing: 1px;
   }
@@ -101,7 +101,7 @@
   .store-logo {
     width: 22px;
     height: 22px;
-    border-radius: 6px;
+    border-radius: var(--border-radius-xs);
     flex-shrink: 0;
     object-fit: contain;
   }
@@ -120,16 +120,16 @@
     max-width: 100%;
     min-width: 0;
     padding: 4px 8px;
-    border-radius: 7px;
+    border-radius: var(--border-radius-xs);
     background: rgba(255,255,255,0.07);
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
 
     img {
       width: 16px;
       height: 16px;
-      border-radius: 4px;
+      border-radius: var(--border-radius-xs);
       flex-shrink: 0;
     }
 
@@ -157,13 +157,7 @@
     color: var(--text-secondary);
   }
 
-  .banner-chart-note {
-    font-size: 12px;
-    color: var(--color-green);
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
+  .banner-medidor { margin-top: 4px; }
 
   .banner-nav {
     background: var(--bg-input);
@@ -181,7 +175,7 @@
     top: 50%;
     transform: translateY(-50%);
     z-index: 1;
-    &:hover { border-color: var(--color-purple); color: var(--color-purple); }
+    &:hover { border-color: var(--color-action); color: var(--color-action); }
     &.prev { left: 16px; }
     &.next { right: 16px; }
   }
@@ -207,8 +201,8 @@
       transition: background var(--dur-medio), width var(--dur-lento) var(--curva-entrada);
       // Area de toque maior que o ponto visivel (8px e pequeno demais pro dedo).
       &::after { content: ''; position: absolute; inset: -8px -4px; }
-      &:focus-visible { outline: 2px solid var(--color-purple); outline-offset: 3px; }
-      &.active { width: 24px; background: var(--color-purple); }
+      &:focus-visible { outline: 2px solid var(--color-action); outline-offset: 3px; }
+      &.active { width: 24px; background: var(--color-action); }
     }
 
     // Enchimento do ponto ativo. So aparece com o autoplay rodando: pausado (mouse em cima, aba
@@ -218,7 +212,7 @@
       inset: 0;
       width: 0;
       border-radius: inherit;
-      background: var(--color-purple);
+      background: var(--color-action);
     }
 
     &.rodando .dot.active {
@@ -297,7 +291,7 @@
       }
     }
 
-    .banner-tag { font-size: 10px; padding: 3px 8px; }
+    .banner-tag { font-size: 12px; padding: 3px 8px; }
     .banner-price { font-size: 18px; gap: 8px; flex-wrap: wrap; }
     .banner-store { font-size: 12px; }
 

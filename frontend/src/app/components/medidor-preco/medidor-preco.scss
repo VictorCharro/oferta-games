@@ -1,0 +1,69 @@
+:host { display: block; width: 100%; }
+:host:empty { display: none; }
+
+.medidor {
+  --cor: var(--color-green);
+  width: 100%;
+  text-align: left;
+}
+.medidor--acima { --cor: var(--color-warn); }
+.medidor--estavel { --cor: var(--text-secondary); }
+
+.medidor-veredito {
+  margin: 0 0 8px;
+  font-family: var(--fonte-destaque);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  color: var(--cor);
+}
+
+// Trilho segmentado, como a escala de um placar: o preco "enche" ate onde esta hoje.
+.medidor-trilho {
+  position: relative;
+  height: 8px;
+  border-radius: var(--border-radius-xs);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--bg-card) calc(10% - 2px) 10%),
+    rgba(255, 255, 255, 0.1);
+}
+
+.medidor-cheio {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-green), var(--cor));
+  opacity: 0.85;
+  animation: medidor-encher 700ms var(--curva-entrada) both;
+
+  // Barra enchendo e deslocamento: com "menos movimento" ela ja aparece cheia.
+  @media (prefers-reduced-motion: reduce) { animation: menos-movimento-parado 1ms; }
+}
+
+.medidor-marca {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 3px var(--bg-card);
+  transform: translate(-50%, -50%);
+  animation: medidor-andar 700ms var(--curva-entrada) both;
+
+  @media (prefers-reduced-motion: reduce) { animation: menos-movimento-parado 1ms; }
+}
+
+@keyframes medidor-encher { from { width: 0; } }
+@keyframes medidor-andar { from { left: 0; } }
+
+.medidor-pontas {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

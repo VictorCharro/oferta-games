@@ -39,7 +39,7 @@
 }
 
 .nav-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   letter-spacing: 1px;
@@ -85,8 +85,8 @@
 
   &.active {
     background: rgba(109, 74, 255, 0.12);
-    color: var(--color-purple);
-    border-left-color: var(--color-purple);
+    color: var(--color-action);
+    border-left-color: var(--color-action);
   }
 }
 
@@ -113,7 +113,7 @@
 
   .btn-pro {
     width: 100%;
-    background: var(--color-purple);
+    background: var(--color-action);
     color: #fff;
     border-radius: var(--border-radius-sm);
     padding: 9px;
@@ -121,7 +121,7 @@
     font-weight: 600;
     transition: background var(--dur-medio);
 
-    &:hover { background: var(--color-purple-hover); }
+    &:hover { background: var(--color-action-hover); }
   }
 }
 
@@ -179,7 +179,7 @@
   margin-top: auto;
   padding: 16px 20px 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 
   a { color: var(--text-muted); text-decoration: none; }

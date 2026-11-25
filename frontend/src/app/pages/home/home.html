@@ -43,9 +43,7 @@
           <div class="banner-chart" *ngIf="temHistoricoParaChart(f.slug)">
             <span class="banner-chart-title">{{ 'Histórico de preço (90 dias)' | t }}</span>
             <app-price-history-chart [pontos]="historicoPorSlug[f.slug]" [compacto]="true"></app-price-history-chart>
-            <div class="banner-chart-note" *ngIf="historicoMenorPreco(f.slug) as menorPreco">
-              <span aria-hidden="true">↘</span> {{ 'Menor em 90 dias: {valor}' | t: { valor: formatPrice(menorPreco) } }}<ng-container *ngIf="historicoMenorPrecoLoja(f.slug) as loja"> {{ 'na {loja}' | t: { loja: loja } }}</ng-container>
-            </div>
+            <app-medidor-preco class="banner-medidor" [historico]="precosDoHistorico(f.slug)" [atual]="f.price" [formatar]="formatarValor"></app-medidor-preco>
           </div>
         </a>
       </div>

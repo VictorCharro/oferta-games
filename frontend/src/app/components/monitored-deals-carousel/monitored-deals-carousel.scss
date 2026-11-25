@@ -18,7 +18,7 @@
   flex-shrink: 0;
   transition: border-color var(--dur-medio), color var(--dur-medio);
   cursor: pointer;
-  &:hover { border-color: var(--color-purple); color: var(--color-purple); }
+  &:hover { border-color: var(--color-action); color: var(--color-action); }
   &.prev { margin-right: 8px; }
   &.next { margin-left: 8px; }
 }
