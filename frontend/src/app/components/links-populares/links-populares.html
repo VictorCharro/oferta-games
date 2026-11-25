@@ -1,8 +1,0 @@
-<nav class="links-populares" *ngIf="jogos.length" [attr.aria-label]="'Jogos populares' | t">
-  <h2>{{ 'Jogos populares' | t }}</h2>
-  <ul>
-    <li *ngFor="let jogo of jogos">
-      <a [routerLink]="['/jogo', jogo.slug]">{{ jogo.title }}</a>
-    </li>
-  </ul>
-</nav>

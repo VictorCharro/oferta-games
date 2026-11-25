@@ -75,12 +75,10 @@ export class Home implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    // Proposta de 25/11/2026, ainda precisa da escolha do dono. Em 26/09/2026 ele fixou so
-    // "Oferta Games": "Início | Oferta Games" fazia o Google reescrever o resultado pra
-    // "Oferta Games: Início". Esta frase poe o que o site faz no titulo, com o nome na frente,
-    // sem voltar pro "Início". Se o dono preferir o titulo de setembro, e so trocar a string.
+    // Titulo so com o nome do site (decisao do dono, 26/09/2026): o que o site faz fica na descricao.
+    // Antes era "Início", que nao dizia o que o site e, e o Google reescrevia pra "Oferta Games: Início".
     this.seo.set({
-      title: this.i18n.t('Oferta Games: compare preços de jogos'),
+      title: 'Oferta Games',
       tituloCompleto: true,
       description: this.i18n.t('Compare preços de jogos na Steam, Epic, Nuuvem, Instant Gaming e outras lojas. Veja o menor preço, o histórico e seja avisado quando o jogo baixar.'),
       path: '/',

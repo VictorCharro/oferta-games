@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PontoHistoricoPreco } from '../../services/game';
-import { perguntasDoJogo, textoPrecosPorLoja } from './texto-precos';
+import { perguntasDoJogo } from './texto-precos';
 
 const formatar = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
 const ponto = (price: number, capturadoEm: string, lojaNome: string | null = 'Steam'): PontoHistoricoPreco =>
@@ -11,23 +11,6 @@ const ofertas = [
   { storeName: 'Steam', price: 18.49, regularPrice: 73.99 },
   { storeName: 'Microsoft Store', price: 97.22, regularPrice: 97.22 },
 ];
-
-describe('textoPrecosPorLoja', () => {
-  it('lista cada loja em reais, da mais barata pra mais cara, com desconto', () => {
-    expect(textoPrecosPorLoja('Hades', ofertas, formatar)).toBe(
-      'Preços de Hades agora: R$ 18,49 na Steam (-75%), R$ 73,99 na Epic Games Store e R$ 97,22 na Microsoft Store.',
-    );
-  });
-
-  it('sem oferta, nao inventa frase', () => {
-    expect(textoPrecosPorLoja('Hades', [], formatar)).toBe('');
-  });
-
-  it('jogo de graca numa loja so', () => {
-    expect(textoPrecosPorLoja('Hades', [{ storeName: 'Steam', price: 0, regularPrice: 73.99 }], formatar))
-      .toBe('Preços de Hades agora: grátis na Steam.');
-  });
-});
 
 describe('perguntasDoJogo', () => {
   it('responde menor preco, desconto e piso de 90 dias com o que o historico garante', () => {

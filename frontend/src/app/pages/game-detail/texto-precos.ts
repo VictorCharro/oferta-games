@@ -2,10 +2,9 @@ import type { PontoHistoricoPreco } from '../../services/game';
 import { Tradutor, semTraducao } from '../../i18n/traducao';
 
 /**
- * Texto unico da pagina do jogo (25/11/2026): o preco de agora em cada loja, em frase, e um FAQ
- * curto com o menor preco, o desconto e o piso de 90 dias. A tabela ja mostra os numeros, mas um
- * paragrafo e perguntas em texto sao o que o Google consegue citar. So entra o que as ofertas e o
- * historico realmente dizem.
+ * FAQ da pagina do jogo (25/11/2026): menor preco, desconto e piso de 90 dias. A tabela ja mostra
+ * os numeros; as perguntas em texto sao o que o Google consegue citar. So entra o que as ofertas e
+ * o historico realmente dizem.
  */
 export interface OfertaParaTexto {
   storeName: string;
@@ -31,34 +30,6 @@ function melhorOferta(ofertas: OfertaParaTexto[]): OfertaParaTexto | null {
   const validas = ofertasValidas(ofertas);
   if (!validas.length) return null;
   return validas.reduce((a, b) => (b.price < a.price ? b : a));
-}
-
-function juntar(partes: string[], t: Tradutor): string {
-  if (partes.length <= 1) return partes[0] ?? '';
-  return t('{lista} e {ultimo}', { lista: partes.slice(0, -1).join(', '), ultimo: partes[partes.length - 1] });
-}
-
-function trechoDaLoja(oferta: OfertaParaTexto, formatar: (valor: number) => string, t: Tradutor): string {
-  if (oferta.price === 0) return t('grátis na {loja}', { loja: oferta.storeName });
-  const desconto = descontoDe(oferta);
-  const preco = formatar(oferta.price);
-  return desconto >= 1
-    ? t('{preco} na {loja} (-{pct}%)', { preco, loja: oferta.storeName, pct: desconto })
-    : t('{preco} na {loja}', { preco, loja: oferta.storeName });
-}
-
-export function textoPrecosPorLoja(
-  titulo: string,
-  ofertas: OfertaParaTexto[],
-  formatar: (valor: number) => string,
-  t: Tradutor = semTraducao,
-): string {
-  const ordenadas = [...ofertasValidas(ofertas)].sort((a, b) => a.price - b.price || a.storeName.localeCompare(b.storeName));
-  if (!ordenadas.length) return '';
-  return t('Preços de {titulo} agora: {lista}.', {
-    titulo,
-    lista: juntar(ordenadas.map(o => trechoDaLoja(o, formatar, t)), t),
-  });
 }
 
 export function perguntasDoJogo(

@@ -24,15 +24,15 @@
     Estas meta tags precisam ficar AQUI, no topo do <head>, e nao serem criadas pelo SeoService.
 
     O SeoService usa Meta.updateTag() quando a tag ja existe e Meta.addTag() quando nao existe.
-    addTag anexa no FIM do <head>. O Angular injeta dezenas de kB de CSS de componente no meio do
-    <head>, e um crawler que le so o comeco do documento (o do WhatsApp) nao alcancava og:title:
-    o preview saia sem capa, sem nome do jogo e sem preco, mostrando so o dominio.
+    addTag anexa no FIM do <head> — e como o Angular injeta ~64 kB de CSS inline (estilos de
+    componente + critical CSS do beasties) antes disso, as tags og: caiam por volta do byte 63.000.
+    O crawler do WhatsApp le so o inicio do documento, entao nunca as alcancava: o preview do link
+    saia sem capa, sem nome do jogo e sem preco, mostrando so o dominio.
 
-    Declaradas aqui, o SeoService as ATUALIZA no lugar e elas ficam no comeco do <head>.
+    Declaradas aqui, o SeoService as ATUALIZA no lugar e elas ficam por volta do byte 500.
     Canonical e hreflang nao da pra declarar fixos (cada pagina tem o seu): o SeoService cria os
-    dois logo depois do <title>, nao no fim. O server.ts ainda tira os <style> de componente do
-    HTML e serve o mesmo CSS em /estilos-ssr/<hash>.css, pra o <head> nao carregar 90 kB antes
-    dessas tags. Os valores abaixo sao so o fallback pra quando nenhuma pagina define nada.
+    dois logo depois do <title>, nao no fim do <head>. Os valores abaixo sao so o fallback pra
+    quando nenhuma pagina define nada.
   -->
   <meta name="description" content="Compare preços de jogos nas melhores lojas e encontre as maiores promoções.">
   <meta property="og:title" content="Oferta Games">

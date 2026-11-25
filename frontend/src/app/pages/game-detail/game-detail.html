@@ -172,7 +172,6 @@
   </section>
 
   <div class="offers-section" *ngIf="activeTab === 'precos'" [appEntradaAnimada]="animarTrocaDeAba">
-    <p class="precos-texto" *ngIf="textoPrecos as precos">{{ precos }}</p>
     <div class="precos-split" [class.com-grafico]="game.offers.length">
       <div class="offers-table" *ngIf="game.offers.length; else noOffers">
         <div class="offer-header">

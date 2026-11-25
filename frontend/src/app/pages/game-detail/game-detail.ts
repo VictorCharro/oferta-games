@@ -37,7 +37,7 @@ import { registrarLojaClicada } from '../../services/estatisticas';
 import { MudancaOferta, compararOfertas } from './comparar-ofertas';
 import { resumoDoJogo, textoDoSobre } from './sobre-jogo';
 import { resumoDePreco } from './resumo-preco';
-import { perguntasDoJogo, textoPrecosPorLoja } from './texto-precos';
+import { perguntasDoJogo } from './texto-precos';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
@@ -275,16 +275,6 @@ export class GameDetail implements OnInit, OnDestroy {
     return temHistoricoParaGrafico(this.priceHistory);
   }
 
-  /**
-   * Texto de preco embaixo do grafico (23/11/2026, ver resumo-preco.ts): preco de hoje, menor preco com
-   * data e loja, quantas vezes o melhor preco mudou e a distancia do minimo. E o dado que so o site tem.
-   */
-  /** Frase com o preco atual em cada loja (ver texto-precos.ts). */
-  get textoPrecos(): string {
-    if (!this.game) return '';
-    return textoPrecosPorLoja(this.game.title, this.game.offers, this.formatarValor, this.i18n.t);
-  }
-
   /** Perguntas visiveis e, as mesmas, no JSON-LD FAQPage. */
   get perguntasFaq() {
     if (!this.game) return [];
@@ -295,6 +285,10 @@ export class GameDetail implements OnInit, OnDestroy {
     }, this.formatarValor, this.i18n.locale, this.i18n.t);
   }
 
+  /**
+   * Texto de preco embaixo do grafico (23/11/2026, ver resumo-preco.ts): preco de hoje, menor preco com
+   * data e loja, quantas vezes o melhor preco mudou e a distancia do minimo. E o dado que so o site tem.
+   */
   get resumoPreco(): string {
     if (!this.game) return '';
     const melhor = this.bestOffer(this.game.offers);
