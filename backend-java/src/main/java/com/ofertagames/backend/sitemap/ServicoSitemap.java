@@ -79,6 +79,11 @@ public class ServicoSitemap {
       // contrario: existe uma data real, e ai vale lastmod (ver adicionarUrlDeJogo).
       adicionarNosDoisIdiomas(xml, caminho, "<changefreq>daily</changefreq>");
     }
+    // Contato e textos legais nao acompanham o preco. Monthly e o sinal; lastmod exigiria uma data
+    // de revisao que este sitemap nao tem. Cada caminho sai tambem em /en.
+    for (String caminho : List.of("/contato", "/termos", "/privacidade")) {
+      adicionarNosDoisIdiomas(xml, caminho, "<changefreq>monthly</changefreq>");
+    }
     fecharUrlset(xml);
     return xml.toString();
   }

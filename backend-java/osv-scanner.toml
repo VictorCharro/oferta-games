@@ -2,9 +2,9 @@
 [[IgnoredVulns]]
 id = "GHSA-j9f9-w8pj-32f8"
 ignoreUntil = 2026-12-10
-reason = "Nao aplicavel ao uso atual: API somente REST/JSON, sem SSE nem renderizacao de fragmentos. Spring 6.2.19 e a ultima da linha 6.2 (conferido no Maven Central em 10/11/2026) e a correcao so existe no Spring 7.0.9 (migracao maior, Spring Boot 4); renovada em 10/11/2026 depois de conferir que o codigo segue sem SSE/WebFlux; revisar ate a nova data ou antes de introduzir SSE."
+reason = "Nao aplicavel ao uso atual: API somente REST/JSON, sem SSE nem renderizacao de fragmentos. Spring 6.2.19 e a ultima 6.2 no Maven Central (reconferido em 25/11/2026: 6.2.20 nao existe em OSS; o aviso da Spring lista 6.2.20 como Enterprise Support Only e 7.0.9 como o unico fix OSS). Spring Boot 3.5.16 segue o ultimo 3.5; Boot 4.0.10 ja traz Framework 7.0.11, mas e major. Renovada em 10/11/2026; revisar ate 10/12/2026 ou antes de introduzir SSE."
 
 [[IgnoredVulns]]
 id = "GHSA-pc63-qcmh-9cmg"
 ignoreUntil = 2026-12-10
-reason = "Nao aplicavel ao uso atual: nenhum XsltView, ViewResolver XSLT ou @Controller de views; paginas sao renderizadas no Angular. Nenhum mapeamento /** resulta em view implicita. Renovada em 10/11/2026 (busca no codigo: nenhum XsltView, SseEmitter ou WebFlux); a correcao so existe no Spring 7.0.9. Reavaliar ao mudar a arquitetura MVC ou migrar pro Spring Boot 4."
+reason = "Nao aplicavel ao uso atual: nenhum XsltView, ViewResolver XSLT ou @Controller de views; paginas sao renderizadas no Angular. Nenhum mapeamento /** resulta em view implicita. Renovada em 10/11/2026 (busca no codigo: nenhum XsltView, SseEmitter ou WebFlux). Reconferido em 25/11/2026: a correcao OSS continua so no Spring 7.0.9 (6.2.20 e enterprise). Reavaliar ao mudar a arquitetura MVC ou migrar pro Spring Boot 4."

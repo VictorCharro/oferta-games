@@ -35,8 +35,8 @@ Site: https://ofertagames.com
 
 ```mermaid
 flowchart LR
-  U[Navegador] --> F[Frontend Angular SSR<br/>Vercel]
-  F --> A[API Spring Boot<br/>VM Oracle + Caddy]
+  U[Navegador] --> F[Frontend Angular SSR<br/>VM Oracle + Caddy]
+  F --> A[API Spring Boot<br/>mesma VM]
   U --> S[(Supabase<br/>Auth + dados de usuário)]
   A --> S
   A --> C[(Postgres do catálogo<br/>na VM)]
@@ -45,8 +45,8 @@ flowchart LR
 
 | Parte | Tecnologia | Onde roda |
 |---|---|---|
-| Frontend | Angular 21 com SSR (zoneless) | Vercel |
-| API | Java 21, Spring Boot 3.3 | VM Oracle, Docker Compose + Caddy (HTTPS) |
+| Frontend | Angular 21 com SSR (zoneless) | VM Oracle, container `oferta-games-frontend` (Docker Compose + Caddy) |
+| API | Java 21, Spring Boot 3.5 | mesma VM, blue/green atrás do Caddy (HTTPS) |
 | Autenticação e dados de usuário | Supabase (Auth, Postgres, Storage) | Supabase, região São Paulo |
 | Catálogo (jogos, ofertas, histórico, conquistas) | PostgreSQL 17 | Container na mesma VM da API |
 | Fontes de preço e dados | ITAD (preços), Steam (metadados, conquistas, listas), Instant Gaming (scraping permitido pelo robots.txt), OpenXBL (Xbox) | — |
@@ -61,7 +61,7 @@ backend-java/      Spring Boot (código em português: Controlador*, Servico*, R
   sql/             Migrations do Supabase e do catálogo, aplicadas manualmente, em ordem de data
 deploy/oracle/     compose.yml, Caddyfile, script de backup e guia de restauração
 supabase/          Templates de e-mail do Supabase Auth
-.github/workflows/ CI, deploy do backend e monitoramento de hora em hora
+.github/workflows/ CI, deploy do backend e do front na VM, monitoramento a cada 6 horas
 doc.md             Documentação técnica completa: decisões, regras de negócio e histórico
 ```
 
@@ -116,10 +116,14 @@ Nunca versione os valores. Em produção eles ficam só no `.env` da VM (modelo 
 
 ## Deploy
 
-- **Frontend:** a Vercel publica sozinha a cada push na `master`.
-- **Backend:** cada push roda a CI (`ci.yml`: testes do backend, testes e build do frontend). Se ela passar, `deploy-oracle.yml` atualiza a VM por SSH e só reconstrói o container quando há mudança no backend.
+Produção é a VM Oracle Always Free (São Paulo), Docker Compose + Caddy, desde o corte do DNS em 10/11/2026. A Vercel está pausada: `https://ofertagames.vercel.app` responde 402 e não publica mais nada.
+
+- **CI:** cada push e cada pull request roda `ci.yml` (testes do backend, testes e build do frontend; no push, também a auditoria OSV).
+- **Publicação:** se a CI de um push na `master` passar, `deploy-oracle.yml` entra por SSH na VM.
+  - **Backend:** `deploy/oracle/deploy.sh` só reconstrói o container quando mudou `backend-java/` ou o `compose.yml`, ou quando o deploy é manual. A troca é blue/green.
+  - **Frontend:** o runner do Actions compila o Angular (`npm ci` e `npm run build`) e `deploy/oracle/deploy-frontend.sh` publica o build no container `oferta-games-frontend`. A VM não compila o Angular.
 - **Banco:** as migrations em `backend-java/sql/` são aplicadas à mão, na ordem das datas.
-- **Monitoramento:** `monitoramento.yml` confere de hora em hora o site, a API, o disco, a memória, os containers e os backups. Se algo falhar, abre uma issue com a etiqueta `alerta`, que fecha sozinha quando tudo volta ao normal.
+- **Monitoramento:** `monitoramento.yml` pede uma verificação a cada 6 horas (site, API, disco, memória, containers — inclusive `oferta-games-frontend` — e backups). O agendador do GitHub atrasa e às vezes descarta o horário; o arquivo do workflow não corrige isso. Se algo falhar, abre uma issue com a etiqueta `alerta`, que fecha sozinha quando tudo volta ao normal.
 - **Backup:** diário, dos dois bancos, pelo `deploy/oracle/backup.sh`. Restauração explicada em `deploy/oracle/README-catalogo-db.md`.
 
 ## Convenções
