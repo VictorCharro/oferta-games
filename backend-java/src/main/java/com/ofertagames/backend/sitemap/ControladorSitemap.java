@@ -24,6 +24,11 @@ public class ControladorSitemap {
     return comCache(sitemap.gerarIndice());
   }
 
+  @GetMapping(value = "/sitemap-prioridade.xml", produces = MediaType.APPLICATION_XML_VALUE)
+  ResponseEntity<String> prioridade() {
+    return comCache(sitemap.gerarPrioridade());
+  }
+
   @GetMapping(value = "/sitemap-estatico.xml", produces = MediaType.APPLICATION_XML_VALUE)
   ResponseEntity<String> estatico() {
     return comCache(sitemap.gerarEstatico());

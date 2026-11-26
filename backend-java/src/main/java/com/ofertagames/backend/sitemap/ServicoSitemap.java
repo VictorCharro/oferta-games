@@ -29,10 +29,25 @@ import org.springframework.stereotype.Service;
  * aqui, era mandado pro dominio do frontend e recebia <b>HTML em vez de XML</b> (o frontend
  * responde 200 com a pagina do app pra qualquer caminho desconhecido), entao nenhuma pagina do
  * catalogo chegava a ser descoberta pelo sitemap.
+ *
+ * <p>{@code sitemap-prioridade.xml} e o primeiro filho do indice: hubs e ate 500 jogos em
+ * portugues, ordenados por rank. Existe porque o indice com ~151 mil URLs faz o Google gastar o
+ * orcamento nas paginas de jogo e deixar os hubs em "rastreada, mas nao indexada".
  */
 @Service
 public class ServicoSitemap {
   public static final int TAMANHO_PAGINA = 10_000;
+  /**
+   * Teto do sitemap de prioridade: hubs + este numero de jogos. Cabe folgado no limite de 50 mil
+   * URLs, e e o tamanho que o Google consegue rastrear de uma vez enquanto o orcamento ainda e
+   * curto. Os demais jogos continuam nas paginas {@code sitemap-jogos-N.xml}.
+   */
+  public static final int TAMANHO_PRIORIDADE = 500;
+
+  /** Hubs cujo conteudo muda com o catalogo (preco novo a cada 10 min). */
+  static final List<String> CAMINHOS_HUBS_DIARIOS = List.of("", "/catalogo", "/mais-vendidos", "/gratuitos");
+  /** Paginas estaticas publicas ja listadas em {@code sitemap-estatico.xml}. */
+  static final List<String> CAMINHOS_HUBS_MENSAIS = List.of("/contato", "/termos", "/privacidade");
 
   private final RepositorioJogos jogos;
   private final String frontendUrl;
@@ -62,6 +77,9 @@ public class ServicoSitemap {
     xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     xml.append("<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
     // backendUrl, nao frontendUrl: estes <loc> sao os proprios sub-sitemaps, servidos aqui.
+    // Prioridade primeiro: o Google comeca pelo primeiro filho do indice, e hoje gasta o
+    // orcamento nas dezenas de sitemap-jogos-N (~151 mil URLs) sem indexar os hubs.
+    xml.append("  <sitemap><loc>").append(backendUrl).append("/sitemap-prioridade.xml</loc></sitemap>\n");
     xml.append("  <sitemap><loc>").append(backendUrl).append("/sitemap-estatico.xml</loc></sitemap>\n");
     for (int pagina = 0; pagina < totalPaginas; pagina++) {
       xml.append("  <sitemap><loc>").append(backendUrl).append("/sitemap-jogos-").append(pagina + 1).append(".xml</loc></sitemap>\n");
@@ -73,16 +91,23 @@ public class ServicoSitemap {
   public String gerarEstatico() {
     StringBuilder xml = new StringBuilder();
     abrirUrlset(xml);
-    for (String caminho : List.of("", "/catalogo", "/mais-vendidos", "/gratuitos")) {
-      // Estas quatro mudam de conteudo sozinhas (preco novo a cada 10 min), sem uma data unica que
-      // as represente, entao aqui o changefreq e o unico sinal possivel. Nas paginas de jogo e o
-      // contrario: existe uma data real, e ai vale lastmod (ver adicionarUrlDeJogo).
-      adicionarNosDoisIdiomas(xml, caminho, "<changefreq>daily</changefreq>");
-    }
-    // Contato e textos legais nao acompanham o preco. Monthly e o sinal; lastmod exigiria uma data
-    // de revisao que este sitemap nao tem. Cada caminho sai tambem em /en.
-    for (String caminho : List.of("/contato", "/termos", "/privacidade")) {
-      adicionarNosDoisIdiomas(xml, caminho, "<changefreq>monthly</changefreq>");
+    adicionarPaginasEstaticas(xml, true);
+    fecharUrlset(xml);
+    return xml.toString();
+  }
+
+  /**
+   * Filho pequeno do indice, so em portugues: os hubs e no maximo {@link #TAMANHO_PRIORIDADE}
+   * jogos, na mesma ordem de {@link RepositorioJogos#listarJogosParaSitemap} (rank de mais
+   * vendidos, oferta visivel, sem DLC). Sem {@code /en}: o sitemap bilingue ja cobre ingles, e
+   * duplicar aqui gastaria a metade das vagas do orcamento de rastreamento.
+   */
+  public String gerarPrioridade() {
+    StringBuilder xml = new StringBuilder();
+    abrirUrlset(xml);
+    adicionarPaginasEstaticas(xml, false);
+    for (RepositorioJogos.JogoParaSitemap jogo : jogos.listarJogosParaSitemap(0, TAMANHO_PRIORIDADE)) {
+      adicionarUrlDeJogo(xml, jogo, false);
     }
     fecharUrlset(xml);
     return xml.toString();
@@ -93,7 +118,7 @@ public class ServicoSitemap {
     StringBuilder xml = new StringBuilder();
     abrirUrlset(xml);
     for (RepositorioJogos.JogoParaSitemap jogo : jogos.listarJogosParaSitemap(pagina - 1, TAMANHO_PAGINA)) {
-      adicionarUrlDeJogo(xml, jogo);
+      adicionarUrlDeJogo(xml, jogo, true);
     }
     fecharUrlset(xml);
     return xml.toString();
@@ -131,6 +156,32 @@ public class ServicoSitemap {
     }
   }
 
+  private void adicionarSoPortugues(StringBuilder xml, String caminho, String extra) {
+    xml.append("  <url><loc>").append(frontendUrl).append(caminho).append("</loc>").append(extra).append("</url>\n");
+  }
+
+  /**
+   * Hubs e paginas estaticas. Sem lastmod: nao ha uma data unica que as represente (preco novo a
+   * cada 10 min nos hubs; textos legais sem data de revisao aqui). Inventar "hoje" faria o Google
+   * ignorar o campo. Cada caminho sai em /en so quando {@code nosDoisIdiomas} e verdadeiro.
+   */
+  private void adicionarPaginasEstaticas(StringBuilder xml, boolean nosDoisIdiomas) {
+    for (String caminho : CAMINHOS_HUBS_DIARIOS) {
+      adicionarCaminho(xml, caminho, "<changefreq>daily</changefreq>", nosDoisIdiomas);
+    }
+    for (String caminho : CAMINHOS_HUBS_MENSAIS) {
+      adicionarCaminho(xml, caminho, "<changefreq>monthly</changefreq>", nosDoisIdiomas);
+    }
+  }
+
+  private void adicionarCaminho(StringBuilder xml, String caminho, String extra, boolean nosDoisIdiomas) {
+    if (nosDoisIdiomas) {
+      adicionarNosDoisIdiomas(xml, caminho, extra);
+    } else {
+      adicionarSoPortugues(xml, caminho, extra);
+    }
+  }
+
   private void fecharUrlset(StringBuilder xml) {
     xml.append("</urlset>\n");
   }
@@ -144,9 +195,14 @@ public class ServicoSitemap {
    * conhecida sai <b>sem</b> a tag, nunca com uma inventada — {@code lastmod} so serve enquanto o
    * crawler puder confiar nele.
    */
-  private void adicionarUrlDeJogo(StringBuilder xml, RepositorioJogos.JogoParaSitemap jogo) {
+  private void adicionarUrlDeJogo(StringBuilder xml, RepositorioJogos.JogoParaSitemap jogo, boolean nosDoisIdiomas) {
     String lastmod = jogo.atualizadoEm() == null ? ""
         : "<lastmod>" + DateTimeFormatter.ISO_LOCAL_DATE.format(jogo.atualizadoEm().atZone(ZoneOffset.UTC)) + "</lastmod>";
-    adicionarNosDoisIdiomas(xml, "/jogo/" + jogo.slug(), lastmod);
+    String caminho = "/jogo/" + jogo.slug();
+    if (nosDoisIdiomas) {
+      adicionarNosDoisIdiomas(xml, caminho, lastmod);
+    } else {
+      adicionarSoPortugues(xml, caminho, lastmod);
+    }
   }
 }
