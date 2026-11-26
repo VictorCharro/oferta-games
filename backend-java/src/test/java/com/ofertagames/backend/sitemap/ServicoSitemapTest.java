@@ -42,9 +42,21 @@ class ServicoSitemapTest {
   void indiceApontaProsSubSitemapsNoBACKEND() {
     when(jogos.contarJogosParaSitemap()).thenReturn(25_000L);
     String indice = servico.gerarIndice();
+    assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-prioridade.xml</loc>"));
     assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-estatico.xml</loc>"));
     assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-jogos-1.xml</loc>"));
     assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-jogos-3.xml</loc>"));
+  }
+
+  @Test
+  void indiceListaOSitemapDePrioridadePrimeiro() {
+    when(jogos.contarJogosParaSitemap()).thenReturn(25_000L);
+    String indice = servico.gerarIndice();
+    int prioridade = indice.indexOf("/sitemap-prioridade.xml");
+    int estatico = indice.indexOf("/sitemap-estatico.xml");
+    int jogos = indice.indexOf("/sitemap-jogos-1.xml");
+    assertTrue(prioridade >= 0 && prioridade < estatico && estatico < jogos,
+        "o Google comeca pelo primeiro filho do indice");
   }
 
   /**
@@ -166,5 +178,44 @@ class ServicoSitemapTest {
     String xml = servico.gerarPaginaDeJogos(1);
     assertTrue(xml.indexOf("baldurs-gate-3") < xml.indexOf("cyberpunk-2077"));
     assertTrue(xml.indexOf("cyberpunk-2077") < xml.indexOf("elden-ring"));
+  }
+
+  @Test
+  void sitemapPrioridadeListaHubsEJogosSoEmPortugues() {
+    when(jogos.listarJogosParaSitemap(0, ServicoSitemap.TAMANHO_PRIORIDADE)).thenReturn(List.of(
+        jogo("baldurs-gate-3", Instant.parse("2026-09-14T23:45:07Z")),
+        jogo("jogo-novo", null)));
+    String xml = servico.gerarPrioridade();
+    assertTrue(xml.contains("<loc>" + FRONTEND + "</loc><changefreq>daily</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/catalogo</loc><changefreq>daily</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/mais-vendidos</loc>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/gratuitos</loc>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/contato</loc><changefreq>monthly</changefreq>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/termos</loc>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/privacidade</loc>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/jogo/baldurs-gate-3</loc><lastmod>2026-09-14</lastmod>"));
+    assertTrue(xml.contains("<loc>" + FRONTEND + "/jogo/jogo-novo</loc></url>"));
+    assertFalse(xml.contains("/en"), "o sitemap de prioridade e so portugues, sem /en");
+    assertFalse(xml.contains(BACKEND));
+    assertFalse(xml.contains("<xhtml:link"), "hreflang fica nos sitemaps bilingues, nao neste");
+    assertEquals(ServicoSitemap.TAMANHO_PRIORIDADE, 500);
+  }
+
+  @Test
+  void sitemapPrioridadeNaoInventaLastmodNemUsaChangefreqNosJogos() {
+    when(jogos.listarJogosParaSitemap(0, ServicoSitemap.TAMANHO_PRIORIDADE))
+        .thenReturn(List.of(jogo("jogo-novo", null)));
+    String xml = servico.gerarPrioridade();
+    assertFalse(xml.contains("<lastmod>"));
+    assertFalse(xml.contains("/jogo/jogo-novo</loc><changefreq"));
+  }
+
+  @Test
+  void sitemapPrioridadePreservaAOrdemDoRankEPoeHubsAntesDosJogos() {
+    when(jogos.listarJogosParaSitemap(0, ServicoSitemap.TAMANHO_PRIORIDADE)).thenReturn(List.of(
+        jogo("baldurs-gate-3", null), jogo("cyberpunk-2077", null)));
+    String xml = servico.gerarPrioridade();
+    assertTrue(xml.indexOf("/catalogo") < xml.indexOf("/jogo/baldurs-gate-3"));
+    assertTrue(xml.indexOf("baldurs-gate-3") < xml.indexOf("cyberpunk-2077"));
   }
 }
