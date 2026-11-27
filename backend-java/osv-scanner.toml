@@ -1,10 +1,10 @@
 # Reavaliar quando atualizar Spring ou introduzir MVC com views/SSE. Sem excecoes por pacote.
 [[IgnoredVulns]]
 id = "GHSA-j9f9-w8pj-32f8"
-ignoreUntil = 2026-12-10
-reason = "Nao aplicavel ao uso atual: API somente REST/JSON, sem SSE nem renderizacao de fragmentos. Spring 6.2.19 e a ultima 6.2 no Maven Central (reconferido em 25/11/2026: 6.2.20 nao existe em OSS; o aviso da Spring lista 6.2.20 como Enterprise Support Only e 7.0.9 como o unico fix OSS). Spring Boot 3.5.16 segue o ultimo 3.5; Boot 4.0.10 ja traz Framework 7.0.11, mas e major. Renovada em 10/11/2026; revisar ate 10/12/2026 ou antes de introduzir SSE."
+ignoreUntil = 2027-01-10
+reason = "Nao aplicavel ao uso atual: API somente REST/JSON, sem SSE nem renderizacao de fragmentos. Spring 6.2.19 e a ultima 6.2 no Maven Central (reconferido em 25/11/2026: 6.2.20 nao existe em OSS; o aviso da Spring lista 6.2.20 como Enterprise Support Only e 7.0.9 como o unico fix OSS). Spring Boot 3.5.16 segue o ultimo 3.5; Boot 4.0.10 ja traz Framework 7.0.11, mas e major. Reconferido em 26/11/2026: Maven Central ainda para em Spring 6.2.19 e Boot 3.5.16; sem SSE no codigo. Revisar ate 10/01/2027 ou antes de introduzir SSE."
 
 [[IgnoredVulns]]
 id = "GHSA-pc63-qcmh-9cmg"
-ignoreUntil = 2026-12-10
-reason = "Nao aplicavel ao uso atual: nenhum XsltView, ViewResolver XSLT ou @Controller de views; paginas sao renderizadas no Angular. Nenhum mapeamento /** resulta em view implicita. Renovada em 10/11/2026 (busca no codigo: nenhum XsltView, SseEmitter ou WebFlux). Reconferido em 25/11/2026: a correcao OSS continua so no Spring 7.0.9 (6.2.20 e enterprise). Reavaliar ao mudar a arquitetura MVC ou migrar pro Spring Boot 4."
+ignoreUntil = 2027-01-10
+reason = "Nao aplicavel ao uso atual: nenhum XsltView, ViewResolver XSLT ou @Controller de views; paginas sao renderizadas no Angular. Nenhum mapeamento /** resulta em view implicita. Renovada em 10/11/2026 (busca no codigo: nenhum XsltView, SseEmitter ou WebFlux). Reconferido em 25/11/2026: a correcao OSS continua so no Spring 7.0.9 (6.2.20 e enterprise). Reconferido em 26/11/2026 (busca no codigo sem XsltView, ViewResolver ou @Controller). Revisar ate 10/01/2027; reavaliar ao mudar a arquitetura MVC ou migrar pro Spring Boot 4."

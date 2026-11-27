@@ -7,10 +7,10 @@
 # de verdade: @angular/build/cli/ssr 21.2.29 trazem undici 7.30.1.)
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"
-ignoreUntil = 2026-12-10
-reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote). Cancelamento por AbortSignal nao e usado em entrada de terceiros. Correcao so na major 14. Revisar em um mes."
+ignoreUntil = 2027-01-10
+reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote). Cancelamento por AbortSignal nao e usado em entrada de terceiros. Correcao so na major 14. Reconferido em 26/11/2026 (@angular/cli 21.2.31 ainda usa pacote 21.5.1). Revisar ate 10/01/2027."
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-12-10
-reason = "Dependencia de desenvolvimento (minimatch 10.2.6 via glob, via @angular/cli > pacote). Amplificacao de padrao so com padrao controlado por atacante; a CLI so avalia padroes locais. Correcao so na major 11. Revisar em um mes."
+ignoreUntil = 2027-01-10
+reason = "Dependencia de desenvolvimento (minimatch 10.2.6 via glob, via @angular/cli > pacote). Amplificacao de padrao so com padrao controlado por atacante; a CLI so avalia padroes locais. Correcao so na major 11. Reconferido em 26/11/2026. Revisar ate 10/01/2027."
