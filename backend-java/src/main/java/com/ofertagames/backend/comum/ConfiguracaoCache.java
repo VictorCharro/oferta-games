@@ -23,6 +23,13 @@ public class ConfiguracaoCache {
   public static final String CACHE_CATALOGO = "catalogoJogos";
   public static final String CACHE_DESCONTOS = "descontosTop";
   public static final String CACHE_AVALIACOES_STEAM = "avaliacoesSteam";
+  /**
+   * Placar de Mais Vendidos. <b>Tem que ser separado do catalogo:</b> montar o placar chama uma
+   * consulta que e cacheada la, e um calculo {@code sync = true} nao pode gravar no mesmo cache que
+   * esta calculando ({@code IllegalStateException: Recursive update}, 503 em 26/11/2026). Vale pra
+   * qualquer cache novo que seja montado a partir de outro.
+   */
+  public static final String CACHE_POPULARES = "maisVendidos";
 
   /**
    * TTL propositalmente <b>maior</b> que o intervalo do job de precos
@@ -40,7 +47,7 @@ public class ConfiguracaoCache {
   @Bean
   CacheManager cacheManager() {
     CaffeineCacheManager gerenciador = new CaffeineCacheManager(
-        CACHE_CATALOGO, CACHE_DESCONTOS, CACHE_AVALIACOES_STEAM);
+        CACHE_CATALOGO, CACHE_DESCONTOS, CACHE_AVALIACOES_STEAM, CACHE_POPULARES);
     gerenciador.setCaffeine(Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(15)).maximumSize(500));
     return gerenciador;
   }

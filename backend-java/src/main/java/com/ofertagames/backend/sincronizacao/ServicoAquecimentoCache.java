@@ -4,6 +4,7 @@ import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.ConfiguracaoCache;
 import com.ofertagames.backend.descontos.RepositorioDescontos;
 import com.ofertagames.backend.jogos.RepositorioJogos;
+import com.ofertagames.backend.jogos.ServicoPopulares;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -32,11 +33,14 @@ class ServicoAquecimentoCache {
   private final CacheManager cacheManager;
   private final RepositorioJogos jogos;
   private final RepositorioDescontos descontos;
+  private final ServicoPopulares populares;
 
-  ServicoAquecimentoCache(CacheManager cacheManager, RepositorioJogos jogos, RepositorioDescontos descontos) {
+  ServicoAquecimentoCache(CacheManager cacheManager, RepositorioJogos jogos, RepositorioDescontos descontos,
+      ServicoPopulares populares) {
     this.cacheManager = cacheManager;
     this.jogos = jogos;
     this.descontos = descontos;
+    this.populares = populares;
   }
 
   /**
@@ -64,6 +68,7 @@ class ServicoAquecimentoCache {
   void aquecer() {
     limpar(ConfiguracaoCache.CACHE_CATALOGO);
     limpar(ConfiguracaoCache.CACHE_DESCONTOS);
+    limpar(ConfiguracaoCache.CACHE_POPULARES);
     popular();
   }
 
@@ -84,6 +89,11 @@ class ServicoAquecimentoCache {
       descontos.listarTopo("discount", "all", regiao);
       descontos.listarTopo("discount", "dlc", regiao);
       descontos.listarLancamentos(regiao);
+    }
+
+    // Placar de Mais Vendidos (100 jogos + faixa de preco de 90 dias). Por ultimo: e o mais pesado.
+    for (Regiao regiao : Regiao.values()) {
+      populares.listar(regiao);
     }
   }
 

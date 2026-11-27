@@ -25,7 +25,7 @@ public class ServicoPopulares {
     this.populares = populares;
   }
 
-  @Cacheable(value = ConfiguracaoCache.CACHE_CATALOGO, key = "'populares-' + #regiao.name()", sync = true)
+  @Cacheable(value = ConfiguracaoCache.CACHE_POPULARES, key = "#regiao.name()", sync = true)
   public List<JogoPopular> listar(Regiao regiao) {
     List<ResumoJogo> resumos = jogos.listar(0, QUANTIDADE, "popularity", "game", "all", null, null, null, null, List.of(), regiao);
     List<String> slugs = resumos.stream().map(ResumoJogo::slug).toList();

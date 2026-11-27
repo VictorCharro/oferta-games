@@ -796,6 +796,7 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **Correcao:** o ouvinte so e registrado no navegador (`isPlatformBrowser`). No servidor nao existe sessao, entao nao havia o que ouvir. Teste em `services/auth-ssr.spec.ts`.
 - **Medido (build de producao, heap de 384 MB, GC forcado):** antes, o heap ia a 354 MB com 2.400 paginas de jogo; depois, fica entre 21 e 30 MB ao longo de ~5.700 requisicoes (o cache de HTML para no teto de 128 MB, fora do heap).
 - **Regra:** nada criado por requisicao pode se inscrever em objeto que vive no modulo (cliente Supabase, `process`, singletons) sem cancelar a inscricao; no SSR, o melhor e nem inscrever. Como achar de novo: duas fotos do heap com carga entre elas (objetos `_Request` crescendo um por pagina) e seguir quem segura um deles ate a raiz.
+- **Robos bloqueados no `robots.txt` (26/11/2026):** primeira leitura do log mostrou o `ElevenlabsCrawler` (coleta pra IA da ElevenLabs) com ~13 mil paginas de jogo diferentes em ~2 dias (43% das requisicoes das ultimas 24h), de 344 IPs. Bloqueados ele, o `SemrushBot` e o `PetalBot`: copiam o site e nao trazem visitante. Google, Bing, Yandex e os de busca de IA seguem liberados. `robots.txt` e um pedido: conferir no log se obedeceram (o doc da ElevenLabs fala em ~24h); se nao, bloquear por user-agent no Caddy.
 
 ### Estatisticas de acesso: Umami (20/10/2026)
 
@@ -1115,6 +1116,7 @@ Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem co
 - **Medidor:** a partir do dobro do minimo, o texto vira "Ja custou R$ X em 90 dias" ("356% acima" confundia; vale tambem na pagina do jogo e no destaque da home).
 - **Testes:** `ServicoPopularesTest`, `PopularesPostgresTest` (SQL real; roda com `TEST_CATALOGO_JDBC` num Postgres local com o schema ate a 007, banco VAZIO porque o `CatalogoPostgresTest` assume isso), `placar.spec.ts`.
 - **Rodar local com dados reais sem tocar em producao:** cluster temporario com o PostgreSQL 17 instalado (`initdb` numa pasta temporaria), schema de `sql/catalogo/`, recorte copiado por `COPY ... TO STDOUT` (so leitura), `DATABASE_URL` num banco local vazio com `coleta_status`/`sync_locks`, agendador desligado.
+- **Cache proprio do placar (26/11/2026):** os populares sairam do `CACHE_CATALOGO` pro `CACHE_POPULARES`. Montar o placar chama `RepositorioJogos.listar` (cacheado no catalogo) e um calculo `sync = true` nao pode gravar no mesmo cache que esta calculando: deu `IllegalStateException: Recursive update` (503 por ~30s depois de um deploy; so estoura quando as duas chaves caem na mesma posicao do mapa). **Regra:** cache montado a partir de outro cache tem nome proprio. O `ServicoAquecimentoCache` agora limpa e aquece o placar (BR e US) junto com os outros. Teste que forca a colisao: `ServicoPopularesCacheTest`.
 
 ## Seguranca
 
