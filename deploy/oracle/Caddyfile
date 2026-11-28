@@ -31,6 +31,21 @@
     }
 }
 
+# Robo que nao obedece o robots.txt (28/11/2026): o PetalBot foi bloqueado la em 26/11 e seguiu
+# com ~1 mil paginas por dia, sem reler o arquivo. Aqui e recusado de fato. O robots.txt continua
+# liberado pra ele poder ler a regra e parar sozinho. So entra nesta lista quem ignorou o robots.txt.
+(bloquear_robos) {
+    @robo_bloqueado {
+        header_regexp User-Agent (?i)petalbot
+        not path /robots.txt
+    }
+    # Tem que ser "handle": o Caddy executa os blocos handle antes de qualquer "respond" solto, e o
+    # site inteiro esta dentro de blocos handle (com respond o bloqueio so valia na API).
+    handle @robo_bloqueado {
+        respond 403
+    }
+}
+
 # Proxy pro backend (blue-green), usado pela API e pelos sitemaps do dominio principal.
 (backend) {
     # Blue-green (16/10/2026, ver compose.yml): as duas cores do backend, e o Caddy manda pra
@@ -69,6 +84,7 @@ api.ofertagames.com, api.163.176.220.243.sslip.io {
     encode zstd gzip
 
     import log_acesso api
+    import bloquear_robos
     # As chamadas do SSR (container "frontend", pela rede do compose) ficam fora: sao o nosso proprio
     # trafego, varias por pagina, e afogariam o que se quer ver.
     @interno remote_ip private_ranges
@@ -85,6 +101,7 @@ ofertagames.com {
     encode zstd gzip
 
     import log_acesso site
+    import bloquear_robos
 
     # Lixo de scanner (WordPress, PHP, .env, .git...): 404 aqui, sem acordar o Angular. Nada disso
     # existe no site, e cada um renderizaria uma pagina de erro no unico vCPU.
