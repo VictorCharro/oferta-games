@@ -134,8 +134,9 @@ services:
     image: caddy:2-alpine
     container_name: oferta-games-caddy
     restart: unless-stopped
-    env_file:
-      - .env
+    # Sem env_file de proposito (issue #78): o Caddy e o unico processo exposto na internet e o
+    # Caddyfile nao usa nenhuma variavel de ambiente, entao receber o .env inteiro (chaves da Steam,
+    # ITAD, banco, Umami...) so aumentaria o estrago de uma falha nele.
     # Sem depends_on no backend: o Caddy nao pode esperar (nem derrubar junto) uma cor
     # especifica. Ele acha sozinho a que estiver de pe (ver Caddyfile).
     ports:

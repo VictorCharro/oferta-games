@@ -121,6 +121,16 @@ ofertagames.com {
         reverse_proxy umami:3000
     }
 
+    # Contato de seguranca (RFC 9116, issue #75): fica numa pasta com ponto, que o @estatico abaixo (so
+    # arquivos da raiz e as pastas de logos) nao pega. So este arquivo, nada mais de /.well-known.
+    handle /.well-known/security.txt {
+        root * /srv/front/site
+        header Cache-Control "public, max-age=3600"
+        file_server {
+            precompressed gzip
+        }
+    }
+
     # Sitemaps: quem gera e o backend (149 mil jogos, divididos em arquivos de ate 50 mil URLs).
     @sitemaps path /sitemap.xml /sitemap-estatico.xml /sitemap-jogos-*.xml
     handle @sitemaps {

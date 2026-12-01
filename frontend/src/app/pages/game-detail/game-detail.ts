@@ -41,6 +41,7 @@ import { perguntasDoJogo } from './texto-precos';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
+import { miniaturaSteam, srcsetCapturaSteam } from './miniatura-steam';
 import { TraduzirPipe, Traducao } from '../../i18n/traducao';
 import { Moeda } from '../../i18n/moeda';
 
@@ -344,7 +345,9 @@ export class GameDetail implements OnInit, OnDestroy {
   /** Arte da faixa atras da barra de topo: uma captura de tela (a segunda, a primeira vai na midia grande); sem elas, a capa. */
   get arteDeFundo(): string | null {
     const capturas = this.detalhes?.screenshots ?? [];
-    return capturas[1] ?? capturas[0] ?? this.game?.coverUrl ?? null;
+    const arte = capturas[1] ?? capturas[0];
+    // Fica desfocada e escurecida: a de 600 px basta (a original de 1920 pesa ~600 KB).
+    return arte ? miniaturaSteam(arte, '600x338') : this.game?.coverUrl ?? null;
   }
 
   /** Trecho da descricao na aba Precos. Sem aba "Sobre" pra abrir, mostra mais, pois nao ha outro lugar pra ler o resto. */
@@ -429,12 +432,18 @@ export class GameDetail implements OnInit, OnDestroy {
     if (!d) return [];
     const itens: { tipo: 'trailer' | 'imagem'; url: string; thumb: string }[] = [];
     if (d.trailerUrl) {
-      itens.push({ tipo: 'trailer', url: d.trailerUrl, thumb: d.trailerThumbnail || d.screenshots[0] || '' });
+      itens.push({ tipo: 'trailer', url: d.trailerUrl, thumb: d.trailerThumbnail || miniaturaSteam(d.screenshots[0] ?? '', '600x338') });
     }
     for (const url of d.screenshots) {
-      itens.push({ tipo: 'imagem', url, thumb: url });
+      // A miniatura da fila e exibida a 90x50: a de 116x65 pesa ~6 KB, a original ~600 KB (issue #72).
+      itens.push({ tipo: 'imagem', url, thumb: miniaturaSteam(url, '116x65') });
     }
     return itens;
+  }
+
+  /** srcset da captura grande: o celular baixa a de 600 px, o desktop a original. */
+  srcsetCaptura(url: string): string | null {
+    return srcsetCapturaSteam(url);
   }
 
   get midiaAtual() {

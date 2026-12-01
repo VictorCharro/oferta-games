@@ -15,7 +15,7 @@
                   <span class="about-media-play" aria-hidden="true">▶</span>
                 </button>
               </ng-container>
-              <img *ngIf="midia.tipo === 'imagem'" [src]="midia.url" [alt]="game.title" />
+              <img *ngIf="midia.tipo === 'imagem'" [src]="midia.url" [attr.srcset]="srcsetCaptura(midia.url)" sizes="(max-width: 720px) 100vw, 720px" [alt]="game.title" />
             </ng-container>
             <!-- Sem trailer nem capturas (ou enquanto os detalhes nao chegam): a capa do catalogo. -->
             <ng-template #capaDeReserva>
@@ -33,7 +33,7 @@
               (click)="selecionarMidia(i)"
               [attr.aria-label]="midia.tipo === 'trailer' ? ('Trailer' | t) : ('Captura de tela' | t)"
             >
-              <img [src]="midia.thumb" alt="" />
+              <img [src]="midia.thumb" alt="" loading="lazy" decoding="async" />
               <span *ngIf="midia.tipo === 'trailer'" class="about-media-play small" aria-hidden="true">▶</span>
             </button>
           </div>

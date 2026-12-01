@@ -1,0 +1,6 @@
+# Contato para quem encontrar uma falha de seguranca no site (RFC 9116).
+# O Expires vale por 1 ano: renovar antes de vencer (ver doc.md, secao Seguranca).
+Contact: https://ofertagames.com/contato
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: pt, en
+Canonical: https://ofertagames.com/.well-known/security.txt

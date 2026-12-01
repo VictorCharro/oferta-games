@@ -11,6 +11,8 @@ import { CacheHtmlSsr, EstadoCache, RespostaCache } from './app/configuracao/cac
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+// Nao anuncia "Express" nos cabecalhos: quem faz varredura procura por tecnologia conhecida (issue #74).
+app.disable('x-powered-by');
 
 /**
  * `trustProxyHeaders` e obrigatorio atras de um proxy (a edge da Vercel ate 10/11/2026; agora o

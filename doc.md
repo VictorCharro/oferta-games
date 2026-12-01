@@ -1125,6 +1125,15 @@ Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem co
 
 ## Seguranca
 
+### Revisao de seguranca e performance (01/12/2026)
+
+Auditoria de leitura (cabecalhos, codigo do backend/front, compose, VM) mais Lighthouse mobile. Os plugins Claude Security e backend-performance-review foram instalados, mas as skills deles nao carregaram nessa sessao (nem pra um subagente): a analise foi manual. Os achados viraram as issues #72 a #89 (confirmado x "do relatorio do subagente, a confirmar" esta escrito em cada uma).
+
+- **Corrigido no codigo:** galeria do jogo baixava as capturas da Steam em 1920x1080 (7,6 MB); agora miniaturas `116x65` (~6 KB), `srcset` com `600x338` (~94 KB) na principal e no fundo desfocado (`pages/game-detail/miniatura-steam.ts`, #72). `logo.png` de 119 KB para 34 KB (360x100, #73). `X-Powered-By` desligado no `server.ts` (#74). `/.well-known/security.txt` publicado (arquivo em `frontend/public/.well-known/`, regra no Caddyfile; o `Expires` vence em **01/12/2027**, renovar antes, #75). O Caddy nao recebe mais o `.env` (`env_file` removido do compose, #78).
+- **Nao mexer sem pensar:** `/actuator/readiness` e chamado de fora pelo deploy e pelo Monitoramento, bloquear no Caddy quebra os dois (#84). No catalogo a presenca de qualquer query muda o HTML (noindex), entao normalizar a chave do cache de HTML precisa manter um marcador de "query desconhecida" (#81).
+- **Pendente (autorizacao do dono, mexem na VM):** reinicio da VM (135 dias, kernel novo, #76), desligar rpcbind e limpar imagens/cache do Docker (#77), limites de memoria e usuario nao-root nos containers (#80).
+- **Ja estava bom:** CSP/HSTS/nosniff/XFO, comparacao em tempo constante da `X-Sync-Key`, limitador por IP no backend, SSH so por chave, ufw, CORS correto em producao (valor conferido no container), toda rota `/api/admin/**` e `/api/conta` exige o usuario do token.
+
 ### RLS: a chave do Supabase e publica, e o RLS e a unica barreira (01/09/2026)
 
 A chave anon do Supabase e **publica por design** — vai no bundle do frontend e qualquer visitante extrai em segundos. Ela nao e segredo; quem protege os dados e o Row Level Security.
