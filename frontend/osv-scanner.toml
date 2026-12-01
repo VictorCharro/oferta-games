@@ -14,3 +14,8 @@ reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote)
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-01-10
 reason = "Dependencia de desenvolvimento (minimatch 10.2.6 via glob, via @angular/cli > pacote). Amplificacao de padrao so com padrao controlado por atacante; a CLI so avalia padroes locais. Correcao so na major 11. Reconferido em 26/11/2026. Revisar ate 10/01/2027."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-01-10
+reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote; aviso novo de 01/12/2026, CVSS 6.3). Os padroes de 'ignore' do glob nao tem o limite de expansao de chaves e gastam CPU com padrao malicioso; a CLI so avalia padroes da propria maquina de quem desenvolve, nunca entrada de terceiros, e nada disso roda em producao. Correcao so na major 14 do glob. O @angular/cli 22 ja existe (22.3.0), mas e salto de versao major do Angular: avaliar la. Revisar ate 10/01/2027."

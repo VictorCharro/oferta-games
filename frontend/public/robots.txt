@@ -8,9 +8,12 @@ Disallow: /admin/
 
 # Robos que copiam o site inteiro sem trazer visitante (26/11/2026): o da ElevenLabs (coleta pra
 # IA) chegou a ~13 mil paginas em 2 dias. Google, Bing e os de busca continuam liberados.
+# meta-externalagent (01/12/2026): o robo da Meta fazia ~42 mil paginas por dia (70% do trafego),
+# sem parar. O facebookexternalhit (previa ao compartilhar um link) e outro robo e segue liberado.
 User-agent: ElevenlabsCrawler
 User-agent: SemrushBot
 User-agent: PetalBot
+User-agent: meta-externalagent
 Disallow: /
 
 Sitemap: https://ofertagames.com/sitemap.xml
