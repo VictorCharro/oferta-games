@@ -16,6 +16,15 @@ x-backend: &backend
   # antes do SIGKILL. Sem essa folga o Docker matava em 10s, cortando requisicao em andamento e
   # impedindo o @PreDestroy de devolver a trava de coleta.
   stop_grace_period: 30s
+  # Endurecimento (issue #80, 01/12/2026): a imagem roda como uid 10001, sem nenhuma capability
+  # (nao precisa de nenhuma: a porta e 8080) e sem poder ganhar privilegio. O teto de memoria cobre o
+  # heap de 1 GB mais metaspace/threads; sem teto, o OOM do host (VM de 3,9 GB, sem swap) escolhia a
+  # vitima entre todos os containers.
+  mem_limit: 1400m
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
   depends_on:
     catalogo-db:
       condition: service_healthy
@@ -50,6 +59,9 @@ services:
     # (varias pessoas acessando ao mesmo tempo apos o site voltar do ar). 256MB da folga generosa
     # pro tamanho atual do catalogo (~430MB de dados).
     shm_size: '256mb'
+    # Se a VM ficar sem memoria, o OOM do host mata os outros antes do banco (issue #80). Sem teto de
+    # memoria aqui de proposito: um teto baixo mataria o Postgres numa consulta grande.
+    oom_score_adj: -500
     environment:
       POSTGRES_DB: catalogo
       POSTGRES_USER: catalogo

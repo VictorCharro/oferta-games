@@ -9,10 +9,22 @@ RUN mvn -q -DskipTests package
 
 FROM eclipse-temurin:21-jre
 
+# Roda sem root (issue #80): uma falha no Java nao entrega o container inteiro. O volume dos anexos
+# (/data/anexos-contato) tem que ser do uid 10001: volume NOVO herda o dono desta pasta; o volume
+# antigo, criado como root, foi entregue ao 10001 a mao na VM (chown em 01/12/2026).
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
+ && mkdir -p /data/anexos-contato \
+ && chown app:app /data/anexos-contato
+
 WORKDIR /app
 COPY --from=build /app/target/backend-java-0.0.1-SNAPSHOT.jar app.jar
 
+USER 10001
+
 ENV PORT=8080
+# HOME no /tmp: o usuario "app" nao tem pasta propria e algumas bibliotecas gravam em user.home.
+ENV HOME=/tmp
+# Valor so pra rodar a imagem solta; no compose o JAVA_OPTS e sobrescrito (la o heap e maior).
 ENV JAVA_OPTS="-Xms128m -Xmx384m"
 EXPOSE 8080
 
