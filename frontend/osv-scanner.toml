@@ -21,11 +21,17 @@ ignoreUntil = 2027-01-10
 reason = "Dependencia de desenvolvimento (minimatch 10.2.6 via glob, via @angular/cli > pacote; aviso novo de 01/12/2026, CVSS 5.4): minimatch.escape() devolve texto que casa mais ou menos que o literal. So ferramentas de linha de comando do Angular em maquina de desenvolvimento, nada disso roda em producao. Correcao so na major 11 do minimatch, que o pacote nao declara. Revisar ate 10/01/2027."
 
 [[IgnoredVulns]]
-id = "GHSA-25mm-r35j-6hgm"
-ignoreUntil = 2027-01-10
-reason = "Dependencia de desenvolvimento (tar 7.5.22 via @angular/cli > pacote e node-gyp; aviso novo de 01/12/2026, CVSS 7.1): extracao sincrona de tar em stream trava se uma entrada falhar, ou seja, so atrasa quem extrai arquivo hostil na maquina de desenvolvimento, sem execucao de codigo. Nada disso roda em producao. Correcao so na major 8 do tar, que o pacote nao declara. Revisar ate 10/01/2027."
-
-[[IgnoredVulns]]
 id = "GHSA-qxr8-q827-836c"
 ignoreUntil = 2027-01-10
 reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote; aviso novo de 01/12/2026, CVSS 6.3). Os padroes de 'ignore' do glob nao tem o limite de expansao de chaves e gastam CPU com padrao malicioso; a CLI so avalia padroes da propria maquina de quem desenvolve, nunca entrada de terceiros, e nada disso roda em producao. Correcao so na major 14 do glob. O @angular/cli 22 ja existe (22.3.0), mas e salto de versao major do Angular: avaliar la. Revisar ate 10/01/2027."
+
+# tar inteiro (decisao do dono em 02/12/2026): sairam 19 avisos em lote no tar 7.5.22. So 1 tem correcao
+# em 7.x (o lock subiu pra 7.5.24); o resto so no tar 8, major recem-lancada que o pacote/node-gyp do
+# Angular nao aceitam. E dependencia de DESENVOLVIMENTO: nao vai pro navegador nem pro servidor.
+# ATENCAO: ate o prazo, aviso NOVO do tar tambem fica oculto. Rever ate 10/01/2027.
+[[PackageOverrides]]
+name = "tar"
+ecosystem = "npm"
+effectiveUntil = 2027-01-10
+vulnerability.ignore = true
+reason = "tar so como dependencia de desenvolvimento (via @angular/cli > pacote e node-gyp); correcoes so no tar 8, que a cadeia do Angular nao aceita. Revisar ate 10/01/2027."
