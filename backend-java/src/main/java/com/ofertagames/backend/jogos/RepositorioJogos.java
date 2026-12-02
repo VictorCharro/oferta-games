@@ -15,10 +15,8 @@ import com.ofertagames.backend.comum.Regiao;
 import com.ofertagames.backend.comum.VariacaoPrecoRelevante;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -427,7 +425,7 @@ public class RepositorioJogos {
    *
    * @return vazia quando o jogo nao tem detalhes/generos ou nao ha parecido na faixa; a secao some
    */
-  @Cacheable(value = ConfiguracaoCache.CACHE_CATALOGO, sync = true)
+  @Cacheable(value = ConfiguracaoCache.CACHE_PARECIDOS, sync = true)
   public List<ResumoJogo> listarParecidos(long jogoId, Regiao regiao, int limite) {
     Integer rank = jdbc.sql("SELECT rank FROM games WHERE id = :jogoId")
         .param("jogoId", jogoId)
@@ -919,8 +917,10 @@ public class RepositorioJogos {
               url = EXCLUDED.url,
               voucher_code = EXCLUDED.voucher_code,
               updated_at = EXCLUDED.updated_at
+          WHERE (offers.price, offers.regular_price, offers.currency, offers.url, offers.voucher_code)
+              IS DISTINCT FROM (EXCLUDED.price, EXCLUDED.regular_price, EXCLUDED.currency, EXCLUDED.url, EXCLUDED.voucher_code)
         """;
-    int[][] updateCounts = jdbcTemplate.batchUpdate(sql, ofertasPermitidas, 100, (ps, o) -> {
+    jdbcTemplate.batchUpdate(sql, ofertasPermitidas, 100, (ps, o) -> {
       ps.setLong(1, o.jogoId());
       ps.setString(2, o.fonte());
       ps.setString(3, o.loja());
@@ -938,10 +938,8 @@ public class RepositorioJogos {
             java.util.stream.Collectors.mapping(OfertaParaSalvar::jogoId, java.util.stream.Collectors.toList())))
         .forEach((regiao, ids) -> registrarHistoricoDePrecos(ids, regiao));
 
-    return Arrays.stream(updateCounts)
-        .flatMapToInt(Arrays::stream)
-        .map(contagem -> contagem == Statement.SUCCESS_NO_INFO ? 1 : Math.max(contagem, 0))
-        .sum();
+    // Ofertas processadas, e nao linhas reescritas: e o numero que o painel e os logs sempre mostraram.
+    return ofertasPermitidas.size();
   }
 
   /**
@@ -1059,6 +1057,29 @@ public class RepositorioJogos {
         .update();
   }
 
+  /**
+   * Apaga so as ofertas ITAD destes jogos (nesta regiao) que nao vieram na resposta nova; as que
+   * continuam ficam e sao atualizadas por {@link #salvarOfertas} apenas se algo mudou (issue #92:
+   * antes era DELETE de tudo + INSERT a cada rodada, mesmo sem mudanca). Por isso
+   * {@code offers.updated_at} significa "mudou em", nao "conferido em".
+   */
+  private void apagarOfertasItadQueSumiram(List<Long> jogosIds, List<OfertaParaSalvar> ofertas, Regiao regiao) {
+    // Loja bloqueada fica fora da lista de mantidas, entao uma oferta antiga dela tambem sai.
+    List<OfertaParaSalvar> mantidas = ofertas.stream().filter(o -> !lojaBloqueada(o.loja())).toList();
+    jdbc.sql("""
+        DELETE FROM offers
+        WHERE source = 'itad' AND region = :regiao AND game_id IN (:jogosIds)
+          AND NOT EXISTS (
+            SELECT 1 FROM unnest(CAST(:jogosMantidos AS bigint[]), CAST(:lojasMantidas AS text[])) AS m(game_id, store_name)
+            WHERE m.game_id = offers.game_id AND m.store_name = offers.store_name)
+        """)
+        .param("jogosIds", jogosIds)
+        .param("regiao", regiao.codigo())
+        .param("jogosMantidos", mantidas.stream().map(OfertaParaSalvar::jogoId).toArray(Long[]::new))
+        .param("lojasMantidas", mantidas.stream().map(OfertaParaSalvar::loja).toArray(String[]::new))
+        .update();
+  }
+
   public record PontoHistoricoPreco(BigDecimal price, String lojaNome, java.time.Instant capturadoEm) {}
 
   /**
@@ -1071,10 +1092,7 @@ public class RepositorioJogos {
   @Transactional("transactionManagerCatalogo")
   public int substituirOfertasItad(long jogoId, List<OfertaParaSalvar> ofertas, Regiao regiao) {
     // So a regiao que esta sendo atualizada: trocar o Brasil nunca apaga os EUA, e vice-versa.
-    jdbc.sql("DELETE FROM offers WHERE game_id = :jogoId AND source = 'itad' AND region = :regiao")
-        .param("jogoId", jogoId)
-        .param("regiao", regiao.codigo())
-        .update();
+    apagarOfertasItadQueSumiram(List.of(jogoId), ofertas, regiao);
     int gravadas = salvarOfertas(ofertas);
     // A remocao da ITAD pode deixar outra fonte como menor preco, mesmo sem novos INSERTs.
     if (ofertas.isEmpty()) registrarHistoricoDePrecos(List.of(jogoId), regiao);
@@ -1094,13 +1112,10 @@ public class RepositorioJogos {
       return 0;
     }
     List<Long> jogosIds = List.copyOf(ofertasPorJogo.keySet());
-    jdbc.sql("DELETE FROM offers WHERE source = 'itad' AND region = :regiao AND game_id IN (:jogosIds)")
-        .param("jogosIds", jogosIds)
-        .param("regiao", regiao.codigo())
-        .update();
     List<OfertaParaSalvar> ofertas = ofertasPorJogo.values().stream()
         .flatMap(List::stream)
         .toList();
+    apagarOfertasItadQueSumiram(jogosIds, ofertas, regiao);
     int gravadas = salvarOfertas(ofertas);
     registrarHistoricoDePrecos(ofertasPorJogo.entrySet().stream()
         .filter(entrada -> entrada.getValue().isEmpty())

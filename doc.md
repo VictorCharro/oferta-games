@@ -1123,6 +1123,15 @@ Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem co
 - **Rodar local com dados reais sem tocar em producao:** cluster temporario com o PostgreSQL 17 instalado (`initdb` numa pasta temporaria), schema de `sql/catalogo/`, recorte copiado por `COPY ... TO STDOUT` (so leitura), `DATABASE_URL` num banco local vazio com `coleta_status`/`sync_locks`, agendador desligado.
 - **Cache proprio do placar (26/11/2026):** os populares sairam do `CACHE_CATALOGO` pro `CACHE_POPULARES`. Montar o placar chama `RepositorioJogos.listar` (cacheado no catalogo) e um calculo `sync = true` nao pode gravar no mesmo cache que esta calculando: deu `IllegalStateException: Recursive update` (503 por ~30s depois de um deploy; so estoura quando as duas chaves caem na mesma posicao do mapa). **Regra:** cache montado a partir de outro cache tem nome proprio. O `ServicoAquecimentoCache` agora limpa e aquece o placar (BR e US) junto com os outros. Teste que forca a colisao: `ServicoPopularesCacheTest`.
 
+## Performance do backend (revisao de 02/12/2026)
+
+Relatorio completo em `docs/revisao-performance-backend-2026-12-02.md` (so leitura; sem achado urgente). Issues #91 a #94.
+
+- **Diagnostico (#91):** `catalogo-db` sobe com `pg_stat_statements` e `log_min_duration_statement=500ms`, sem valores de parametros no log e com rotacao (10 MB x 3). **Passo manual depois do deploy**, uma vez: `docker compose -f deploy/oracle/compose.yml up -d --no-deps catalogo-db` (o deploy nao recria o banco; sao alguns segundos fora) e rodar `backend-java/sql/catalogo/008_pg_stat_statements.sql`. Ver o que pesa: `SELECT calls, round(total_exec_time) ms, left(query,100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 15;`
+- **Ofertas (#92):** a rodada de precos fazia `DELETE` + `INSERT` de todas as ofertas ITAD do lote. Agora apaga so as que nao vieram na resposta e o upsert so reescreve linha que mudou (preco, preco normal, moeda, url ou cupom). Consequencia: `offers.updated_at` passa a ser "mudou em", nao "conferido em" (ninguem lia). A contagem de ofertas no painel continua sendo as processadas.
+- **Jogos parecidos (#93):** cache proprio `jogosParecidos` (1000 entradas, 15 min), limpo junto com o do catalogo depois de cada rodada.
+- **Pendente (#94):** os pools nao definem `statement_timeout`; escolher o valor depois de um dia de `pg_stat_statements`.
+
 ## Seguranca
 
 ### Revisao de seguranca e performance (01/12/2026)

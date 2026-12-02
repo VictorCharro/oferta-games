@@ -32,6 +32,14 @@ public class ConfiguracaoCache {
   public static final String CACHE_POPULARES = "maisVendidos";
 
   /**
+   * "Jogos parecidos", uma entrada por jogo e regiao (issue #93). Separado do catalogo porque os robos
+   * pedem dezenas de milhares de paginas de jogo por dia: no mesmo cache, essas entradas baratas
+   * disputavam as 500 vagas com as listagens do catalogo, que sao as caras. Mesmo TTL e limpo junto
+   * (os parecidos trazem preco).
+   */
+  public static final String CACHE_PARECIDOS = "jogosParecidos";
+
+  /**
    * TTL propositalmente <b>maior</b> que o intervalo do job de precos
    * ({@code APP_SYNC_SCHEDULER_PRICE_DELAY_MS}, 10 min).
    *
@@ -49,6 +57,8 @@ public class ConfiguracaoCache {
     CaffeineCacheManager gerenciador = new CaffeineCacheManager(
         CACHE_CATALOGO, CACHE_DESCONTOS, CACHE_AVALIACOES_STEAM, CACHE_POPULARES);
     gerenciador.setCaffeine(Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(15)).maximumSize(500));
+    gerenciador.registerCustomCache(CACHE_PARECIDOS,
+        Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(15)).maximumSize(1000).build());
     return gerenciador;
   }
 }

@@ -37,4 +37,15 @@ class ServicoAquecimentoCacheTest {
     ordem.verify(populares).listar(Regiao.BR);
     verify(populares).listar(Regiao.US);
   }
+
+  /** Issue #93: parecidos tem cache proprio, e continua sendo limpo depois da rodada de precos. */
+  @org.junit.jupiter.api.Test
+  void limpaOsParecidosDepoisDaRodada() {
+    var manager = mock(CacheManager.class);
+    var cache = mock(Cache.class);
+    when(manager.getCache(ConfiguracaoCache.CACHE_PARECIDOS)).thenReturn(cache);
+    new ServicoAquecimentoCache(manager, mock(RepositorioJogos.class), mock(RepositorioDescontos.class), mock(ServicoPopulares.class)).aquecer();
+    org.mockito.Mockito.verify(cache).clear();
+    org.junit.jupiter.api.Assertions.assertNotEquals(ConfiguracaoCache.CACHE_CATALOGO, ConfiguracaoCache.CACHE_PARECIDOS);
+  }
 }

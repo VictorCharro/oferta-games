@@ -67,6 +67,8 @@ class ServicoAquecimentoCache {
 
   void aquecer() {
     limpar(ConfiguracaoCache.CACHE_CATALOGO);
+    // Sem reaquecer: sao milhares de chaves; so nao podem mostrar preco de antes da rodada.
+    limpar(ConfiguracaoCache.CACHE_PARECIDOS);
     limpar(ConfiguracaoCache.CACHE_DESCONTOS);
     limpar(ConfiguracaoCache.CACHE_POPULARES);
     popular();

@@ -62,6 +62,26 @@ services:
     # Se a VM ficar sem memoria, o OOM do host mata os outros antes do banco (issue #80). Sem teto de
     # memoria aqui de proposito: um teto baixo mataria o Postgres numa consulta grande.
     oom_score_adj: -500
+    # Diagnostico (issue #91): pg_stat_statements soma o tempo por consulta e o log guarda as que
+    # passam de 500 ms. Os VALORES dos parametros nao vao pro log (log_parameter_max_length=0): o que
+    # interessa e a consulta, e termo de busca pode ser dado de visitante. A extensao precisa ser
+    # criada uma vez no banco: CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - log_min_duration_statement=500ms
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+    # Sem isto o log do Docker cresce sem limite.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       POSTGRES_DB: catalogo
       POSTGRES_USER: catalogo

@@ -96,6 +96,50 @@ class CatalogoPostgresTest {
     assertEquals(2, template.queryForObject("SELECT rank FROM games WHERE id=-99002", Integer.class));
   }
 
+  /** Issue #92: a rodada de precos gravava tudo de novo (DELETE + INSERT) mesmo sem nada mudar. */
+  @Test void substituicaoEmLoteSoReescreveOQueMudou() {
+    template.update("INSERT INTO games(id,title,slug) VALUES (-99001,'Teste lote','teste-lote-revisao')");
+    template.update("""
+        INSERT INTO offers(game_id,source,store_name,price,regular_price,currency,url,voucher_code,updated_at,region) VALUES
+        (-99001,'itad','Igual',10,20,'BRL','https://igual.test',NULL,now()-interval '1 day','BR'),
+        (-99001,'itad','Muda',30,40,'BRL','https://muda.test',NULL,now()-interval '1 day','BR'),
+        (-99001,'itad','Sumiu',50,60,'BRL','https://sumiu.test',NULL,now()-interval '1 day','BR'),
+        (-99001,'itad','Igual',5,8,'USD','https://us.test',NULL,now()-interval '1 day','US'),
+        (-99001,'instant_gaming','Instant Gaming',15,25,'BRL','https://ig.test',NULL,now()-interval '1 day','BR')
+        """);
+    var antes = linhasDeOferta();
+
+    int processadas = jogos.substituirOfertasItadEmLote(Map.of(-99001L, List.of(
+        oferta("Igual", "10.00", "20.00", "https://igual.test"),
+        oferta("Muda", "25.00", "40.00", "https://muda.test"),
+        oferta("Nova", "70.00", "80.00", "https://nova.test"))), Regiao.BR);
+
+    var depois = linhasDeOferta();
+    assertEquals(3, processadas);
+    // Igual: a mesma linha fisica de antes (nem apagada, nem atualizada).
+    assertEquals(antes.get("BR:Igual"), depois.get("BR:Igual"));
+    // Mudou: mesmo id, preco novo.
+    assertEquals(antes.get("BR:Muda").split("\\|")[0], depois.get("BR:Muda").split("\\|")[0]);
+    assertTrue(depois.get("BR:Muda").contains("|25.00|"));
+    assertFalse(depois.containsKey("BR:Sumiu"));
+    assertTrue(depois.containsKey("BR:Nova"));
+    // Outra regiao e outra fonte intocadas.
+    assertEquals(antes.get("US:Igual"), depois.get("US:Igual"));
+    assertEquals(antes.get("BR:Instant Gaming"), depois.get("BR:Instant Gaming"));
+  }
+
+  private OfertaParaSalvar oferta(String loja, String preco, String normal, String url) {
+    return new OfertaParaSalvar(-99001L, "itad", loja, new BigDecimal(preco), new BigDecimal(normal), "BRL", url, null, Regiao.BR);
+  }
+
+  private Map<String, String> linhasDeOferta() {
+    Map<String, String> linhas = new HashMap<>();
+    template.query("SELECT region, store_name, id, price, updated_at, ctid::text AS lugar FROM offers WHERE game_id=-99001",
+        rs -> { linhas.put(rs.getString("region") + ":" + rs.getString("store_name"),
+            rs.getLong("id") + "|" + rs.getBigDecimal("price") + "|" + rs.getString("updated_at") + "|" + rs.getString("lugar")); });
+    return linhas;
+  }
+
   @Test void substituicaoVaziaMantemOutraFonteERegistraPrecoNovo() {
     template.update("INSERT INTO games(id,title,slug) VALUES (-99001,'Teste ofertas','teste-ofertas-revisao')");
     template.update("INSERT INTO offers(game_id,source,store_name,price,url,updated_at) VALUES (-99001,'itad','Steam',10,'https://example.com',now()),(-99001,'instant_gaming','Instant Gaming',20,'https://example.com',now())");
