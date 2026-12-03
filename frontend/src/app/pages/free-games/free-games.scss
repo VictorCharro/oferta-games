@@ -140,3 +140,27 @@
   h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: var(--text-primary); }
   a { color: var(--color-action); }
 }
+
+// Brindes semanais da Epic: bloco proprio antes do resto.
+.free-epic {
+  margin-bottom: 32px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--bg-card);
+
+  // O cartao usa a mesma cor do bloco; aqui ele precisa se destacar do fundo.
+  .free-card { background: var(--bg-input); }
+}
+
+.free-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  .store-logo { width: 32px; height: 32px; }
+  h2 { font-size: 20px; font-weight: 700; }
+  p { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+}
+
+.free-outros-titulo { font-size: 20px; font-weight: 700; margin-bottom: 16px; }

@@ -139,6 +139,12 @@ export interface TopDeal {
   discountPct: number;
 }
 
+/** Jogo pago de graca por tempo limitado (ver services/gratuitos). */
+export interface GratuitoTemporario extends TopDeal {
+  /** Quando a oferta passou a ser essa (ISO 8601). */
+  desde: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class GameService {
   private api = URL_API;
@@ -183,6 +189,16 @@ export class GameService {
 
   getTopDeals(size = 20, sort: 'discount' | 'rank' = 'discount', type: 'all' | 'game' | 'dlc' = 'all'): Observable<TopDeal[]> {
     return this.http.get<TopDeal[]>(this.moeda.naUrl(`${this.api}/deals/top?size=${size}&sort=${sort}&type=${type}`));
+  }
+
+  /** Brindes por tempo limitado, Epic primeiro. */
+  getGratuitos(): Observable<GratuitoTemporario[]> {
+    return this.http.get<GratuitoTemporario[]>(this.moeda.naUrl(`${this.api}/deals/gratuitos`));
+  }
+
+  /** Free-to-play populares (completam a fileira "Gratis da semana"). */
+  getSempreGratis(): Observable<TopDeal[]> {
+    return this.http.get<TopDeal[]>(this.moeda.naUrl(`${this.api}/deals/gratuitos/populares`));
   }
 
   /** Lancamentos e pre-vendas populares com o menor preco atual, com ou sem desconto. */

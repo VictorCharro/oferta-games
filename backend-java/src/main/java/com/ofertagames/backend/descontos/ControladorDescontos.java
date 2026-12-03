@@ -40,6 +40,22 @@ public class ControladorDescontos {
         .body(topo.subList(0, tamanho));
   }
 
+  /** Brindes por tempo limitado (aba Gratuitos e "Gratis da semana" da Home), Epic primeiro. */
+  @GetMapping("/gratuitos")
+  ResponseEntity<List<GratuitoTemporario>> listarGratuitos(@RequestParam(required = false) String regiao) {
+    return ResponseEntity.ok()
+        .cacheControl(CacheHttp.publico())
+        .body(descontos.listarGratuitosTemporarios(Regiao.deParametro(regiao)));
+  }
+
+  /** Free-to-play populares, pra completar a fileira "Gratis da semana" da Home. */
+  @GetMapping("/gratuitos/populares")
+  ResponseEntity<List<DescontoJogo>> listarSempreGratis(@RequestParam(required = false) String regiao) {
+    return ResponseEntity.ok()
+        .cacheControl(CacheHttp.publico())
+        .body(descontos.listarSempreGratisPopulares(Regiao.deParametro(regiao)));
+  }
+
   /** Lancamentos e pre-vendas populares, com o menor preco atual (secao "Lancamentos em alta" da Home). */
   @GetMapping("/lancamentos")
   ResponseEntity<List<DescontoJogo>> listarLancamentos(@RequestParam(required = false) String regiao) {

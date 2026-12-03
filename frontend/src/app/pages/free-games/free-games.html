@@ -4,8 +4,32 @@
     <p>{{ 'Jogos disponíveis gratuitamente nas principais lojas neste momento' | t }}</p>
   </div>
 
-  <div class="free-grid" *ngIf="!loading && games.length">
-    <a *ngFor="let game of games" class="free-card" [routerLink]="['/jogo', game.slug]">
+  <section class="free-epic" *ngIf="!loading && epic.length" aria-labelledby="titulo-epic">
+    <div class="free-section-header">
+      <img class="store-logo" [src]="storeLogo(epic[0].storeName)" alt="" />
+      <div>
+        <h2 id="titulo-epic">{{ 'Grátis na Epic esta semana' | t }}</h2>
+        <p>{{ 'A Epic troca os jogos gratuitos toda quinta-feira.' | t }}</p>
+      </div>
+    </div>
+    <div class="free-grid">
+      <ng-container *ngFor="let game of epic">
+        <ng-container *ngTemplateOutlet="cartao; context: { $implicit: game }"></ng-container>
+      </ng-container>
+    </div>
+  </section>
+
+  <section *ngIf="!loading && games.length">
+    <h2 class="free-outros-titulo" *ngIf="epic.length">{{ 'Outros gratuitos' | t }}</h2>
+    <div class="free-grid">
+      <ng-container *ngFor="let game of games">
+        <ng-container *ngTemplateOutlet="cartao; context: { $implicit: game }"></ng-container>
+      </ng-container>
+    </div>
+  </section>
+
+  <ng-template #cartao let-game>
+    <a class="free-card" [routerLink]="['/jogo', game.slug]">
       <div class="free-cover">
         <img appFadeImagem [src]="game.coverUrl || 'no-cover.svg'" [alt]="game.title" loading="lazy" />
         <span class="free-badge">{{ 'GRÁTIS' | t }}</span>
@@ -28,13 +52,13 @@
         </div>
       </div>
     </a>
-  </div>
+  </ng-template>
 
   <div class="free-grid" *ngIf="loading">
     <div class="skeleton-card" *ngFor="let i of [1,2,3,4,5,6,7,8]"></div>
   </div>
 
-  <div class="empty-state" *ngIf="!loading && !games.length && !error">
+  <div class="empty-state" *ngIf="!loading && !games.length && !epic.length && !error">
     <div class="empty-icon">🎮</div>
     <h3>{{ 'Nenhum jogo gratuito no momento' | t }}</h3>
     <p>{{ 'Volte mais tarde ou confira as' | t }} <a routerLink="/promocoes">{{ 'melhores promoções' | t }}</a>.</p>

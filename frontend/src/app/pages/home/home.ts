@@ -1,10 +1,11 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, TransferState, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { sortearHome } from '../../services/sorteio-home';
-import { Subscription, catchError, of } from 'rxjs';
-import { GameService, TopDeal, GameSummary, PontoHistoricoPreco } from '../../services/game';
+import { Subscription, catchError, forkJoin, of } from 'rxjs';
+import { GameService, GratuitoTemporario, TopDeal, GameSummary, PontoHistoricoPreco } from '../../services/game';
 import { FavoritesService, FavoriteGame } from '../../services/favorites';
 import { resolveDlc } from '../../services/filters';
+import { completarFileira, gratisDaSemana } from '../../services/gratuitos';
 import { PlatformBrand, storeBrand, storePlatforms } from '../../services/store-brand';
 import { PreferencesService, UserPreferences } from '../../services/preferences';
 import { SeoService } from '../../services/seo';
@@ -105,13 +106,24 @@ export class Home implements OnInit, OnDestroy {
     this.loadPreferredPlatformDeals();
     this.gameService.getTopDeals(200, 'discount').subscribe({
       next: (deals) => {
-        this.freeWeek = deals
-          .filter(d => Number(d.discountPct) === 100 && !resolveDlc(d.title, d.isDlc) && this.matchesPreferences(d, true))
-          .slice(0, 15)
-          .map(d => this.fromTopDeal(d));
-
         const active = deals.filter(d => Number(d.discountPct) < 100 && this.matchesPreferences(d));
         this.topDiscountGames = active.filter(d => d.rank != null && !resolveDlc(d.title, d.isDlc)).slice(0, 20).map(d => this.fromTopDeal(d));
+        this.cdr.detectChanges();
+      },
+      error: () => this.falhaSecao('ofertas'),
+    });
+
+    // "Gratis da semana": primeiro os brindes desta semana (Epic na frente) e, pra completar a
+    // fileira, os sempre gratuitos populares. Se so um dos pedidos falhar, mostra o outro.
+    const vazio = () => of([] as TopDeal[]);
+    forkJoin({
+      brindes: this.gameService.getGratuitos().pipe(catchError(vazio)),
+      populares: this.gameService.getSempreGratis().pipe(catchError(vazio)),
+    }).subscribe({
+      next: ({ brindes, populares }) => {
+        const cabe = (d: TopDeal) => !resolveDlc(d.title, d.isDlc) && this.matchesPreferences(d, true);
+        this.freeWeek = completarFileira(gratisDaSemana(brindes as GratuitoTemporario[]).filter(cabe), populares.filter(cabe))
+          .map(d => this.fromTopDeal(d));
         this.cdr.detectChanges();
       },
       error: () => this.falhaSecao('ofertas'),

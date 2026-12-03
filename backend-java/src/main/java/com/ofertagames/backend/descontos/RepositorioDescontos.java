@@ -232,4 +232,95 @@ public class RepositorioDescontos {
             rs.getObject("discount_pct", Integer.class)))
         .list();
   }
+
+  /**
+   * So os brindes por tempo limitado: a <b>propria oferta</b> custa zero e tem preco normal. Fica de
+   * fora o que e sempre de graca (free-to-play, pacote de skin), que nao tem preco normal.
+   *
+   * <p>Endpoint proprio, e nao um filtro do {@link #listarTopo}: sao centenas de ofertas a preco zero
+   * e o topo corta em 200 por popularidade, entao o brinde de um jogo pouco conhecido ficava de fora.
+   * Um por jogo (a Epic ganha quando ha mais de uma loja); Epic primeiro na lista.
+   */
+  @Cacheable(value = ConfiguracaoCache.CACHE_DESCONTOS, key = "'gratuitos-' + #regiao", sync = true)
+  public List<GratuitoTemporario> listarGratuitosTemporarios(Regiao regiao) {
+    String sql = """
+        SELECT * FROM (
+          SELECT DISTINCT ON (g.id)
+            g.slug, g.title, g.cover_url, g.is_dlc, g.rank,
+            o.store_name, o.price, o.regular_price, o.url, o.updated_at
+          FROM offers o
+          JOIN games g ON g.id = o.game_id
+          WHERE o.price = 0 AND o.regular_price > 0
+            %s
+            %s
+            %s
+          ORDER BY g.id, (o.store_name ILIKE 'epic%%') DESC, o.updated_at DESC
+        ) um_por_jogo
+        ORDER BY (store_name ILIKE 'epic%%') DESC, rank ASC NULLS LAST, updated_at DESC
+        LIMIT 100
+        """.formatted(
+            LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"),
+            ConteudosNaoJogos.filtroSql("g"),
+            JogosBloqueados.filtroSql("g"));
+
+    return jdbc.sql(sql)
+        .query((rs, linha) -> new GratuitoTemporario(
+            rs.getString("slug"),
+            rs.getString("title"),
+            rs.getString("cover_url"),
+            rs.getObject("is_dlc", Boolean.class),
+            rs.getObject("rank", Integer.class),
+            rs.getString("store_name"),
+            rs.getBigDecimal("price"),
+            rs.getBigDecimal("regular_price"),
+            rs.getString("url"),
+            100,
+            rs.getTimestamp("updated_at").toInstant()))
+        .list();
+  }
+
+  /**
+   * Os jogos <b>sempre</b> gratuitos mais populares (CS2, PUBG, Dota 2...): nenhuma loja cobra e nao ha
+   * preco normal. So completam a fileira "Gratis da semana" da Home depois dos brindes; nao sao
+   * promocao e por isso nao entram no {@link #listarTopo} nem na aba Gratuitos.
+   */
+  @Cacheable(value = ConfiguracaoCache.CACHE_DESCONTOS, key = "'sempre-gratis-' + #regiao", sync = true)
+  public List<DescontoJogo> listarSempreGratisPopulares(Regiao regiao) {
+    String sql = """
+        SELECT g.slug, g.title, g.cover_url, g.is_dlc, g.rank,
+               (ARRAY_AGG(o.store_name ORDER BY (o.store_name = 'Steam') DESC, o.store_name))[1] AS store_name,
+               (ARRAY_AGG(o.url ORDER BY (o.store_name = 'Steam') DESC, o.store_name))[1] AS url
+        FROM games g
+        JOIN offers o ON o.game_id = g.id
+        WHERE g.rank IS NOT NULL
+          %s
+          %s
+          %s
+          %s
+        GROUP BY g.id
+        HAVING max(o.price) = 0 AND coalesce(max(o.regular_price), 0) = 0
+        ORDER BY g.rank ASC
+        LIMIT 20
+        """.formatted(
+            LojasBloqueadas.filtroSql("o") + regiao.filtroSql("o"),
+            ConteudosNaoJogos.filtroSql("g"),
+            JogosBloqueados.filtroSql("g"),
+            // Com coalesce: jogo ainda nao classificado (is_dlc nulo, ex.: Zenless Zone Zero) conta como jogo.
+            // Sem ele a comparacao vira NULL no SQL e o jogo some (o filtroApenasJogosSql faz isso).
+            "AND NOT coalesce(" + ClassificadorDlc.condicaoDlcSql("g") + ", false)");
+
+    return jdbc.sql(sql)
+        .query((rs, linha) -> new DescontoJogo(
+            rs.getString("slug"),
+            rs.getString("title"),
+            rs.getString("cover_url"),
+            rs.getObject("is_dlc", Boolean.class),
+            rs.getObject("rank", Integer.class),
+            rs.getString("store_name"),
+            java.math.BigDecimal.ZERO,
+            java.math.BigDecimal.ZERO,
+            rs.getString("url"),
+            100))
+        .list();
+  }
 }

@@ -1123,6 +1123,13 @@ Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem co
 - **Rodar local com dados reais sem tocar em producao:** cluster temporario com o PostgreSQL 17 instalado (`initdb` numa pasta temporaria), schema de `sql/catalogo/`, recorte copiado por `COPY ... TO STDOUT` (so leitura), `DATABASE_URL` num banco local vazio com `coleta_status`/`sync_locks`, agendador desligado.
 - **Cache proprio do placar (26/11/2026):** os populares sairam do `CACHE_CATALOGO` pro `CACHE_POPULARES`. Montar o placar chama `RepositorioJogos.listar` (cacheado no catalogo) e um calculo `sync = true` nao pode gravar no mesmo cache que esta calculando: deu `IllegalStateException: Recursive update` (503 por ~30s depois de um deploy; so estoura quando as duas chaves caem na mesma posicao do mapa). **Regra:** cache montado a partir de outro cache tem nome proprio. O `ServicoAquecimentoCache` agora limpa e aquece o placar (BR e US) junto com os outros. Teste que forca a colisao: `ServicoPopularesCacheTest`.
 
+## Gratuitos por tempo limitado e secao da Epic (03/12/2026)
+
+- **Brinde x sempre gratis:** `GET /api/deals/gratuitos` (`RepositorioDescontos.listarGratuitosTemporarios`) traz so a oferta que custa zero **e tem preco normal**; free-to-play e pacote de skin (preco normal zero) ficam de fora. Um por jogo, Epic primeiro. Endpoint proprio porque o `/deals/top` corta em 200 por popularidade e um brinde pouco conhecido sumia.
+- **Aba Gratuitos:** so brinde de verdade desta semana (ultimos 10 dias): "Gratis na Epic esta semana" no topo e "Outros gratuitos" abaixo. Sempre gratuitos sairam da aba.
+- **Home, "Gratis da semana":** brindes dos ultimos 10 dias (Epic primeiro) e, pra completar ate 15, free-to-play populares de `GET /api/deals/gratuitos/populares` (sem preco normal em loja nenhuma), por decisao do dono. A janela depende de `offers.updated_at` ser "mudou em" (issue #92) e tira dado velho (havia um item da Steam parado desde julho).
+- **Limite:** nao temos a data em que o brinde acaba.
+
 ## Performance do backend (revisao de 02/12/2026)
 
 Relatorio completo em `docs/revisao-performance-backend-2026-12-02.md` (so leitura; sem achado urgente). Issues #91 a #94.

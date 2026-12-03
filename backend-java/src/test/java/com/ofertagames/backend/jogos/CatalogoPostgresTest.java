@@ -140,6 +140,34 @@ class CatalogoPostgresTest {
     return linhas;
   }
 
+  @Test void gratuitosTemporariosSoTrazBrindeComPrecoNormalEEpicPrimeiro() {
+    template.update("INSERT INTO games(id,title,slug,rank) VALUES (-99001,'Brinde Steam','brinde-steam-teste',1),(-99002,'Brinde Epic','brinde-epic-teste',900),(-99003,'Sempre gratis','sempre-gratis-teste',2)");
+    template.update("""
+        INSERT INTO offers(game_id,source,store_name,price,regular_price,url,updated_at,region,currency) VALUES
+        (-99001,'itad','Steam',0,50,'https://s.test',now(),'BR','BRL'),
+        (-99002,'itad','Epic Game Store',0,40,'https://e.test',now()-interval '2 days','BR','BRL'),
+        (-99002,'itad','Steam',30,40,'https://p.test',now(),'BR','BRL'),
+        (-99003,'itad','Steam',0,0,'https://f.test',now(),'BR','BRL'),
+        (-99003,'itad','Outra',20,20,'https://o.test',now(),'BR','BRL')
+        """);
+    var limite = new LimiteConsultasPesadas();
+    var descontos = new com.ofertagames.backend.descontos.GratuitosParaTeste(
+        JdbcClient.create(new SingleConnectionDataSource(conexao, true)), limite).listar(Regiao.BR);
+    var nossos = descontos.stream().filter(g -> g.slug().endsWith("-teste")).toList();
+    assertEquals(List.of("brinde-epic-teste", "brinde-steam-teste"), nossos.stream().map(g -> g.slug()).toList());
+    assertEquals("Epic Game Store", nossos.getFirst().storeName());
+    assertNotNull(nossos.getFirst().desde());
+    var sempre = new com.ofertagames.backend.descontos.GratuitosParaTeste(
+        JdbcClient.create(new SingleConnectionDataSource(conexao, true)), limite).sempreGratis(Regiao.BR);
+    // So entra quem nao tem preco em loja nenhuma: os brindes e o "Sempre gratis" vendido em outra ficam fora.
+    assertTrue(sempre.stream().noneMatch(g -> g.slug().endsWith("-teste")));
+    template.update("DELETE FROM offers WHERE game_id=-99003 AND store_name='Outra'");
+    var depois = new com.ofertagames.backend.descontos.GratuitosParaTeste(
+        JdbcClient.create(new SingleConnectionDataSource(conexao, true)), limite).sempreGratis(Regiao.BR);
+    // O jogo de teste esta sem classificacao (is_dlc nulo) e mesmo assim entra.
+    assertTrue(depois.stream().anyMatch(g -> g.slug().equals("sempre-gratis-teste")));
+  }
+
   @Test void substituicaoVaziaMantemOutraFonteERegistraPrecoNovo() {
     template.update("INSERT INTO games(id,title,slug) VALUES (-99001,'Teste ofertas','teste-ofertas-revisao')");
     template.update("INSERT INTO offers(game_id,source,store_name,price,url,updated_at) VALUES (-99001,'itad','Steam',10,'https://example.com',now()),(-99001,'instant_gaming','Instant Gaming',20,'https://example.com',now())");
