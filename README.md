@@ -1,6 +1,6 @@
 # Oferta Games
 
-Comparador de preços de jogos para o Brasil. Junta as ofertas das principais lojas (Steam, Epic, Nuuvem, Microsoft Store, Fanatical, Instant Gaming e outras), mostra o menor preço, o histórico dos últimos 90 dias e avisa quando o preço de um jogo monitorado cai.
+Comparador de preços de jogos, em português (reais) e inglês (dólares). Junta as ofertas das principais lojas (Steam, Epic, Nuuvem, Microsoft Store, Fanatical, Instant Gaming e outras), mostra o menor preço, o histórico dos últimos 90 dias e avisa quando o preço de um jogo monitorado cai.
 
 Também tem perfil gamer compartilhável, com biblioteca, horas jogadas e conquistas importadas da Steam e do Xbox.
 
@@ -23,9 +23,9 @@ Site: https://ofertagames.com
 
 ## Funcionalidades
 
-- **Catálogo** com cerca de 190 mil jogos e DLCs, filtros (plataforma, loja, preço, desconto) e busca que entende siglas ("gta", "cod", "re 4").
+- **Catálogo** com cerca de 114 mil jogos e DLCs, filtros (plataforma, loja, preço, desconto) e busca que entende siglas ("gta", "cod", "re 4").
 - **Página do jogo** com todas as lojas, cupons, histórico de preço, detalhes, reviews da Steam e da comunidade e conquistas.
-- **Home** com lançamentos em alta, promoções nos jogos mais populares, grátis da semana e maiores descontos, ordenada por um ranking de popularidade atualizado todo dia.
+- **Home** com lançamentos em alta, promoções nos jogos mais populares, brindes da semana (com destaque para a Epic) e maiores descontos, ordenada por um ranking de popularidade atualizado todo dia.
 - **Jogos monitorados** com meta de preço e notificação no site quando o preço cai.
 - **Perfil público** (`/seu-nome`) com blocos personalizáveis, biblioteca Steam e Xbox, favoritos, coleções e platinados.
 - **Fale conosco** com anexo de imagem ou vídeo e resposta entregue nas notificações.

@@ -8,3 +8,8 @@ reason = "Nao aplicavel ao uso atual: API somente REST/JSON, sem SSE nem renderi
 id = "GHSA-pc63-qcmh-9cmg"
 ignoreUntil = 2027-01-10
 reason = "Nao aplicavel ao uso atual: nenhum XsltView, ViewResolver XSLT ou @Controller de views; paginas sao renderizadas no Angular. Nenhum mapeamento /** resulta em view implicita. Renovada em 10/11/2026 (busca no codigo: nenhum XsltView, SseEmitter ou WebFlux). Reconferido em 25/11/2026: a correcao OSS continua so no Spring 7.0.9 (6.2.20 e enterprise). Reconferido em 26/11/2026 (busca no codigo sem XsltView, ViewResolver ou @Controller). Revisar ate 10/01/2027; reavaliar ao mudar a arquitetura MVC ou migrar pro Spring Boot 4."
+
+[[IgnoredVulns]]
+id = "GHSA-549f-4rpc-3rw9"
+ignoreUntil = 2027-01-10
+reason = "Nao aplicavel ao uso atual (CVE-2026-59281, XSS via EscapedErrors): exige obter um Errors de data binding com escape HTML e renderizar os erros de campo. Busca no codigo em 03/12/2026: nenhum BindingResult/Errors/FieldError/@ModelAttribute/@Valid, nenhum @Controller de view ou motor de template; a API so devolve JSON. Correcao OSS so no Spring 7.0.9 (6.2.20 e Enterprise). Revisar ate 10/01/2027 ou antes de introduzir formulario renderizado no servidor."

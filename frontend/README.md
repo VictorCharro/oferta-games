@@ -1,59 +1,24 @@
-# Frontend
+# Frontend do Oferta Games
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.13.
+Angular 21 com SSR (zoneless). Em producao roda no container `oferta-games-frontend` da VM Oracle, atras do Caddy.
 
-## Development server
-
-To start a local development server, run:
+## Comandos
 
 ```bash
-ng serve
+npm install --legacy-peer-deps
+npm start                       # http://localhost:4200
+npm test -- --watch=false       # testes (Vitest)
+npm run i18n:verificar          # todo texto traduzivel tem versao em ingles
+npm run build                   # build de producao com SSR
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+O site local usa a API de producao (`src/app/configuracao/url-api.ts`). Para apontar pra uma API local, troque a URL sem commitar.
 
-## Code scaffolding
+## Organizacao
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- `src/app/pages/`: uma pasta por pagina. `components/`: pecas compartilhadas. `services/`: API, sessao, preferencias e regras.
+- `src/app/i18n/`: portugues e ingles (`en.ts`).
+- `src/server.ts`: Express do SSR, cabecalhos de seguranca e cache de HTML.
+- `public/`: estaticos, `robots.txt` e `.well-known/security.txt`.
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Decisoes e regras: [`doc.md`](../doc.md).

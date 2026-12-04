@@ -4,9 +4,9 @@
 
 ## Produto
 
-O Oferta Games e um comparador de precos de jogos. Ele nao vende jogos: coleta ofertas de lojas parceiras por meio da API IsThereAnyDeal (ITAD), mostra o menor preco em BRL e encaminha o usuario para a loja.
+O Oferta Games e um comparador de precos de jogos. Ele nao vende jogos: coleta ofertas de lojas parceiras por meio da API IsThereAnyDeal (ITAD), mostra o menor preco (em real, ou em dolar na regiao EUA) e encaminha o usuario para a loja. O site existe em portugues e em ingles (`/en`).
 
-O produto tambem tem contas, Jogos Monitorados para alertas de preco, perfis publicos personalizaveis e conexao Steam para biblioteca, horas e conquistas.
+O produto tambem tem contas, Jogos Monitorados para alertas de preco, perfis publicos personalizaveis e conexao Steam e Xbox para biblioteca, horas e conquistas.
 
 ## Arquitetura Atual
 
@@ -17,7 +17,7 @@ O produto tambem tem contas, Jogos Monitorados para alertas de preco, perfis pub
 | Banco de catalogo | PostgreSQL 17 (self-hosted) | Container Docker na propria VM Oracle |
 | Banco de conta/perfil + Auth + Storage | PostgreSQL + Supabase Auth + Storage | Supabase |
 | Precos | ITAD API | Consumida pelo backend |
-| Perfil gamer | Steam OpenID + Steam Web API | Consumida pelo backend |
+| Perfil gamer | Steam OpenID + Steam Web API; Xbox via OpenXBL | Consumida pelo backend |
 
 URLs de producao atuais:
 
@@ -100,7 +100,12 @@ O `Dockerfile` faz o build Maven em imagem Java 21 e inicia o JAR com limite de 
 | `FRONTEND_URL` | sim | URL do frontend para redirecionamentos (Steam) e pra montar as URLs do `sitemap.xml` (`app.frontend-url`) |
 | `CORS_ALLOWED_ORIGINS` | sim | Separar por virgula; incluir `https://ofertagames.com` e `http://localhost:4200` |
 | `APP_SYNC_SCHEDULER_ENABLED` | sim | `true` em producao |
-| `APP_SYNC_SCHEDULER_PRICE_DELAY_MS` | nao | Padrao `600000` (10 min) |
+| `ADMIN_USER_IDS` | sim para o admin | UIDs do Supabase com acesso a `/api/admin/**` |
+| `SSR_API_TOKEN` | sim em producao | Identifica as chamadas do SSR no limite de requisicoes |
+| `UMAMI_URL`, `UMAMI_USUARIO`, `UMAMI_SENHA`, `UMAMI_WEBSITE_ID` | nao | Aba "Acessos" do admin; vazio desliga |
+| `CONTATO_ANEXOS_DIR` | nao | Pasta dos anexos do Fale conosco (o compose usa um volume) |
+| `INDEXNOW_KEY` | nao | Chave publica do IndexNow |
+| `APP_SYNC_SCHEDULER_PRICE_DELAY_MS` | nao | Padrao `600000` (10 min); os demais intervalos estao no `application.yml` |
 | `APP_SYNC_SCHEDULER_STEAM_DELAY_MS` | nao | Padrao `900000` (15 min) |
 | `SYNC_SECRET_KEY` | sim para endpoint legado | Protege `POST /api/sync` |
 | `ALERTA_WHATSAPP_TELEFONE` | nao | Numero com DDI que RECEBE o aviso de erro (CallMeBot) — ver "Quando algo cair" |
@@ -111,11 +116,11 @@ Nunca colocar essas variaveis no Git ou em arquivos do frontend.
 
 ### Oracle
 
-A VM Oracle Always Free em Sao Paulo foi criada com Ubuntu 24.04 ARM, `1 OCPU` e `6 GB`. Ela atende a producao. O compose da VM fica em `deploy/oracle/compose.yml`, com o arquivo secreto `deploy/oracle/.env` criado somente no servidor. Ele inclui as chaves de banco/Supabase/ITAD/Steam, CORS, `FRONTEND_URL`, `API_DOMAIN` e `PUBLIC_BACKEND_URL`.
+A VM Oracle Always Free em Sao Paulo roda Ubuntu 24.04 ARM com `1 OCPU` e cerca de 4 GB de RAM (medido em 04/12/2026), sem swap. Ela atende a producao. O compose da VM fica em `deploy/oracle/compose.yml`, com o arquivo secreto `deploy/oracle/.env` criado somente no servidor (modelo em `.env.example`). Reiniciada em 02/12/2026 (kernel 7.0.0-1017-oracle).
 
 O Caddy e executado no mesmo compose e entrega HTTPS na frente do backend e do SSR, que nao expoem porta fora da rede Docker. A API publica e `https://api.ofertagames.com` (health em `/actuator/health`). O host antigo `api.163.176.220.243.sslip.io` continua no `Caddyfile` so como sobra da troca de 17/10/2026. O frontend deixou o Render e, em 10/11/2026, tambem a Vercel: o SSR roda no container `oferta-games-frontend` da mesma VM (ver "Migracao do front da Vercel pra VM Oracle").
 
-O workflow `.github/workflows/deploy-oracle.yml` atualiza o backend na VM por SSH em cada push relevante para `master`; exige os segredos `ORACLE_HOST` e `ORACLE_SSH_PRIVATE_KEY_B64` no GitHub. **Deploy automatico funcionando (06/08/2026)**: o bloqueio de billing (resolvido em ~31/07) foi seguido por outra falha (`Load key "/home/runner/.ssh/id_oracle": error in libcrypto` / `Permission denied (publickey)`) mesmo com uma chave nova gerada e testada via SSH direto — o problema era o secret `ORACLE_SSH_PRIVATE_KEY` (texto puro) se corrompendo na ida/volta pelo GitHub (provavel questao de quebra de linha). Corrigido gerando um par de chaves novo, adicionando a publica em `~/.ssh/authorized_keys` da VM, e guardando a privada em base64 no secret `ORACLE_SSH_PRIVATE_KEY_B64` — o workflow decodifica com `base64 -d` antes de usar. O secret antigo (`ORACLE_SSH_PRIVATE_KEY`) foi removido. O deploy manual continua disponivel como alternativa:
+O workflow `.github/workflows/deploy-oracle.yml` publica backend e frontend na VM por SSH depois que a CI de um push na `master` passa (o backend so e reconstruido quando `backend-java/` ou o `compose.yml` mudam); exige os segredos `ORACLE_HOST` e `ORACLE_SSH_PRIVATE_KEY_B64` no GitHub. **Deploy automatico funcionando (06/08/2026)**: o bloqueio de billing (resolvido em ~31/07) foi seguido por outra falha (`Load key "/home/runner/.ssh/id_oracle": error in libcrypto` / `Permission denied (publickey)`) mesmo com uma chave nova gerada e testada via SSH direto — o problema era o secret `ORACLE_SSH_PRIVATE_KEY` (texto puro) se corrompendo na ida/volta pelo GitHub (provavel questao de quebra de linha). Corrigido gerando um par de chaves novo, adicionando a publica em `~/.ssh/authorized_keys` da VM, e guardando a privada em base64 no secret `ORACLE_SSH_PRIVATE_KEY_B64` — o workflow decodifica com `base64 -d` antes de usar. O secret antigo (`ORACLE_SSH_PRIVATE_KEY`) foi removido. O deploy manual continua disponivel como alternativa:
 
 ```powershell
 .\scripts\deploy-oracle.ps1 -ChaveSsh "<caminho da chave SSH da VM>"
@@ -683,9 +688,11 @@ Os endpoints autenticados recebem token Bearer do Supabase. A administracao exig
 
 ### Rotas e navegacao
 
-- `/` home.
+- `/` home. Todas as rotas tambem existem sob `/en` (ingles, ver "Idiomas").
 - `/catalogo` usa scroll infinito e filtros.
 - `/jogo/:slug` mostra ofertas e atualizacao individual.
+- `/mais-vendidos`, `/gratuitos` e `/busca` sao as outras listagens publicas; `/promocoes` redireciona para o catalogo.
+- `/login`, `/redefinir-senha`, `/configuracoes`, `/contato`, `/privacidade`, `/termos` e `/admin/coleta` completam as rotas.
 - `/monitorados` mostra a lista de precos acompanhados. `/favoritos` redireciona por compatibilidade.
 - `/perfil` e uma ponte autenticada: resolve/cria o handle e redireciona para a URL canonica.
 - `/perfil/blocos` e o editor de blocos do perfil (autenticado). Declarada **antes** de `/:handle` no `app-routing-module`, senao "perfil" seria capturado como handle.
@@ -696,13 +703,13 @@ Os endpoints autenticados recebem token Bearer do Supabase. A administracao exig
 
 | Pagina/rota | Finalidade | Comportamentos e dados importantes |
 |---|---|---|
-| **Inicio** (`/`) | Apresentar ofertas de interesse imediato. | Banner de melhor oferta, carrosseis de Jogos Monitorados, plataforma favorita quando definida, Lancamentos em alta, Promocoes nos jogos mais populares, Gratis da semana e maiores descontos em jogos e em DLCs (regras em "Home, catalogo e monitoramento"). O conteudo geral nunca deve desaparecer ao selecionar uma plataforma favorita. |
+| **Inicio** (`/`) | Apresentar ofertas de interesse imediato. | Banner de melhor oferta, carrosseis de Jogos Monitorados, plataforma favorita quando definida, Lancamentos em alta, Promocoes nos jogos mais populares, Gratis da semana (brindes e, pra completar, free-to-play populares) e maiores descontos em jogos e em DLCs (regras em "Home, catalogo e monitoramento"). O conteudo geral nunca deve desaparecer ao selecionar uma plataforma favorita. |
 | **Catalogo** (`/catalogo`) | Explorar todo o catalogo. | Scroll infinito; filtros de tipo, plataforma, desconto minimo e faixa de preco; ordenacao por dropdown customizado. As preferencias preenchem os filtros iniciais, mas o usuario pode mudar tudo manualmente. |
 | **Detalhe do jogo** (`/jogo/:slug`) | Comparar lojas e reunir informacoes do jogo. | Hero com capa, melhor preco, botao `Atualizar precos`, acoes pessoais, tabela de ofertas e abas Precos/Sobre/Review/Conquistas quando ha dados. Review separa o resumo e as avaliacoes recentes reais da Steam do sistema proprio do Oferta Games. |
 | **Busca** | Encontrar jogos, lojas e categorias pela topbar. | Sugestoes devem navegar diretamente para o jogo escolhido; a mudanca de URL precisa recarregar o detalhe mesmo quando o usuario ja esta em outro detalhe. |
 | **Jogos Monitorados** (`/monitorados`) | Listar jogos acompanhados por preco. | Usa a tabela `favorites` e os endpoints `/api/favorites`. E diferente de favoritos pessoais do perfil. A rota antiga `/favoritos` somente redireciona para aqui. O popover de meta diz **"Opcional."**: sem meta o jogo continua monitorado e a notificacao de `queda` vem quando a variacao passa do limiar (ver "Reviews"/`RepositorioNotificacoes.registrarQueda`); a meta so troca isso por `meta_atingida` na travessia do valor. |
-| **Mais vendidos** | Mostrar jogos relevantes/populares. | Usa rank ITAD e deve respeitar as mesmas regras de filtro de conteudo nao-jogo, DLC e lojas bloqueadas. |
-| **Gratuitos** | Mostrar o que esta de graca agora e custa dinheiro em alguma loja. | Free-to-play fica de fora (regra em "ITAD"). Itens com link invalido ou filtrados por `JogosBloqueados` nao devem aparecer. |
+| **Mais vendidos** (`/mais-vendidos`) | Placar dos jogos mais populares. | Ordem do ranking diario, com posicao, setas de subida/descida e faixa de preco de 90 dias (ver "Mais Vendidos como placar"). |
+| **Gratuitos** (`/gratuitos`) | Mostrar o que esta de graca por tempo limitado. | So brinde de verdade dos ultimos 10 dias, com a Epic numa secao propria (ver "Gratuitos por tempo limitado"). Free-to-play fica de fora. |
 | **Login** | Autenticar por Supabase Auth. | Nao usa sidebar nem topbar. Depois do login, a navegacao volta ao fluxo normal do aplicativo. |
 | **Configuracoes** (`/configuracoes`) | Centralizar opcoes da conta. | Abas separadas: Conta, Conexoes, Preferencias e Privacidade. Nao misturar assuntos entre abas. Preferencias afetam home/catalogo; Privacidade afeta o perfil publico; Conexoes concentra Steam e Xbox. |
 | **Perfil proprio** (`/perfil` -> `/:handle`) | Personalizar e visualizar o perfil do usuario. | `/perfil` redireciona para o handle canonico. O dono pode editar bio, foto e pedir atualizacao Steam ali; ordem/visibilidade/tamanho dos blocos ficam em `/perfil/blocos`. A pagina canonica e a mesma que visitantes veem, com controles extras apenas para o dono. |
@@ -800,7 +807,7 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **Regra:** nada criado por requisicao pode se inscrever em objeto que vive no modulo (cliente Supabase, `process`, singletons) sem cancelar a inscricao; no SSR, o melhor e nem inscrever. Como achar de novo: duas fotos do heap com carga entre elas (objetos `_Request` crescendo um por pagina) e seguir quem segura um deles ate a raiz.
 - **Robos bloqueados no `robots.txt` (26/11/2026):** primeira leitura do log mostrou o `ElevenlabsCrawler` (coleta pra IA da ElevenLabs) com ~13 mil paginas de jogo diferentes em ~2 dias (43% das requisicoes das ultimas 24h), de 344 IPs. Bloqueados ele, o `SemrushBot` e o `PetalBot`: copiam o site e nao trazem visitante. Google, Bing, Yandex e os de busca de IA seguem liberados. `robots.txt` e um pedido: conferir no log se obedeceram (o doc da ElevenLabs fala em ~24h); se nao, bloquear por user-agent no Caddy.
 - **PetalBot recusado no Caddy (28/11/2026):** ignorou o `robots.txt` (~1 mil paginas/24h sem reler o arquivo); `ElevenlabsCrawler` e `SemrushBot` pararam em menos de 1h. O snippet `(bloquear_robos)` responde 403 por user-agent no site e na API, com `/robots.txt` liberado. **Tem que ser `handle`, nao `respond` solto:** o Caddy roda os `handle` antes, e com `respond` o bloqueio so valia na API (pego no teste, com um Caddy 2.11.4 descartavel e servicos falsos, 15 casos).
-- **`meta-externalagent` no `robots.txt` (01/12/2026):** o robo da Meta fazia ~42 mil paginas de jogo por dia (70% das 61 mil requisicoes, ~1.780 por hora o dia todo, 100 IPs, metade em `/en`), com a VM em carga ~0,95. Entrou no mesmo grupo do ElevenLabs/Semrush/PetalBot; o `facebookexternalhit` (previa de link) segue liberado. Conferir no log se parou (os outros dois pararam em menos de 1h); se nao obedecer, recusar no Caddy como o PetalBot.
+- **`meta-externalagent` no `robots.txt` (01/12/2026):** o robo da Meta fazia ~42 mil paginas de jogo por dia (70% das 61 mil requisicoes, ~1.780 por hora o dia todo, 100 IPs, metade em `/en`), com a VM em carga ~0,95. Entrou no mesmo grupo do ElevenLabs/Semrush/PetalBot; o `facebookexternalhit` (previa de link) segue liberado. **Parou em 02/12 (~09h).** No lugar entrou o `meta-webindexer` (~34 mil paginas/dia), indexador da busca do Meta AI, que pode citar e linkar o site: ficou liberado; medir visitas vindas do `meta.ai` e decidir.
 - **Ler o log:** o `zcat -f` da imagem do Caddy nao abre o `.log` atual (nao compactado) e some com ele se o stderr for ignorado. Usar `for f in /var/log/caddy/acesso-site*; do case $f in *.gz) zcat $f;; *) cat $f;; esac; done`.
 
 ### Estatisticas de acesso: Umami (20/10/2026)
@@ -821,9 +828,9 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **Secao "Sobre {jogo}"** na aba Precos (`pages/game-detail/sobre-jogo.ts`, com spec): frase com genero/desenvolvedora/lancamento + trecho da descricao da Steam (450 caracteres; 900 quando nao ha aba "Sobre" pra abrir o resto) + botao "Ver descricao completa, midia e requisitos" que abre a aba. Ja vai no HTML do servidor. Diggerman: 618 -> 1.311 caracteres de texto.
 - **Texto de preco embaixo do grafico** (23/11/2026, `pages/game-detail/resumo-preco.ts`, com spec): no lugar da linha verde "Menor preco dos ultimos 90 dias", um paragrafo discreto (12px, `--text-muted`) com o dado que so o site tem: preco de hoje e a loja ("a melhor entre N lojas"), preco regular e desconto, e o menor preco do periodo. Acima do minimo: menor preco com data e loja + "Hoje esta 35% acima do menor preco do periodo"; no minimo: uma frase curta ("E o menor preco dos ultimos 90 dias"), sem repetir o mesmo preco duas vezes. **Sem "o melhor preco mudou N vezes"** (a primeira versao tinha; o melhor preco oscila entre lojas por centavos e "54 vezes" soava a ruido). Vai no HTML do servidor, em pt e en (chaves proprias em `i18n/en.ts`, montado por pedacos como o `resumoDoJogo`). **Motivo (hipotese, nao resultado):** em 23/11/2026 cruzei amostras do Search Console (215 indexadas x 263 "rastreadas, mas nao indexadas") com o catalogo e nenhuma caracteristica de conteudo (detalhes da Steam, texto "sobre", reviews, lojas, ranking, conquistas, idade) separava os dois grupos (diferencas de ate ~6 pontos); so o titulo em CJK era mais comum entre as indexadas (19% x 4%). Aposta: o texto da Steam existe em dezenas de sites, o preco em reais comparado com historico nao. **Sem media de proposito:** `price_history` guarda uma linha so quando o menor preco muda, entao uma media ficaria enviesada. Medir de novo em cerca de 4 semanas (mesma tecnica: exportar as listas do Search Console e cruzar). Nao mexer no sitemap por criterio de conteudo: a amostra nao sustenta nenhum.
 - **JSON-LD:** `description` passa a ser o trecho da descricao (cai na frase de preco se nao houver), e ganha `genre`, `publisher` e `author`. Re-emitido quando os detalhes chegam.
-- **"Jogos parecidos":** `GET /api/games/{slug}/parecidos` (`RepositorioJogos.listarParecidos`, cache do catalogo, 8 jogos). Mesmo genero (`game_details.genres &&`), **quem divide mais generos primeiro**, depois proximidade: por **rank** (+-600) pra jogo com rank, por **id** (+-3000) pra jogo sem rank. A faixa usa indice (nada de varrer 190 mil jogos) e **espalha os links**: ordenar so por popularidade faria todas as paginas apontarem pros mesmos campeoes, que ja estao indexados. So jogos (sem DLC), com oferta visivel na regiao. Medido contra o catalogo real: 60-230 ms na primeira chamada, ~10 ms em cache. Testes com Postgres real em `CatalogoPostgresTest` (`TEST_CATALOGO_JDBC`; Postgres descartavel em Docker com `sql/catalogo/000..006`).
+- **"Jogos parecidos":** `GET /api/games/{slug}/parecidos` (`RepositorioJogos.listarParecidos`, cache do catalogo, 8 jogos). Mesmo genero (`game_details.genres &&`), **quem divide mais generos primeiro**, depois proximidade: por **rank** (+-600) pra jogo com rank, por **id** (+-3000) pra jogo sem rank. A faixa usa indice (nada de varrer o catalogo inteiro) e **espalha os links**: ordenar so por popularidade faria todas as paginas apontarem pros mesmos campeoes, que ja estao indexados. So jogos (sem DLC), com oferta visivel na regiao. Medido contra o catalogo real: 60-230 ms na primeira chamada, ~10 ms em cache. Testes com Postgres real em `CatalogoPostgresTest` (`TEST_CATALOGO_JDBC`; Postgres descartavel em Docker com `sql/catalogo/000..006`).
 - **Ficha tecnica (24/10/2026):** saiu do topo e mora na secao "Sobre", ao lado do texto (ver "Pagina do jogo, topo novo"). O atalho "Ver mais" que existia no card foi dispensado: o botao "Ver descricao completa e requisitos" da secao abre a aba Sobre, e o link da Steam fica no fim da ficha.
-- **Nao feito ainda (proximos passos):** paginacao do catalogo com links de verdade e canonical proprio por pagina (hoje `/catalogo?page=2` aponta o canonical pra `/catalogo`), paginas por genero/plataforma/loja, trilha de navegacao (BreadcrumbList), e mandar o sitemap em etapas. O NG0100 (`ExpressionChangedAfterItHasBeenChecked`, `animarTrocaDeAba`) que aparece no console em dev na pagina do jogo ja existia antes (conferido com o codigo original).
+- **Nao feito ainda:** paginacao do catalogo com links de verdade e canonical proprio por pagina (`/catalogo?page=2` aponta o canonical pra `/catalogo`), paginas por genero/plataforma/loja e trilha de navegacao (BreadcrumbList). O sitemap em etapas saiu em parte com o sitemap de prioridade (500 jogos mais populares).
 
 ### Pagina do jogo, topo novo (24/10/2026, fase 1 do redesenho)
 
@@ -928,7 +935,8 @@ Antes o site em `/en` mostrava descricao, "Sobre", generos, categorias, data e r
 - **Secoes da Home (18/09/2026)**, todas dependentes do ranking diario (ver "Ranking de popularidade"):
   - **Banner** (o carrossel que passa sozinho) e **Promocoes nos jogos mais populares** (antes "Descontacos"): `/api/deals/top?sort=rank`, so desconto **a partir de 20%** (`DESCONTO_MINIMO_DESTAQUE` em `home.ts`; antes entravam 2% e 10% de jogo famoso), pega os 40 primeiros por popularidade e sorteia 5 pro banner e 20 pro carrossel a cada visita.
   - **Lancamentos em alta**: `/api/deals/lancamentos`, sem sorteio (ordem do rank), com ou sem desconto. Existe porque lancamento quase nunca esta em promocao e nunca aparecia nas secoes de desconto. Muda sozinha: janela de datas que anda todo dia, rank diario, descoberta de jogos a cada 3h e precos a cada 10 min. Limite conhecido: indie que viraliza nas listas da Steam tambem entra.
-  - **Gratis da semana** e **Maiores descontos em Jogos/DLCs**: como antes (Gratis segue a regra nova de Gratuitos).
+  - **Gratis da semana** (desde 03/12/2026): brindes por tempo limitado, Epic primeiro, completados com free-to-play populares (ver "Gratuitos por tempo limitado").
+  - **Maiores descontos em Jogos/DLCs**: `/api/deals/top`.
 - Preferencias de plataforma, ocultar DLC, desconto minimo e preco maximo preenchem inicialmente os filtros do catalogo; o usuario ainda pode altera-los.
 - **Lojas preferidas** (22/08/2026): checkboxes em Configuracoes > Preferencias (`STORE_FILTER_OPTIONS` em `services/store-brand.ts`, chaves espelhando `LojasCatalogo` no backend). Sem nenhuma marcada, mostra ofertas de todas as lojas; com alguma marcada, o Catalogo aplica automaticamente ao abrir (`stores=` em `GameService.getGames`). Diferente do filtro de Plataforma, nao tem controle proprio dentro da pagina do Catalogo — so e definido nas Configuracoes.
 - **Historico de preco (22/08/2026)**: grafico na aba Precos da pagina do jogo (abaixo das abas, acima da tabela de ofertas), so aparece com 2+ pontos de historico — ver "Historico de precos" em "Coletas e Atualizacao de Catalogo".
@@ -1129,13 +1137,14 @@ Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem co
 - **Aba Gratuitos:** so brinde de verdade desta semana (ultimos 10 dias): "Gratis na Epic esta semana" no topo e "Outros gratuitos" abaixo. Sempre gratuitos sairam da aba.
 - **Home, "Gratis da semana":** brindes dos ultimos 10 dias (Epic primeiro) e, pra completar ate 15, free-to-play populares de `GET /api/deals/gratuitos/populares` (sem preco normal em loja nenhuma), por decisao do dono. A janela depende de `offers.updated_at` ser "mudou em" (issue #92) e tira dado velho (havia um item da Steam parado desde julho).
 - **Limite:** nao temos a data em que o brinde acaba.
+- **Auditoria no dia da publicacao:** aviso `GHSA-549f-4rpc-3rw9` no `spring-web` 6.2.19 (XSS em `Errors` com escape HTML). Nao se aplica (API so JSON, sem data binding nem view); excecao ate 10/01/2027 no `backend-java/osv-scanner.toml`. Correcao OSS so no Spring 7.
 
 ## Performance do backend (revisao de 02/12/2026)
 
 Relatorio completo em `docs/revisao-performance-backend-2026-12-02.md` (so leitura; sem achado urgente). Issues #91 a #94.
 
-- **Diagnostico (#91):** `catalogo-db` sobe com `pg_stat_statements` e `log_min_duration_statement=500ms`, sem valores de parametros no log e com rotacao (10 MB x 3). **Passo manual depois do deploy**, uma vez: `docker compose -f deploy/oracle/compose.yml up -d --no-deps catalogo-db` (o deploy nao recria o banco; sao alguns segundos fora) e rodar `backend-java/sql/catalogo/008_pg_stat_statements.sql`. Ver o que pesa: `SELECT calls, round(total_exec_time) ms, left(query,100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 15;`
-- **Ofertas (#92):** a rodada de precos fazia `DELETE` + `INSERT` de todas as ofertas ITAD do lote. Agora apaga so as que nao vieram na resposta e o upsert so reescreve linha que mudou (preco, preco normal, moeda, url ou cupom). Consequencia: `offers.updated_at` passa a ser "mudou em", nao "conferido em" (ninguem lia). A contagem de ofertas no painel continua sendo as processadas.
+- **Diagnostico (#91, no ar desde 02/12):** `catalogo-db` sobe com `pg_stat_statements` e `log_min_duration_statement=500ms`, sem valores de parametros no log e com rotacao (10 MB x 3). O deploy nao recria o container do banco: mudanca no servico `catalogo-db` do compose exige `docker compose -f deploy/oracle/compose.yml up -d --no-deps catalogo-db` na mao. Ver o que pesa: `SELECT calls, round(total_exec_time) ms, left(query,100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 15;`
+- **Ofertas (#92):** a rodada de precos fazia `DELETE` + `INSERT` de todas as ofertas ITAD do lote. Agora apaga so as que nao vieram na resposta e o upsert so reescreve linha que mudou (preco, preco normal, moeda, url ou cupom). Consequencia: `offers.updated_at` passa a ser "mudou em", nao "conferido em" (ninguem lia). A contagem de ofertas no painel continua sendo as processadas. Medido na primeira rodada: 5.990 ofertas processadas, 0 inserts, 0 deletes, 471 updates.
 - **Jogos parecidos (#93):** cache proprio `jogosParecidos` (1000 entradas, 15 min), limpo junto com o do catalogo depois de cada rodada.
 - **Pendente (#94):** os pools nao definem `statement_timeout`; escolher o valor depois de um dia de `pg_stat_statements`.
 
@@ -1232,9 +1241,13 @@ Regras daqui pra frente: valor de segredo so em `.env` da VM, segredos do GitHub
 
 ### Pendencias conhecidas
 
-- **Protecao de senha vazada desligada** no Supabase Auth — toggle no painel, cruza a senha escolhida com a base do HaveIBeenPwned. E do lado do Supabase, nao do codigo (issue #20).
+- **Protecao de senha vazada desligada** no Supabase Auth (conferido pelo advisor em 04/12/2026): toggle no painel, cruza a senha escolhida com a base do HaveIBeenPwned. E do lado do Supabase, nao do codigo (issue #20).
 - **Rate limiting nao cobre login**, porque o login nao passa pelo backend (ver acima).
-- **Pagina de perfil so com o esqueleto de loading no SSR** — era o mesmo problema que aparecia no `ng serve` ao dar F5 em `/{handle}`: o app e zoneless e o `await supabase.auth.getSession()` antes da chamada HTTP nao era rastreado, entao o servidor entregava a pagina antes dos dados. Corrigido em 13/09/2026 com `PendingTasks` (issue #22). Se aparecer de novo em outra pagina que faz `await` antes do HTTP, e a mesma causa.
+- Os demais itens em aberto estao em "Estado e Proximos Passos".
+
+### Armadilha do SSR zoneless (13/09/2026)
+
+Pagina que faz `await` antes da chamada HTTP precisa de `PendingTasks`, senao o servidor entrega a pagina antes dos dados (aconteceu no perfil: o `await supabase.auth.getSession()` nao era rastreado, issue #22).
 
 ## Estrutura de Codigo
 
@@ -1244,18 +1257,28 @@ backend-java/
   pom.xml
   sql/
   src/main/java/com/ofertagames/backend/
+    acessos/             estatisticas do Umami para o admin
     administracao/       status e disparo manual de coleta
+    alertas/             aviso por WhatsApp
+    atividadesperfil/    atividade recente do perfil
+    avaliacoesjogo/      reviews do Oferta Games
     autenticacao/        Bearer token Supabase
-    configuracao/        CORS e banco
+    comum/               regras compartilhadas (DLC, lojas bloqueadas, cache, regiao)
+    configuracao/        CORS, bancos, HTTP e limite de requisicoes
     conexoes/            Steam OpenID + Xbox OAuth (OpenXBL) e sincronizacao
-    descontos/           home e melhores descontos
+    conta/               exclusao de conta
+    contato/             Fale conosco e anexos
+    descontos/           home, melhores descontos e gratuitos
+    erros/               registro de erros do site
     favoritos/           Jogos Monitorados
     favoritosperfil/     favoritos pessoais
     colecoesperfil/      colecoes ("Minhas Listas") de jogos
     instantgaming/       preco extra da Instant Gaming via scraping (sem API)
+    itad/                cliente da IsThereAnyDeal
     jogos/               catalogo, busca, detalhe e refresh
     notificacoes/        alertas de preco
     perfis/              perfil publico, avatar e blocos
+    saude/               health e readiness
     sincronizacao/       scheduler, ITAD e locks
     sitemap/             sitemap.xml (indice + paginas de jogos)
     steam/               metadados Steam de catalogo
@@ -1263,7 +1286,7 @@ backend-java/
 frontend/src/
   server.ts              entrypoint Express do SSR (@angular/ssr)
   app/
-    components/          sidebar, topbar, cards e carrosseis
+    components/          topbar, menu principal, rodape, cards, carrosseis e grafico
     guards/               auth.guard
     pages/                home, catalog, game-detail, profile, settings,
                           public-profile, editar-blocos (/perfil/blocos),
@@ -1313,58 +1336,45 @@ No frontend a mesma regra vale com TSDoc (`/** ... */`), aplicada principalmente
 
 ## Estado e Proximos Passos
 
-### Implementado
+Atualizado em 04/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui fica so o resumo. Item resolvido sai da lista de abertos.
 
-- Catalogo, busca, detalhe, refresh individual, descontos, DLCs e filtros.
-- Scheduler interno de precos ITAD e metadados Steam com fila e lock no PostgreSQL.
-- Jogos Monitorados, notificacoes de queda de preco e sino na topbar.
-- Login Supabase, perfis compartilhaveis, avatar persistente, bio e privacidade geral.
-- Steam OpenID, biblioteca, horas, conquistas, favoritos pessoais e atividade recente.
-- Pagina admin de coleta protegida por UID.
-- Editor de perfil persistido com blocos (favoritos, biblioteca, atividade, platinados, wishlist Steam, conquistas recentes, mais jogados, texto, links, imagem), titulo editavel nos paineis de dados, upload de imagens JPG/PNG/WebP de ate 2 MB (desde 13/09/2026 **sem** imagem externa por URL — ver "Preparacao pro lancamento"), validado em desktop. O enquadramento de imagens de bloco aceita zoom por scroll/pinca e reposicionamento por arrasto direto na previa, em mouse ou toque. Desde 11/09/2026 a organizacao dos blocos (ordem, visibilidade, tamanho, visualizacao, cores) vive na pagina `/perfil/blocos`, com previa real do rascunho; o modo inline ficou so pro ajuste de imagem.
-- Faixa fixa de estatisticas no perfil e galerias responsivas para favoritos pessoais e biblioteca Steam. Cards da Steam tentam a capa horizontal e depois uma capsula alternativa; se nenhuma existir, usam um fallback visual sem imagem quebrada. No hover de um card da biblioteca, "Ver na Steam" sempre aparece e "Ver no catalogo" aparece quando o jogo tem uma entrada correspondente no nosso catalogo (cruzamento em lote por `steam_app_id`).
-- Instant Gaming como fonte extra de preco via scraping (sem API publica), com afiliacao propria — ver secao dedicada em "Coletas e Atualizacao de Catalogo".
-- Favoritos pessoais com ordenacao manual (arrastar e soltar, persistida) dentro do modo Organizar da aba.
-- Colecoes ("Minhas Listas"): modelo N:N, CRUD completo, aba propria no perfil e toggle de privacidade. Jogos sao adicionados por dois caminhos: o modal "Gerenciar jogos" na aba (biblioteca Steam completa + busca no catalogo) e o menu de listas na pagina do jogo (com "Criar nova lista" no topo).
-- Jogos platinados na faixa de estatisticas: contagem de jogos com 100% de conquistas, exibida so quando ha pelo menos um; respeita o toggle de conquistas. Usa `trofeu.png` (desde o redesign de 11/09/2026; antes reusava `conquistas.png` em prateado).
-- PostgreSQL, Auth/OAuth e Storage foram migrados para o Supabase em Sao Paulo. A Oracle usa o novo banco, executa o scheduler e expoe a API por Caddy/HTTPS. O frontend publicado na Vercel usa o mesmo projeto Supabase. O Render esta desligado; o Supabase antigo permanece somente como rollback temporario.
-- Validacao pos-migracao concluida: login Google/Discord, catalogo, perfil, avatares, blocos e scheduler confirmados funcionando na Oracle com o Supabase novo.
-- Xbox conectado via OpenXBL (OAuth "Xbox App", nao API key pessoal): login, biblioteca (progresso de conquistas e minutos jogados reais via endpoint de stats em lote) e desconexao. Sincronizacao e sempre upsert-only, nunca apaga jogos ja salvos. **Desconectar apaga a biblioteca Xbox** junto com o vinculo, igual a Steam (decisao de 13/09/2026: desconectar e revogar o consentimento de importar esses dados; antes a biblioteca ficava). Biblioteca combinada Steam+Xbox na mesma lista/perfil, com filtro de plataforma na aba Biblioteca quando ha mais de uma conectada — ver secao "Steam e Xbox".
-- Precos com cupom da ITAD (`vouchers=true`): quando existe, o preco com cupom vira o principal exibido, com selo indicando o codigo — ver secao "Precos ITAD".
-- Favoritos e Platinados reordenaveis por arrastar direto no bloco do perfil, sem precisar entrar em "Gerenciar" — ver "Editor de perfil".
-- Filtro de lojas preferidas nas Configuracoes, aplicado automaticamente no Catalogo — ver "Home, catalogo e monitoramento".
-- Historico de preco (90 dias, grava so em mudanca) com grafico na pagina do jogo — ver "Historico de precos".
-- Perfil redesenhado (hero com banner, faixa de stats enxuta, abas com icone) + pagina `/perfil/blocos` com previa real do rascunho, toggle Ativo/Oculto funcionando de ponta a ponta e escolha de visualizacao (lista/cards) nos favoritos — ver "Redesign visual do perfil" e "Pagina Editar Blocos".
-- Favorito da Steam no perfil linkando pro nosso catalogo quando o jogo existe nele — ver "Perfil publico e privado".
-- Recoleta automatica de jogo live-service quando aparece conquista desbloqueada fora do catalogo, rodando o mesmo "Preencher tudo agora" do admin — ver "Recoleta de jogo live-service".
-- Pronto pra usuarios reais (13/09/2026): recuperacao de senha (`/redefinir-senha`), exclusao de conta, Politica de Privacidade e Termos (`/privacidade`, `/termos`), denuncia e bloqueio de perfil, login que volta pra onde a pessoa estava (`returnUrl`), cache na CDN, 404/503 reais no SSR, SEO do perfil e JSON-LD do jogo — ver "Preparacao pro lancamento" em Seguranca.
-- Fale conosco (`/contato`, 14/09/2026): elogio, sugestao, problema, denuncia ou outro, com a pagina de origem (o campo de e-mail saiu em 14/09: a resposta vai pelo site); aceita anonimo (freios: campo isca, 10/dia por conta, 30/h anonimas no total, limite por IP). Tabela `contact_messages` (`sql/20260914_mensagens_contato.sql`), lida em `/admin/coleta` > "Mensagens abertas". Sem aviso por e-mail: precisa abrir o admin. Resposta do admin entregue no site (sino + "Minhas mensagens"), so pra quem mandou logado. Anexos (ate 3; imagem 8 MB, video 50 MB, tipo conferido pelos bytes) ficam no volume `anexos_contato` da VM, teto de 5 GB, servidos so pro admin; NAO entram no backup.sh.
+### No ar
 
-- Descoberta de jogos novos (a cada 3h), ranking de popularidade diario e varredura de conquistas religada (15-16/09/2026) — ver secoes proprias.
-- Busca com siglas, inicio de palavra e relevancia; Gratuitos sem free-to-play; Home com Lancamentos em alta e promocoes dos mais populares (16-18/09/2026).
-- Monitoramento de hora em hora com issue de alerta e rastreamento de erros proprio (aba Erros do admin) (15/09/2026) — ver "Quando algo cair".
-- E-mails de conta em pt-BR via SMTP provisorio e recuperacao de senha que exige trocar a senha (15/09/2026) — ver "E-mails de conta e recuperacao de senha".
+- Catalogo, busca (siglas e relevancia), pagina do jogo com ofertas, cupons, historico de 90 dias, detalhes, reviews, conquistas e jogos parecidos.
+- Home, Mais Vendidos (placar) e Gratuitos (brindes por tempo limitado, Epic em destaque).
+- Portugues e ingles (`/en`), precos em real e dolar.
+- Coletas agendadas no backend: precos ITAD, metadados e detalhes da Steam, conquistas, descoberta de jogos, ranking diario e Instant Gaming.
+- Contas (Supabase Auth), Jogos Monitorados com meta e notificacao, perfis publicos com blocos, colecoes, favoritos e platinados, Steam e Xbox.
+- Recuperacao de senha, exclusao de conta, Privacidade e Termos, denuncia e bloqueio de perfil, Fale conosco com anexos e resposta no site.
+- Admin: coletas, moderacao, mensagens, erros e acessos (Umami).
+- Operacao: VM Oracle unica (blue-green no backend), CI antes do deploy, auditoria OSV, monitoramento com issue de alerta, aviso por WhatsApp, backup diario, log de acesso e bloqueio de robos.
+- Migracao concluida: Render e Vercel nao sao mais usados, e so existe o projeto Supabase `oferta-games-sp`.
 
-### Em validacao
+### Aberto (issues do GitHub)
 
-- O modo de edicao **inline** do perfil (hoje so o ajuste de imagem de bloco) continua sem layout mobile e nao esta sendo trabalhado — prioridade e desktop. A pagina `/perfil/blocos`, que substituiu ele na organizacao dos blocos, **e** responsiva (testada em 390×844: coluna unica, biblioteca e dica abaixo da lista, linha do bloco quebrando com o texto em linha propria).
+| Issue | Assunto | Situacao |
+|---|---|---|
+| #90 | Backups so no disco da propria VM | adiado pelo dono em 02/12 |
+| #94 | `statement_timeout` nos pools | esperar dados do `pg_stat_statements` |
+| #88 | LCP da Home e acessibilidade | a investigar |
+| #79 | Anexo anonimo no Fale conosco | decisao de produto |
+| #81 a #87 | Endurecimentos de baixa prioridade (cache do SSR, token invalido, cursor, readiness, SSRF, alertas, CORS) | a confirmar antes de mexer; #84: bloquear o readiness quebraria deploy e monitoramento |
+| #32 | Eneba | aguardando resposta do afiliado |
 
-### Planejado
+### Aberto fora das issues
 
-1. Colecoes concluidas (CRUD, exibicao, modal de adicionar jogos e menu na pagina do jogo). Evolucao futura opcional: reordenar jogos dentro da colecao e reordenar as proprias colecoes.
-   - Filtro por ano de lancamento/genero segue inviavel: `games` nao guarda esses campos. Dependeria de coluna nova + backfill via ITAD/Steam.
-2. Melhorar a pagina de administracao/observabilidade de coletas e erros ITAD/Steam.
-3. Xbox: reordenar platinados por arrastar ainda nao persiste pra itens Xbox (so Steam). Favoritar/link externo tambem continuam Steam-only nos cards de biblioteca.
-   - Perfil/editor de blocos: trazer pro editor de `/perfil/blocos` o que so existe na edicao na pagina (recorte de imagem, gradiente, cor global); avisar de rascunho nao salvo ao sair de `/perfil/blocos` (`CanDeactivate`); permitir arrastar blocos direto na previa; desenhar a visualizacao em lista pros outros blocos de jogos (`TIPOS_COM_VISUALIZACAO`).
-4. Integrar Eneba depois de aprovar afiliacao — prova de conceito de 17/09/2026 na issue #32: preco sai da busca Algolia deles (sem navegador), mas so 9 de 20 jogos casaram com seguranca e a Eneba ganhou de verdade em 1; esperar resposta do afiliado e pedir feed oficial com id de produto. Instant Gaming ja implementada por scraping (ver secao propria) — melhorar cobertura da varredura (o catalogo pode ter jogos com id acima do que ja foi varrido) e considerar guardar `regular_price` se a pagina deles passar a expor desconto de forma confiavel.
-5. Melhorar observabilidade operacional da Oracle: uso de memoria, erros do scheduler e status da API.
-6. Depois de alguns dias de estabilidade, exportar um ultimo backup e excluir o projeto Supabase antigo.
+- **Jogo sem classificacao some das listas "so jogos":** `ClassificadorDlc.filtroApenasJogosSql` descarta `is_dlc` nulo (3.335 jogos, 269 com ranking, em 03/12). Corrigido so no endpoint de free-to-play; falta em descontos `type=game` e lancamentos.
+- **Dono:** desligar a integracao Git da Vercel (deixa PR vermelho) e depois revisar `frontend/vercel.json` e `frontend/api/`; ligar a protecao de senha vazada no Supabase; trocar o SMTP e o e-mail de contato provisorios (Gmail) pelos do dominio.
+- **Excecoes do OSV** vencem em 10/01/2027; o `tar` inteiro esta ignorado ate la.
+- **SEO:** paginacao do catalogo com links, paginas por genero/plataforma/loja e BreadcrumbList; remedir a indexacao por volta de 21/12/2026.
+- **Perfil:** o modo de edicao na pagina (ajuste de imagem) nao tem layout de celular; levar pro `/perfil/blocos` o recorte, o gradiente e a cor global; avisar de rascunho nao salvo; platinados Xbox nao persistem a ordem.
+- **Dependabot:** PR #71 (Angular 21.2.x) aberto; PR #58 (jsoup) ficou obsoleto.
 
 ## Checklist antes de Publicar
 
 1. Conferir `git status --short` e nunca reverter mudancas do usuario.
-2. Para frontend: `cd frontend; npm.cmd run build`.
-3. Para backend: `cd backend-java; mvn -o test` (100 testes em 13/09/2026; frontend 41). Nao ha `mvn` no PATH desta maquina nem `mvnw` no repo, mas existe um Maven baixado pelo wrapper em `%USERPROFILE%\.m2\wrapper\dists\apache-maven-3.9.11-bin\<hash>\apache-maven-3.9.11\bin\mvn.cmd` — da pra chamar por esse caminho e rodar o build/test localmente, sem depender so do CI.
+2. Para frontend: `cd frontend; npm.cmd test -- --watch=false; npm.cmd run i18n:verificar; npm.cmd run build`.
+3. Para backend: `cd backend-java; mvn -o test`. Nao ha `mvn` no PATH desta maquina nem `mvnw` no repo; usar o Maven baixado pelo wrapper em `%USERPROFILE%\.m2\wrapper\dists\apache-maven-3.9.12\<hash>\bin\mvn.cmd`. Os testes com Postgres real so rodam com `TEST_CATALOGO_JDBC` (ver `backend-java/sql/catalogo/README.md`).
 4. Conferir se uma migration nova precisa ser aplicada antes do deploy — **nos dois bancos**: Supabase (`backend-java/sql/`, aplicada via MCP) e o catalogo na VM (`backend-java/sql/catalogo/`, **sem aplicacao automatica nenhuma** — precisa SSH manual, ver `backend-java/sql/catalogo/README.md`; foi exatamente esquecer essa segunda parte que derrubou o job de ranking por dois dias em 22/09/2026, ver "Ranking de popularidade").
 5. Conferir CORS quando uma rota `PUT`, `PATCH` ou `POST` nova for adicionada.
 6. Validar em producao: catalogo, detalhes, monitorados, perfil proprio, perfil anonimo e conexao Steam/Xbox quando afetados.
@@ -1373,7 +1383,7 @@ No frontend a mesma regra vale com TSDoc (`/** ... */`), aplicada principalmente
 ## Regras de Seguranca e Produto
 
 - Sem scraping de lojas ou plataformas, com uma excecao explicita: **Instant Gaming** (ver secao propria acima), porque nao tem API nem esta no ITAD e o contato oficial pedindo acesso foi negado. Qualquer nova excecao dessas deve ser decidida caso a caso, nao vira regra geral.
-- Sem multi-moeda funcional por enquanto.
+- Precos em real (Brasil) e dolar (EUA); nao inventar conversao de cambio no front.
 - Sem exibir dados privados de perfil na rota publica.
 - Nao reintroduzir sincronizacao recorrente pelo GitHub Actions.
 - Nao colocar chaves do backend no frontend.

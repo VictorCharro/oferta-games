@@ -21,7 +21,7 @@ Por isso existe [`backup.sh`](backup.sh), que faz os dois.
 
 O que o script faz, todo dia às 4h:
 
-1. `pg_dump` do catálogo → `/opt/backups/catalogo/catalogo_AAAAMMDD_HHMMSS.dump` (~100 MB).
+1. `pg_dump` do catálogo → `/opt/backups/catalogo/catalogo_AAAAMMDD_HHMMSS.dump` (~290 MB em 12/2026).
 2. `pg_dump` dos schemas `public` + `auth` do Supabase → `/opt/backups/supabase/supabase_*.dump`.
    Os arquivos do Storage (avatares, banners, imagens de bloco) **não** entram: ficam no bucket,
    não no banco.
@@ -42,13 +42,15 @@ Os dumps são criados com permissão `600`: o do Supabase tem e-mail e dado pess
 `ubuntu`, e o shell falha no `>>` antes de executar o script. Foi o que deixou o backup parado de
 10/09 a 13/09/2026 sem log nenhum (issue #15).
 
-Rodar na mão (dá pra fazer a qualquer hora, leva ~20s):
+Rodar na mão (dá pra fazer a qualquer hora, leva cerca de 1 minuto):
 
 ```bash
 nice -n 10 /opt/oferta-games/deploy/oracle/backup.sh
 ```
 
 ### Cópia fora da VM (recomendado)
+
+**Ainda não configurada (conferido em 04/12/2026, issue #90):** hoje os backups existem só no disco da própria VM. O `BACKUP_HEARTBEAT_URL` abaixo também não está configurado.
 
 Sem isso, perder a VM (disco, instância recriada, conta Oracle) leva os backups junto. O script
 usa [rclone](https://rclone.org), que fala com praticamente qualquer storage. Na Oracle, dá pra
@@ -126,4 +128,4 @@ num Postgres descartável criando antes os roles do Supabase (`anon`, `authentic
 `service_role`, `supabase_auth_admin`). O único erro esperado é `schema "public" already exists`.
 
 Depois de restaurar num projeto novo: atualizar `DATABASE_URL`, `SUPABASE_URL` e
-`SUPABASE_ANON_KEY` (VM e Vercel) e reenviar os arquivos do Storage, que não estão no dump.
+`SUPABASE_ANON_KEY` na VM (e a URL/chave pública do front em `services/supabase.ts`) e reenviar os arquivos do Storage, que não estão no dump.

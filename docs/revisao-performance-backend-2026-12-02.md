@@ -2,6 +2,8 @@
 
 Metodo: plugin `backend-performance-review`, revisao completa de `backend-java`, **so leitura**. Nada foi executado em producao nesta revisao; os numeros de producao citados foram medidos em 01 e 02/12 nas conferencias do site.
 
+> **Situação (04/12/2026):** PERF-001, 002 e 003 foram implementados em 02/12 (#91 a #93). PERF-004 segue aberto (#94) e PERF-005 não será mexido. O texto abaixo é o retrato do dia da revisão.
+
 ## Resumo
 
 **O backend esta saudavel para a carga atual.** VM com carga ~0,3, nenhum erro em 24h, paginas SSR com mediana 0,76 s e p95 1,13 s (medido em 01/12). Nao ha achado P0 nem P1. Ha um desperdicio real de escrita no banco e uma cegueira de diagnostico.

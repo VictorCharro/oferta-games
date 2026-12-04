@@ -38,7 +38,7 @@ nao o reconstroi. A consulta usa `title ~*`, portanto o indice e sobre `title`.
 as duas tambem **sem `--single-transaction`** (`CONCURRENTLY`), com a mesma regra do indice invalido.
 Na VM: `docker exec -i oferta-games-catalogo-db psql -U catalogo -d catalogo -v ON_ERROR_STOP=1 < 003_regiao_precos.sql`.
 
-`005` (detalhes da Steam em ingles) e `006` (conquistas em ingles) criam tabelas novas e podem rodar antes do deploy.
+`005` (detalhes da Steam em ingles), `006` (conquistas em ingles) e `007` (posicoes diarias do ranking) criam tabelas novas e podem rodar antes do deploy. `008` cria a extensao `pg_stat_statements`, que so coleta com o servidor iniciado com ela em `shared_preload_libraries` (ver `deploy/oracle/compose.yml`).
 
 ## Validacao local
 
@@ -50,7 +50,7 @@ $env:TEST_CATALOGO_JDBC='jdbc:postgresql://127.0.0.1:55439/postgres?user=revisao
 mvn test
 ```
 
-Sem essa variavel, os quatro testes de integracao sao ignorados. Para medir a busca,
+Sem essa variavel, os testes de integracao sao ignorados. Com as migrations `000` a `007` aplicadas, a classe inteira passa. Para medir a busca,
 carregue somente `games` e `offers` de um backup de catalogo, execute `ANALYZE` e
 mantenha a base inicialmente sem `002`. O teste compara resultados e imprime
 `EXPLAIN (ANALYZE, BUFFERS)` antes/depois; os tempos nao sao limites de aprovacao.

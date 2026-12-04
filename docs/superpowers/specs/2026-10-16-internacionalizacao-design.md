@@ -1,5 +1,7 @@
 # Internacionalização (inglês e dólar) — design
 
+> **Documento histórico (design de 16/10/2026), já implementado:** inglês, região e preços em dólar estão no ar. O estado atual está no `doc.md`, seções "Idiomas" e "Precos por regiao".
+
 Data: 16/10/2026. Pedido do dono: versão do site em inglês e preços em dólar para quem quiser,
 com uma bandeirinha no topo (no lugar do antigo botão de tema) para trocar país/idioma/moeda.
 
