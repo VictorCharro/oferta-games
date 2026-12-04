@@ -90,6 +90,7 @@ O `Dockerfile` faz o build Maven em imagem Java 21 e inicia o JAR com limite de 
 |---|---:|---|
 | `DATABASE_URL` | sim | PostgreSQL Supabase pelo pooler (conta, perfis, favoritos) |
 | `CATALOG_DATABASE_URL` | sim | PostgreSQL self-hosted na VM (catalogo) — `?sslmode=disable`, sem pooler |
+| `STATEMENT_TIMEOUT_SEGUNDOS` | nao | Teto de cada consulta nos dois pools, em segundos (padrao 15; ver "Performance do backend") |
 | `CATALOGO_DB_PASSWORD` | sim | Senha do usuario `catalogo` no Postgres self-hosted; usada tambem pelo `compose.yml` pra subir o container |
 | `SUPABASE_URL` | sim | Validacao de tokens Supabase |
 | `SUPABASE_ANON_KEY` | sim | Validacao de tokens Supabase |
@@ -807,7 +808,7 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **Regra:** nada criado por requisicao pode se inscrever em objeto que vive no modulo (cliente Supabase, `process`, singletons) sem cancelar a inscricao; no SSR, o melhor e nem inscrever. Como achar de novo: duas fotos do heap com carga entre elas (objetos `_Request` crescendo um por pagina) e seguir quem segura um deles ate a raiz.
 - **Robos bloqueados no `robots.txt` (26/11/2026):** primeira leitura do log mostrou o `ElevenlabsCrawler` (coleta pra IA da ElevenLabs) com ~13 mil paginas de jogo diferentes em ~2 dias (43% das requisicoes das ultimas 24h), de 344 IPs. Bloqueados ele, o `SemrushBot` e o `PetalBot`: copiam o site e nao trazem visitante. Google, Bing, Yandex e os de busca de IA seguem liberados. `robots.txt` e um pedido: conferir no log se obedeceram (o doc da ElevenLabs fala em ~24h); se nao, bloquear por user-agent no Caddy.
 - **PetalBot recusado no Caddy (28/11/2026):** ignorou o `robots.txt` (~1 mil paginas/24h sem reler o arquivo); `ElevenlabsCrawler` e `SemrushBot` pararam em menos de 1h. O snippet `(bloquear_robos)` responde 403 por user-agent no site e na API, com `/robots.txt` liberado. **Tem que ser `handle`, nao `respond` solto:** o Caddy roda os `handle` antes, e com `respond` o bloqueio so valia na API (pego no teste, com um Caddy 2.11.4 descartavel e servicos falsos, 15 casos).
-- **`meta-externalagent` no `robots.txt` (01/12/2026):** o robo da Meta fazia ~42 mil paginas de jogo por dia (70% das 61 mil requisicoes, ~1.780 por hora o dia todo, 100 IPs, metade em `/en`), com a VM em carga ~0,95. Entrou no mesmo grupo do ElevenLabs/Semrush/PetalBot; o `facebookexternalhit` (previa de link) segue liberado. **Parou em 02/12 (~09h).** No lugar entrou o `meta-webindexer` (~34 mil paginas/dia), indexador da busca do Meta AI, que pode citar e linkar o site: ficou liberado; medir visitas vindas do `meta.ai` e decidir.
+- **`meta-externalagent` no `robots.txt` (01/12/2026):** o robo da Meta fazia ~42 mil paginas de jogo por dia (70% das 61 mil requisicoes, ~1.780 por hora o dia todo, 100 IPs, metade em `/en`), com a VM em carga ~0,95. Entrou no mesmo grupo do ElevenLabs/Semrush/PetalBot; o `facebookexternalhit` (previa de link) segue liberado. **Parou em 02/12 (~09h).** No lugar entrou o `meta-webindexer` (~34 mil paginas/dia), indexador da busca do Meta AI, que pode citar e linkar o site: ficou liberado; medir visitas vindas do `meta.ai` e decidir. **Decidido (04/12/2026): bloqueado** no mesmo grupo do `robots.txt`, por decisao do dono. O `meta-webindexer` leu ~35 mil paginas em 02-03/12, parou em 03/12 22:45 UTC, e o log do Caddy nao mostrou nenhuma visita com referer `meta.ai`, Facebook ou Instagram ate 04/12.
 - **Ler o log:** o `zcat -f` da imagem do Caddy nao abre o `.log` atual (nao compactado) e some com ele se o stderr for ignorado. Usar `for f in /var/log/caddy/acesso-site*; do case $f in *.gz) zcat $f;; *) cat $f;; esac; done`.
 
 ### Estatisticas de acesso: Umami (20/10/2026)
@@ -1146,7 +1147,12 @@ Relatorio completo em `docs/revisao-performance-backend-2026-12-02.md` (so leitu
 - **Diagnostico (#91, no ar desde 02/12):** `catalogo-db` sobe com `pg_stat_statements` e `log_min_duration_statement=500ms`, sem valores de parametros no log e com rotacao (10 MB x 3). O deploy nao recria o container do banco: mudanca no servico `catalogo-db` do compose exige `docker compose -f deploy/oracle/compose.yml up -d --no-deps catalogo-db` na mao. Ver o que pesa: `SELECT calls, round(total_exec_time) ms, left(query,100) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 15;`
 - **Ofertas (#92):** a rodada de precos fazia `DELETE` + `INSERT` de todas as ofertas ITAD do lote. Agora apaga so as que nao vieram na resposta e o upsert so reescreve linha que mudou (preco, preco normal, moeda, url ou cupom). Consequencia: `offers.updated_at` passa a ser "mudou em", nao "conferido em" (ninguem lia). A contagem de ofertas no painel continua sendo as processadas. Medido na primeira rodada: 5.990 ofertas processadas, 0 inserts, 0 deletes, 471 updates.
 - **Jogos parecidos (#93):** cache proprio `jogosParecidos` (1000 entradas, 15 min), limpo junto com o do catalogo depois de cada rodada.
-- **Pendente (#94):** os pools nao definem `statement_timeout`; escolher o valor depois de um dia de `pg_stat_statements`.
+- **Teto de consulta (#94, resolvido em 04/12/2026):** 15 s nos dois pools, ajustavel por `STATEMENT_TIMEOUT_SEGUNDOS` (vazio, invalido ou < 1 = 15). Base: ~48h de `pg_stat_statements` no catalogo (02/12 23:44 a 04/12 23:25 UTC): consulta mais lenta do app 5,7 s, nenhuma do app acima de 15 s; so o `COPY` do backup (ate 24,6 s) passou disso, e ele roda no `pg_dump`, fora do pool. Como foi aplicado (`ConfiguracaoBancoDados`):
+  - **Catalogo (Postgres direto, sem pooler):** `options=-c statement_timeout=15000` na conexao do pool; quem corta e o servidor.
+  - **Supabase (pooler Supavisor em modo transaction):** sem timeout de sessao, de proposito. Nesse modo cada transacao pode cair numa conexao diferente do Postgres, entao `SET statement_timeout`/`connectionInitSql` nao fica na conexao certa (e pode vazar pra de outro cliente), e o `options` de inicio de conexao nao tem garantia de ser repassado. O teto aqui e do driver: `JdbcTemplate.setQueryTimeout(15)`, usado tambem pelos `JdbcClient` (vale pros dois pools). Passado o tempo, o pgjdbc manda um pedido de cancelamento ao servidor.
+  - **Limites:** o timeout do driver depende do pooler repassar o cancelamento (nao testado contra o Supavisor; se nao repassar, a consulta segue no servidor ate o teto do proprio Supabase, mas a aplicacao ja recebeu o erro e solta a conexao). Num `batchUpdate` o teto do driver vale pro lote inteiro (as ofertas vao de 100 em 100, milissegundos cada). Quem cria `JdbcTemplate` proprio fica fora do teto do driver (hoje so o `ProntidaoBanco`, que ja usa 3 s).
+- **Achados da mesma leitura (48h):** o maior consumo total e o "parecidos por id" (33 mil chamadas, media 125 ms, 4.160 s em 48h). Cinco consultas de lista rodam juntas a cada ~5 min com media de ~1,2 s (provavel refresh do cache da home, nao confirmado).
+- **#92 conferido em producao (48h):** 4,2 mi upserts de oferta, so 8,7% gravaram; o `DELETE` das que sumiram apagou 564 ofertas.
 
 ## Seguranca
 
@@ -1355,7 +1361,6 @@ Atualizado em 04/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui 
 | Issue | Assunto | Situacao |
 |---|---|---|
 | #90 | Backups so no disco da propria VM | adiado pelo dono em 02/12 |
-| #94 | `statement_timeout` nos pools | esperar dados do `pg_stat_statements` |
 | #88 | LCP da Home e acessibilidade | a investigar |
 | #79 | Anexo anonimo no Fale conosco | decisao de produto |
 | #81 a #87 | Endurecimentos de baixa prioridade (cache do SSR, token invalido, cursor, readiness, SSRF, alertas, CORS) | a confirmar antes de mexer; #84: bloquear o readiness quebraria deploy e monitoramento |

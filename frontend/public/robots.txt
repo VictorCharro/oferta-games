@@ -10,10 +10,13 @@ Disallow: /admin/
 # IA) chegou a ~13 mil paginas em 2 dias. Google, Bing e os de busca continuam liberados.
 # meta-externalagent (01/12/2026): o robo da Meta fazia ~42 mil paginas por dia (70% do trafego),
 # sem parar. O facebookexternalhit (previa ao compartilhar um link) e outro robo e segue liberado.
+# meta-webindexer (04/12/2026): o outro robo da Meta leu ~35 mil paginas em 02-03/12 e nenhuma
+# visita veio de meta.ai/Facebook/Instagram.
 User-agent: ElevenlabsCrawler
 User-agent: SemrushBot
 User-agent: PetalBot
 User-agent: meta-externalagent
+User-agent: meta-webindexer
 Disallow: /
 
 Sitemap: https://ofertagames.com/sitemap.xml

@@ -42,12 +42,25 @@ import org.springframework.transaction.PlatformTransactionManager;
  */
 @Configuration
 public class ConfiguracaoBancoDados {
+  /**
+   * Teto de cada consulta (issue #94), em segundos. 15 s veio de ~48 h de pg_stat_statements: a
+   * consulta mais lenta do app levou 5,7 s; so o COPY do backup passou disso, e ele roda fora do
+   * pool (pg_dump). Ajustavel por {@code STATEMENT_TIMEOUT_SEGUNDOS} sem recompilar.
+   */
+  static final int TIMEOUT_CONSULTA_PADRAO_SEGUNDOS = 15;
+
+  private static final int TIMEOUT_CONSULTA_SEGUNDOS =
+      lerTimeoutSegundos(System.getenv("STATEMENT_TIMEOUT_SEGUNDOS"));
+
   @Bean
   @Primary
   DataSource fonteDados() {
     // 5 conexoes e o teto que o Supabase free/pooler comporta - nao da pra subir isso sem
     // upgrade de plano.
-    return criarDataSource("DATABASE_URL", "oferta-games-pool", 5);
+    // Sem timeout no servidor aqui: o pooler do Supabase (Supavisor, modo transaction) nao garante
+    // que um SET/options de sessao fique na conexao do Postgres que vai rodar a consulta. O teto
+    // deste pool e o do driver, posto nos JdbcTemplate/JdbcClient abaixo.
+    return criarDataSource("DATABASE_URL", "oferta-games-pool", 5, false);
   }
 
   @Bean
@@ -57,31 +70,31 @@ public class ConfiguracaoBancoDados {
     // (queries da Home concorrentes + jobs de sincronizacao agendados esgotavam o pool em minutos,
     // ver incidente de 2026-09-10: "Connection is not available, request timed out"). 20 da folga
     // real; a VM tem RAM de sobra pra isso.
-    return criarDataSource("CATALOG_DATABASE_URL", "oferta-games-catalogo-pool", 20);
+    return criarDataSource("CATALOG_DATABASE_URL", "oferta-games-catalogo-pool", 20, true);
   }
 
   @Bean
   @Primary
   JdbcClient jdbcClient(DataSource fonteDados) {
-    return JdbcClient.create(fonteDados);
+    return JdbcClient.create(templateComTimeout(fonteDados));
   }
 
   @Bean
   @Qualifier("catalogo")
   JdbcClient jdbcClientCatalogo(@Qualifier("catalogo") DataSource fonteDadosCatalogo) {
-    return JdbcClient.create(fonteDadosCatalogo);
+    return JdbcClient.create(templateComTimeout(fonteDadosCatalogo));
   }
 
   @Bean
   @Primary
   JdbcTemplate jdbcTemplate(DataSource fonteDados) {
-    return new JdbcTemplate(fonteDados);
+    return templateComTimeout(fonteDados);
   }
 
   @Bean
   @Qualifier("catalogo")
   JdbcTemplate jdbcTemplateCatalogo(@Qualifier("catalogo") DataSource fonteDadosCatalogo) {
-    return new JdbcTemplate(fonteDadosCatalogo);
+    return templateComTimeout(fonteDadosCatalogo);
   }
 
   @Bean
@@ -96,7 +109,32 @@ public class ConfiguracaoBancoDados {
     return new DataSourceTransactionManager(fonteDadosCatalogo);
   }
 
-  private static DataSource criarDataSource(String variavelAmbiente, String nomePool, int tamanhoPool) {
+  /**
+   * Timeout do lado do driver ({@code Statement.setQueryTimeout}): passado o tempo, o pgjdbc manda
+   * um pedido de cancelamento ao servidor. Vale pros dois pools, inclusive o do Supabase, onde o
+   * timeout de sessao nao e confiavel por causa do pooler.
+   */
+  private static JdbcTemplate templateComTimeout(DataSource fonteDados) {
+    JdbcTemplate template = new JdbcTemplate(fonteDados);
+    template.setQueryTimeout(TIMEOUT_CONSULTA_SEGUNDOS);
+    return template;
+  }
+
+  /** Valor da variavel em segundos; vazio, invalido ou menor que 1 cai no padrao de 15 s. */
+  static int lerTimeoutSegundos(String valor) {
+    if (valor == null || valor.isBlank()) {
+      return TIMEOUT_CONSULTA_PADRAO_SEGUNDOS;
+    }
+    try {
+      int segundos = Integer.parseInt(valor.trim());
+      return segundos > 0 ? segundos : TIMEOUT_CONSULTA_PADRAO_SEGUNDOS;
+    } catch (NumberFormatException e) {
+      return TIMEOUT_CONSULTA_PADRAO_SEGUNDOS;
+    }
+  }
+
+  private static DataSource criarDataSource(
+      String variavelAmbiente, String nomePool, int tamanhoPool, boolean timeoutNoServidor) {
     String urlBanco = System.getenv(variavelAmbiente);
     if (urlBanco == null || urlBanco.isBlank()) {
       throw new IllegalStateException(variavelAmbiente + " nao configurada");
@@ -117,6 +155,11 @@ public class ConfiguracaoBancoDados {
     // Postgres direto da VM (catalogo) nao usa pooler nenhum, mas manter a mesma flag não tem
     // custo nenhum nele.
     config.addDataSourceProperty("prepareThreshold", "0");
+    if (timeoutNoServidor) {
+      // Postgres direto (sem pooler): o statement_timeout vai no parametro de inicio da conexao e
+      // vale pra conexao inteira. E o servidor que corta, mesmo se o backend travar ou cair.
+      config.addDataSourceProperty("options", "-c statement_timeout=" + TIMEOUT_CONSULTA_SEGUNDOS * 1000);
+    }
     // Detecta conexao presa (nao devolvida ao pool) e loga stack trace de quem pegou ela -
     // adicionado depois do incidente de pool exhaustion de 2026-09-10 pra ter diagnostico
     // concreto se acontecer de novo, em vez de so ver "pool esgotado" sem saber qual codigo
