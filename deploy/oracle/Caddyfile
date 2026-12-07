@@ -1,3 +1,17 @@
+# Cloudflare na frente (07/12/2026): o visitante fala com o Cloudflare e o Cloudflare com a VM, entao
+# o IP que chega aqui e o do Cloudflare. So nas faixas oficiais dele (www.cloudflare.com/ips-v4 e
+# ips-v6, conferidas em 07/12/2026) o Caddy aceita o IP real em CF-Connecting-IP; de qualquer outro
+# endereco (alguem indo direto no IP da VM) o cabecalho e ignorado e vale o IP da conexao, como antes.
+# Os reverse_proxy repassam {client_ip} como X-Forwarded-For unico: o limite de requisicoes do backend
+# (le a ULTIMA entrada) e o Umami (pais/cidade) enxergam a pessoa, nao o Cloudflare. Se o Cloudflare
+# publicar faixas novas, atualizar a lista; sem isso o trafego delas aparece com o IP do Cloudflare.
+{
+    servers {
+        trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+        client_ip_headers CF-Connecting-IP
+    }
+}
+
 # Log de acesso (24/11/2026): o Umami so conta quem executa JavaScript, e um robo que so baixa o HTML
 # era invisivel (em 22/11 um coletor com ~900 paginas/dia so apareceu porque roda JS). Um arquivo por
 # site em /var/log/caddy (volume caddy_logs), girado pelo proprio Caddy a cada 24h (ou aos 20 MB), os
@@ -72,6 +86,9 @@
         # requisicao ja entregue, entao POST/PUT nao correm risco de rodar duas vezes.
         lb_try_duration 25s
         lb_try_interval 500ms
+
+        # IP real do visitante (ver o bloco global no topo).
+        header_up X-Forwarded-For {client_ip}
     }
 }
 
@@ -114,11 +131,15 @@ ofertagames.com {
     # So as duas rotas que o script usa: o painel do Umami fica em stats.ofertagames.com.
     handle /u/script.js {
         uri strip_prefix /u
-        reverse_proxy umami:3000
+        reverse_proxy umami:3000 {
+            header_up X-Forwarded-For {client_ip}
+        }
     }
     handle /u/api/send {
         uri strip_prefix /u
-        reverse_proxy umami:3000
+        reverse_proxy umami:3000 {
+            header_up X-Forwarded-For {client_ip}
+        }
     }
 
     # Contato de seguranca (RFC 9116, issue #75): fica numa pasta com ponto, que o @estatico abaixo (so
@@ -163,6 +184,7 @@ ofertagames.com {
         reverse_proxy frontend:4000 {
             lb_try_duration 25s
             lb_try_interval 500ms
+            header_up X-Forwarded-For {client_ip}
         }
     }
 }
@@ -176,5 +198,7 @@ www.ofertagames.com {
 # apontando pra esta VM) e destino do repasse /u/* da Vercel (ver frontend/vercel.json).
 stats.ofertagames.com {
     encode zstd gzip
-    reverse_proxy umami:3000
+    reverse_proxy umami:3000 {
+        header_up X-Forwarded-For {client_ip}
+    }
 }
