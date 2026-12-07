@@ -1164,6 +1164,14 @@ Relatorio completo em `docs/revisao-performance-backend-2026-12-02.md` (so leitu
 
 ## Seguranca
 
+### Busca com chaves dava 500 (07/12/2026)
+
+`GET /api/games/search?q={search_term_string}` estourava `IllegalArgumentException: Not enough variable values available to expand 'search_term_string'`. O `ClienteItad.buscarJogos` punha o termo do usuario direto no `queryParam`, e o `UriBuilder` trata `{...}` como variavel do template. O texto e o placeholder do `SearchAction` do JSON-LD da home (`/busca?q={search_term_string}`, `frontend/src/app/services/seo.ts`), que robos chamam literalmente; o JSON-LD esta certo e fica. Corrigido:
+
+- **Valor externo em URI sempre como variavel:** `queryParam("title", "{titulo}").build(Map.of(...))`. Assim chaves, `&` e `+` vao codificados (antes `&` e `+` tambem vazavam pra query da ITAD). Mesmo padrao no `buscarInfoJogo` e no `NotificadorWhatsapp` (mensagem pode ter titulo de jogo ou texto de erro). Regra pra codigo novo com `RestClient`: nunca concatenar nem passar dado de fora direto no `queryParam`/`uri(String)`.
+- **Falha da ITAD na busca responde lista vazia** (com aviso no log) em vez de 500, e o termo enviado e o ja normalizado/cortado (`ParametrosPublicos.busca`).
+- Testes: `ClienteItadTest` (reproduz o erro com o codigo antigo) e `ServicoCatalogoTest.falhaNaITADDuranteABuscaRespondeVazioEmVezDeEstourar`.
+
 ### Revisao de seguranca e performance (01/12/2026)
 
 Auditoria de leitura (cabecalhos, codigo do backend/front, compose, VM) mais Lighthouse mobile. Os plugins Claude Security e backend-performance-review foram instalados, mas as skills deles nao carregaram nessa sessao (nem pra um subagente): a analise foi manual. Os achados viraram as issues #72 a #89 (confirmado x "do relatorio do subagente, a confirmar" esta escrito em cada uma).
@@ -1350,7 +1358,7 @@ No frontend a mesma regra vale com TSDoc (`/** ... */`), aplicada principalmente
 
 ## Estado e Proximos Passos
 
-Atualizado em 04/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui fica so o resumo. Item resolvido sai da lista de abertos.
+Atualizado em 07/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui fica so o resumo. Item resolvido sai da lista de abertos.
 
 ### No ar
 

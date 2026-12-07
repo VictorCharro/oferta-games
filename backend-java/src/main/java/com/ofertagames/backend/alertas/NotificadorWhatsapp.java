@@ -4,6 +4,7 @@ import com.ofertagames.backend.comum.LimitePorJanela;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -89,10 +90,12 @@ public class NotificadorWhatsapp {
       try {
         String resposta = restClient.get()
             .uri(uri -> uri.path("/whatsapp.php")
-                .queryParam("phone", telefone)
-                .queryParam("apikey", apiKey)
-                .queryParam("text", mensagem)
-                .build())
+                // Valores como variaveis: a mensagem pode trazer chaves, & ou + (titulo de jogo,
+                // texto de erro) e nao pode ser lida como template de URI.
+                .queryParam("phone", "{phone}")
+                .queryParam("apikey", "{apikey}")
+                .queryParam("text", "{text}")
+                .build(Map.of("phone", telefone, "apikey", apiKey, "text", mensagem)))
             .retrieve()
             .body(String.class);
         if (resposta != null && resposta.toLowerCase().contains("error")) {

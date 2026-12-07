@@ -36,12 +36,18 @@ public class ClienteItad {
         .body(RespostaOfertasItad.class);
   }
 
+  /**
+   * O titulo vem do usuario: vai como variavel de URI ({@code {titulo}}), nunca direto no
+   * template. Direto, um termo com chaves (ex.: {@code {search_term_string}}, o placeholder do
+   * JSON-LD que robos chamam literalmente) era lido como variavel e estourava 500, e {@code &} ou
+   * {@code +} vazavam pra query da ITAD sem codificar.
+   */
   public List<ResultadoBuscaItad> buscarJogos(String titulo) {
     return restClient.get()
         .uri(uri -> uri.path("/games/search/v1")
-            .queryParam("title", titulo)
+            .queryParam("title", "{titulo}")
             .queryParam("limit", 10)
-            .build())
+            .build(Map.of("titulo", titulo)))
         .header("ITAD-API-Key", chaveApi)
         .retrieve()
         .body(new ParameterizedTypeReference<List<ResultadoBuscaItad>>() {});
@@ -85,7 +91,7 @@ public class ClienteItad {
   /** Titulo, slug, tipo e capa de um jogo pelo id da ITAD. */
   public InfoJogoItad buscarInfoJogo(String idItad) {
     return restClient.get()
-        .uri(uri -> uri.path("/games/info/v2").queryParam("id", idItad).build())
+        .uri(uri -> uri.path("/games/info/v2").queryParam("id", "{id}").build(Map.of("id", idItad)))
         .header("ITAD-API-Key", chaveApi)
         .retrieve()
         .body(InfoJogoItad.class);

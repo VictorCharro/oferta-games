@@ -284,6 +284,17 @@ class ServicoCatalogoTest {
     verify(jogos, never()).salvarJogosItad(anyList());
   }
 
+  // 07/12/2026: falha na ITAD durante a busca virava 500 no GET /api/games/search.
+  @Test
+  void falhaNaITADDuranteABuscaRespondeVazioEmVezDeEstourar() {
+    when(jogos.listar(anyInt(), anyInt(), anyString(), anyString(), anyString(), any(), any(), any(), any(), anyList(), any()))
+        .thenReturn(List.of());
+    when(itad.buscarJogos(anyString())).thenThrow(new IllegalArgumentException("Not enough variable values"));
+
+    assertEquals(List.of(), servico.buscarComFallbackItad("{search_term_string}", Regiao.BR));
+    verify(jogos, never()).salvarJogosItad(anyList());
+  }
+
   // Issue #23: a ITAD omite jogo sem preco no Brasil. Antes o lote sem nenhum preco estourava
   // excecao e ninguem era marcado, entao os mesmos jogos voltavam ao topo da fila pra sempre.
   @Test

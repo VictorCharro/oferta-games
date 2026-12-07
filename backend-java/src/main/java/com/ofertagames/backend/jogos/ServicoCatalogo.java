@@ -130,7 +130,15 @@ public class ServicoCatalogo {
       return List.of();
     }
 
-    List<ResultadoBuscaItad> encontrados = Objects.requireNonNullElse(itad.buscarJogos(termo), List.of());
+    // Termo ja normalizado (e cortado no tamanho maximo). Falha da ITAD nao vira 500: a busca e
+    // so um complemento do catalogo local, entao responde vazio e registra o aviso.
+    List<ResultadoBuscaItad> encontrados;
+    try {
+      encontrados = Objects.requireNonNullElse(itad.buscarJogos(normalizado), List.of());
+    } catch (RuntimeException falha) {
+      logger.warn("Busca na ITAD falhou para o termo informado: {}", falha.toString());
+      return List.of();
+    }
     if (encontrados.isEmpty()) {
       buscasSemResultadoItad.put(normalizado, Boolean.TRUE);
       return List.of();
