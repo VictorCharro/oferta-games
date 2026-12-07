@@ -25,6 +25,11 @@ id = "GHSA-qxr8-q827-836c"
 ignoreUntil = 2027-01-10
 reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote; aviso novo de 01/12/2026, CVSS 6.3). Os padroes de 'ignore' do glob nao tem o limite de expansao de chaves e gastam CPU com padrao malicioso; a CLI so avalia padroes da propria maquina de quem desenvolve, nunca entrada de terceiros, e nada disso roda em producao. Correcao so na major 14 do glob. O @angular/cli 22 ja existe (22.3.0), mas e salto de versao major do Angular: avaliar la. Revisar ate 10/01/2027."
 
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-01-10
+reason = "Dependencia de desenvolvimento (glob 13.0.6 via @angular/cli > pacote; aviso novo de 04/12/2026, CVE-2026-144291, CVSS 6.3): padrao 'ignore' absoluto e ignorado quando o caminho root/cwd tem chaves. A CLI so avalia padroes e pastas da propria maquina de quem desenvolve, nunca entrada de terceiros, e nada disso roda em producao. Correcao so no glob 14.0.6 (major), que o pacote do @angular/cli 21 nao declara. Excecao por decisao do dono em 07/12/2026. Revisar ate 10/01/2027."
+
 # tar inteiro (decisao do dono em 02/12/2026): sairam 19 avisos em lote no tar 7.5.22. So 1 tem correcao
 # em 7.x (o lock subiu pra 7.5.24); o resto so no tar 8, major recem-lancada que o pacote/node-gyp do
 # Angular nao aceitam. E dependencia de DESENVOLVIMENTO: nao vai pro navegador nem pro servidor.
