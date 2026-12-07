@@ -28,6 +28,9 @@ import org.springframework.stereotype.Component;
  * Sem essa distincao, um bug que afeta muita gente de uma vez geraria uma rajada de mensagens bem
  * na hora que mais importa saber — e e exatamente esse volume que faz o CallMeBot (nao-oficial,
  * sem SLA) parar de entregar. Ver {@link NotificadorWhatsapp}.
+ *
+ * <p><b>Issue no GitHub (07/12/2026):</b> {@link NotificadorGithub} recebe os mesmos gatilhos e
+ * tambem cada ocorrencia de erro ja ativo (so conta em memoria; comentario espacado la dentro).
  */
 @Component
 public class RegistroErros {
@@ -38,11 +41,13 @@ public class RegistroErros {
 
   private final JdbcClient jdbc;
   private final NotificadorWhatsapp whatsapp;
+  private final NotificadorGithub github;
   private final LimitePorJanela relatosNavegador = new LimitePorJanela(RELATOS_NAVEGADOR_POR_HORA, Duration.ofHours(1));
 
-  RegistroErros(JdbcClient jdbc, NotificadorWhatsapp whatsapp) {
+  RegistroErros(JdbcClient jdbc, NotificadorWhatsapp whatsapp, NotificadorGithub github) {
     this.jdbc = jdbc;
     this.whatsapp = whatsapp;
+    this.github = github;
   }
 
   /**
@@ -88,7 +93,12 @@ public class RegistroErros {
           .param("assinatura", assinatura).param("pagina", cortar(pagina, 300)).param("ua", cortar(userAgent, 300))
           .update();
       if (atualizadas > 0) {
-        if (Boolean.TRUE.equals(estavaResolvido)) whatsapp.avisarErroReaberto(origem, msg, pagina);
+        if (Boolean.TRUE.equals(estavaResolvido)) {
+          whatsapp.avisarErroReaberto(origem, msg, pagina);
+          github.erroReaberto(origem, assinatura, msg, det, pagina);
+        } else {
+          github.ocorrencia(origem, assinatura, msg, det, pagina);
+        }
         return;
       }
       long distintos = jdbc.sql("SELECT count(*) FROM app_errors").query(Long.class).single();
@@ -102,6 +112,7 @@ public class RegistroErros {
           .param("pagina", cortar(pagina, 300)).param("ua", cortar(userAgent, 300))
           .update();
       whatsapp.avisarErroNovo(origem, msg, pagina);
+      github.erroNovo(origem, assinatura, msg, det, pagina);
     } catch (RuntimeException falha) {
       logger.warn("Nao foi possivel registrar erro de {}: {}", origem, falha.toString());
     }

@@ -68,6 +68,14 @@ app:
     whatsapp:
       telefone: ${ALERTA_WHATSAPP_TELEFONE:}
       apikey: ${ALERTA_WHATSAPP_APIKEY:}
+    # Issue no GitHub (label "erro") por erro novo/reaberto, com comentario espacado se continuar
+    # (ver erros.NotificadorGithub). Token fine-grained so com Issues: Read and write. Vazio desliga.
+    github:
+      token: ${GITHUB_ISSUES_TOKEN:}
+      repositorio: ${GITHUB_ISSUES_REPO:VictorCharro/oferta-games}
+      label: ${GITHUB_ISSUES_LABEL:erro}
+      # Origens do RegistroErros que viram issue: "servidor" (500 do backend) e/ou "navegador".
+      origens: ${GITHUB_ISSUES_ORIGENS:servidor}
   # Estatisticas de acesso (Umami na VM, aba "Acessos" do admin). URL interna do container, usuario
   # so-leitura e id do site no Umami. Vazio desliga a aba sem quebrar nada. Ver acessos.ClienteUmami.
   umami:

@@ -40,7 +40,7 @@ class RegistroErrosAvisoTest {
         .thenReturn(0);
     when(sqlContendo(jdbc, "SELECT count(*)").query(Long.class).single()).thenReturn(0L);
 
-    new RegistroErros(jdbc, whatsapp).registrar("backend", "Falha nova", null, "/jogo/x", null);
+    new RegistroErros(jdbc, whatsapp, mock(NotificadorGithub.class)).registrar("backend", "Falha nova", null, "/jogo/x", null);
 
     verify(whatsapp).avisarErroNovo("backend", "Falha nova", "/jogo/x");
     verify(whatsapp, never()).avisarErroReaberto(any(), any(), any());
@@ -56,7 +56,7 @@ class RegistroErrosAvisoTest {
     when(sqlContendo(jdbc, "UPDATE app_errors").param(anyString(), any()).param(anyString(), any()).param(anyString(), any()).update())
         .thenReturn(1);
 
-    new RegistroErros(jdbc, whatsapp).registrar("backend", "Falha conhecida", null, "/jogo/x", null);
+    new RegistroErros(jdbc, whatsapp, mock(NotificadorGithub.class)).registrar("backend", "Falha conhecida", null, "/jogo/x", null);
 
     verifyNoInteractions(whatsapp);
   }
@@ -70,7 +70,7 @@ class RegistroErrosAvisoTest {
     when(sqlContendo(jdbc, "UPDATE app_errors").param(anyString(), any()).param(anyString(), any()).param(anyString(), any()).update())
         .thenReturn(1);
 
-    new RegistroErros(jdbc, whatsapp).registrar("backend", "Falha que voltou", null, "/jogo/x", null);
+    new RegistroErros(jdbc, whatsapp, mock(NotificadorGithub.class)).registrar("backend", "Falha que voltou", null, "/jogo/x", null);
 
     verify(whatsapp).avisarErroReaberto("backend", "Falha que voltou", "/jogo/x");
     verify(whatsapp, never()).avisarErroNovo(any(), any(), any());
@@ -83,7 +83,7 @@ class RegistroErrosAvisoTest {
     when(sqlContendo(jdbc, "SELECT resolved_at IS NOT NULL").param(anyString(), any()).query(Boolean.class).optional())
         .thenThrow(new RuntimeException("banco fora do ar"));
 
-    new RegistroErros(jdbc, whatsapp).registrar("backend", "Falha", null, "/x", null);
+    new RegistroErros(jdbc, whatsapp, mock(NotificadorGithub.class)).registrar("backend", "Falha", null, "/x", null);
 
     verifyNoInteractions(whatsapp);
   }

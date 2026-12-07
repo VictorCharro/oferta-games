@@ -111,6 +111,8 @@ O `Dockerfile` faz o build Maven em imagem Java 21 e inicia o JAR com limite de 
 | `SYNC_SECRET_KEY` | sim para endpoint legado | Protege `POST /api/sync` |
 | `ALERTA_WHATSAPP_TELEFONE` | nao | Numero com DDI que RECEBE o aviso de erro (CallMeBot) — ver "Quando algo cair" |
 | `ALERTA_WHATSAPP_APIKEY` | nao | Apikey do CallMeBot pareada com esse numero — ver "Quando algo cair" |
+| `GITHUB_ISSUES_TOKEN` | nao | Token fine-grained (so Issues: Read and write no repo) que abre issue `erro` por erro novo; vazio desliga — ver "Quando algo cair" |
+| `GITHUB_ISSUES_REPO`, `GITHUB_ISSUES_LABEL`, `GITHUB_ISSUES_ORIGENS` | nao | Padrao `VictorCharro/oferta-games`, `erro` e `servidor` (use `servidor,navegador` pra incluir erros do navegador) |
 | `PORT` | nao | Padrao `8080`; o `compose.yml` da VM define `PORT=8080` |
 
 Nunca colocar essas variaveis no Git ou em arquivos do frontend.
@@ -261,6 +263,11 @@ O site era 100% CSR (client-side rendering): o servidor mandava um HTML quase va
   - **Falha de qualquer job de coleta** (o mesmo `estado.falhar` que grava `ultimo_erro` em `coleta_status`) — sempre avisa, e um evento raro por natureza.
   - **Erro de runtime**, em `RegistroErros.registrar` — so na **primeira ocorrencia** de uma assinatura nova, ou quando uma ja marcada como resolvida **reabre**. Nunca em toda ocorrencia de um erro ja ativo (isso so incrementa o contador, ja visivel na aba Erros): um bug que afeta muita gente de uma vez geraria uma rajada de mensagens bem na hora que mais importa, e e exatamente esse volume que faz o CallMeBot parar de entregar.
   - Teto proprio de 20 avisos/hora (`LimitePorJanela`, independente do teto de relatos do navegador), acima disso so loga. Desligado por padrao (`ALERTA_WHATSAPP_TELEFONE`/`ALERTA_WHATSAPP_APIKEY` vazios em `deploy/oracle/.env`, ver `.env.example`) — nunca bloqueia nem atrasa quem chama, roda em thread propria.
+- **Issue no GitHub por erro (07/12/2026)**: `erros.NotificadorGithub` abre uma issue com a label `erro` pra cada erro novo do backend (origem `servidor`, os mesmos 500 da aba Erros; 4xx, 404 e cliente que desconectou continuam fora, ver `ObservadorExcecoes`). Usa a mesma assinatura da aba Erros: titulo `[ERRO] Tipo: mensagem [12 hex da assinatura]`, e e por esse marcador que a issue e achada de novo (lista as issues da label uma vez por processo e guarda em memoria).
+  - Primeira ocorrencia cria a issue. Erro ja aberto nao gera nada por ocorrencia: so conta em memoria e comenta a contagem no maximo 1x a cada 24h. Issue fechada que volta a ocorrer e reaberta com comentario; erro marcado como resolvido no admin que volta comenta na issue aberta.
+  - Nunca atrapalha a requisicao: fila de uma thread (100 tarefas, cheia descarta), falha vira log. Freios: 30 chamadas/hora, 10 issues novas/hora e 30/dia, pausa de 30 min depois de 3 falhas seguidas (401 = token vencido, 403/404 = sem permissao ou repo errado, dito no log).
+  - Sem dado pessoal: mensagem, pilha (so linhas do projeto) e rota passam por `NotificadorGithub.limpar` (e-mail, IPv4/IPv6, Bearer, JWT, `token=`/`apikey=`/`senha=`..., UUID, SteamID e tokens longos viram marcador) e sao cortadas; sem user-agent, cabecalho ou query string.
+  - **Passo manual pra ligar (dono):** 1) criar a label `erro` no repositorio (Issues > Labels > New label, ou `gh label create erro --color B60205 --description "Erro registrado pelo backend"`); sem ela o GitHub descarta a label em silencio e o log avisa. 2) GitHub > Settings > Developer settings > Fine-grained tokens > Generate: Repository access "Only select repositories" = `oferta-games`, Permissions > Repository > Issues = Read and write (Metadata read entra sozinho), validade de ate 1 ano (anotar a data pra renovar). 3) Na VM: `nano /opt/oferta-games/deploy/oracle/.env` (pasta do compose) e adicionar `GITHUB_ISSUES_TOKEN=github_pat_...`. 4) Recriar o backend pra ler o `.env` (o proximo deploy pelo CI ja faz). Desligar = apagar a linha. O token nunca vai pro Git.
 - **Front caindo (25/11/2026):** o monitoramento passou a vigiar o container `oferta-games-frontend`: parado, ausente, `unhealthy` ou **reiniciado sozinho nas ultimas 24h** (com a contagem de `heap out of memory` no log). Antes ele so abria o site de fora e, como o Docker religa o container sozinho, o vazamento de memoria passou sem alerta. O agendamento do GitHub atrasa e pula rodadas (na pratica ~2 por dia, ate 14h de intervalo), por isso a janela de 24h. Publicar o front recria o container e zera a contagem.
 
 ## Coletas e Atualizacao de Catalogo
@@ -1369,7 +1376,7 @@ Atualizado em 07/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui 
 - Contas (Supabase Auth), Jogos Monitorados com meta e notificacao, perfis publicos com blocos, colecoes, favoritos e platinados, Steam e Xbox.
 - Recuperacao de senha, exclusao de conta, Privacidade e Termos, denuncia e bloqueio de perfil, Fale conosco com anexos e resposta no site.
 - Admin: coletas, moderacao, mensagens, erros e acessos (Umami).
-- Operacao: VM Oracle unica (blue-green no backend), CI antes do deploy, auditoria OSV, monitoramento com issue de alerta, aviso por WhatsApp, backup diario, log de acesso e bloqueio de robos.
+- Operacao: VM Oracle unica (blue-green no backend), CI antes do deploy, auditoria OSV, monitoramento com issue de alerta, issue `erro` automatica por erro novo do backend (liga com `GITHUB_ISSUES_TOKEN`), aviso por WhatsApp, backup diario, log de acesso e bloqueio de robos.
 - Migracao concluida: Render e Vercel nao sao mais usados, e so existe o projeto Supabase `oferta-games-sp`.
 
 ### Aberto (issues do GitHub)
