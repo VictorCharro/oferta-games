@@ -4,9 +4,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.BindException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
@@ -45,6 +48,10 @@ class ObservadorExcecoes implements HandlerExceptionResolver {
     if (erro instanceof ResponseStatusException status) return status.getStatusCode().is5xxServerError();
     if (erro instanceof ErrorResponse resposta) return resposta.getStatusCode().is5xxServerError();
     if (erro instanceof AsyncRequestNotUsableException) return false;
+    // Entrada invalida do visitante (?page=abc, corpo JSON quebrado): o Spring responde 400, mas
+    // essas excecoes nao implementam ErrorResponse. Sem este filtro, todo scanner viraria issue.
+    if (erro instanceof TypeMismatchException || erro instanceof HttpMessageNotReadableException
+        || erro instanceof BindException) return false;
     String nome = erro.getClass().getSimpleName();
     return !nome.equals("ClientAbortException") && !nome.equals("MaxUploadSizeExceededException");
   }
