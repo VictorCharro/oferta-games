@@ -12,6 +12,10 @@ Disallow: /admin/
 # sem parar. O facebookexternalhit (previa ao compartilhar um link) e outro robo e segue liberado.
 # meta-webindexer (04/12/2026): o outro robo da Meta leu ~35 mil paginas em 02-03/12 e nenhuma
 # visita veio de meta.ai/Facebook/Instagram.
+# ClaudeBot (08/12/2026): o robo de coleta da Anthropic pediu ~94 mil paginas em uma madrugada
+# (~5 por segundo) e saturou a VM; deu timeout no banco e o site respondeu 503. Claude-User e
+# Claude-SearchBot (visita pedida por uma pessoa e busca) sao outros robos e seguem liberados.
+User-agent: ClaudeBot
 User-agent: ElevenlabsCrawler
 User-agent: SemrushBot
 User-agent: PetalBot
