@@ -75,19 +75,20 @@ public class RepositorioJogos {
    * Pagina do catalogo, ja com o menor preco e a loja correspondente. Usada pelo Catalogo (scroll
    * infinito), pela pagina Mais Vendidos e pela busca com filtro.
    *
-   * <p><b>Custo:</b> a query junta {@code games} com {@code offers} e agrega o catalogo inteiro
-   * antes de aplicar {@code LIMIT}, entao o custo e praticamente o mesmo para qualquer pagina
-   * (~500ms no banco, medido com 110k jogos). O cache de 10 min
-   * ({@link ConfiguracaoCache#CACHE_CATALOGO}) e o que segura isso hoje — mas a chave inclui
-   * <i>todos</i> os parametros, entao cada combinacao de filtro/pagina paga o custo cheio uma vez.
-   * Ver issue #3.
+   * <p><b>Custo:</b> dois caminhos. Ordenacao {@code rank}/{@code popularity} sem filtro de preco
+   * nem busca escolhe a pagina so por {@code games} ({@link #sqlPrePaginado}, ~30 ms). O resto
+   * ({@code discount}, {@code price_asc}, {@code price_desc}, filtro de preco/desconto, busca)
+   * precisa da melhor oferta de <i>todo</i> jogo que passa nos filtros antes do {@code LIMIT}
+   * ({@link #sqlMelhorOferta}, ~0,7-1 s na VM, igual pra qualquer pagina). O cache de 10 min
+   * ({@link ConfiguracaoCache#CACHE_CATALOGO}) segura isso — mas a chave inclui <i>todos</i> os
+   * parametros, entao cada combinacao de filtro/pagina paga o custo cheio uma vez. Ver issue #3.
    *
-   * <p><b>O que depende do agregado</b> (relevante pra qualquer tentativa de pre-paginar em
-   * {@code games} antes do join):
+   * <p><b>O que depende da melhor oferta</b> (relevante pra qualquer tentativa de pre-paginar em
+   * {@code games}):
    *
    * <ul>
-   *   <li>{@code precoMinimo}, {@code precoMaximo} e {@code descontoMinimo} viram {@code HAVING}
-   *       sobre {@code MIN(o.price)}/{@code (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1]} — ver {@code filtroPreco}.</li>
+   *   <li>{@code precoMinimo}, {@code precoMaximo} e {@code descontoMinimo} filtram sobre
+   *       {@code m.min_price}/{@code m.regular_price} — ver {@code filtroPreco}.</li>
    *   <li>As ordenacoes {@code discount}, {@code price_asc} e {@code price_desc} tambem, e a
    *       padrao ({@code rank}) parcialmente — ver {@code ordenarPor}.</li>
    *   <li>So {@code popularity} ordena exclusivamente por colunas de {@code games}.</li>
@@ -157,25 +158,7 @@ public class RepositorioJogos {
         END ASC, length(g.title) ASC, """;
     String sql = prePaginado
         ? sqlPrePaginado(ordenacao, filtrosDeJogo, filtrosDeOferta)
-        : """
-            SELECT
-              g.slug,
-              g.title,
-              g.cover_url AS cover_url,
-              g.is_dlc AS is_dlc,
-              MIN(o.price) AS min_price,
-              (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
-              (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
-              (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
-            FROM games g
-            LEFT JOIN offers o ON o.game_id = g.id %s
-            WHERE 1=1
-            %s
-            GROUP BY g.id, g.slug, g.title, g.cover_url, g.is_dlc
-            %s
-            ORDER BY %s
-            LIMIT :tamanho OFFSET :deslocamento
-            """.formatted(filtrosDeOferta, filtrosDeJogo, filtroPreco, ordemRelevancia + ordenarPor(ordenacao));
+        : sqlMelhorOferta(filtrosDeOferta, filtrosDeJogo, filtroPreco, ordemRelevancia + ordenarPor(ordenacao));
 
     var comando = jdbc.sql(sql).param("tamanho", tamanho).param("deslocamento", deslocamento);
     if (prePaginado) {
@@ -217,7 +200,7 @@ public class RepositorioJogos {
   /**
    * Se da pra escolher a pagina olhando so {@code games}, sem agregar o catalogo inteiro.
    *
-   * <p>Impedem: filtros de preco/desconto (viram {@code HAVING} sobre o agregado) e as ordenacoes
+   * <p>Impedem: filtros de preco/desconto (olham a melhor oferta de cada jogo) e as ordenacoes
    * que dependem do preco. Ver {@code filtroPreco} e {@code ordenarPor}.
    */
   private static boolean podePrePaginar(String ordenacao, Double precoMinimo, Double precoMaximo, Double descontoMinimo) {
@@ -226,6 +209,74 @@ public class RepositorioJogos {
       case "discount", "price_asc", "price_desc" -> false;
       default -> true;
     };
+  }
+
+  /**
+   * Caminho que nao da pra pre-paginar (ordenacao por preco/desconto, filtro de preco ou busca):
+   * escolhe a melhor oferta de cada jogo <b>antes</b> de juntar com {@code games}.
+   *
+   * <p>A versao anterior fazia {@code games LEFT JOIN offers} + {@code GROUP BY} com
+   * {@code ARRAY_AGG(... ORDER BY)}: ordenava todas as linhas do join carregando colunas largas
+   * ({@code title}, {@code cover_url}, {@code slug}) e espalhava isso em 2 workers paralelos — na VM
+   * de 1 vCPU, 10-16 MB de sort em disco por worker. Com a VM calma era ~1 s; sob rajada, passava
+   * dos 15 s do {@code statement_timeout} (07/12/2026, ver doc.md).
+   *
+   * <p>Aqui:
+   *
+   * <ol>
+   *   <li>{@code melhor_oferta} pega, por jogo, a oferta de menor preco (empate: menor {@code id})
+   *       so com colunas estreitas ({@code game_id, id, price, regular_price}). Mesma escolha do
+   *       {@code MIN(price)} + {@code ARRAY_AGG(... ORDER BY price ASC NULLS LAST, id ASC)[1]}
+   *       antigo. {@code MATERIALIZED} de proposito: sem ele o planejador empurrava a CTE pra dentro
+   *       dos workers paralelos e <i>cada</i> worker refazia o sort das ~170 mil ofertas (medido:
+   *       2,1 s contra 1,0 s);</li>
+   *   <li>jogo sem oferta continua saindo, com preco nulo, pelo {@code LEFT JOIN};</li>
+   *   <li>filtros de preco/desconto viram {@code WHERE} sobre {@code m.min_price}/
+   *       {@code m.regular_price} (nulo nao passa, igual ao {@code HAVING} antigo);</li>
+   *   <li>{@code store_name}/{@code url} so sao buscados pela chave primaria depois do
+   *       {@code LIMIT/OFFSET}, para as linhas da pagina. Subconsulta na lista do {@code SELECT}
+   *       nao servia: rodava tambem pras linhas puladas pelo {@code OFFSET} (4.004 buscas na pagina
+   *       167) e a estimativa de custo inflada ligava o JIT (+450 ms). {@code numerada} guarda a
+   *       posicao de cada linha na ordem da pagina ({@code pagina} e um subselect ordenado lido
+   *       direto, sem join no meio) pra ordem sobreviver ao join final.</li>
+   * </ol>
+   *
+   * <p>Os filtros de oferta entram na CTE exatamente como entravam no {@code ON} do join antigo.
+   */
+  private static String sqlMelhorOferta(String filtrosDeOferta, String filtrosDeJogo, String filtroPreco, String ordem) {
+    return """
+        WITH melhor_oferta AS MATERIALIZED (
+          SELECT DISTINCT ON (o.game_id) o.game_id, o.id AS oferta_id, o.price AS min_price, o.regular_price
+          FROM offers o
+          WHERE 1=1 %s
+          ORDER BY o.game_id, o.price ASC NULLS LAST, o.id ASC
+        ),
+        pagina AS (
+          SELECT g.slug, g.title, g.cover_url, g.is_dlc, m.min_price, m.regular_price, m.oferta_id
+          FROM games g
+          LEFT JOIN melhor_oferta m ON m.game_id = g.id
+          WHERE 1=1
+          %s
+          %s
+          ORDER BY %s
+          LIMIT :tamanho OFFSET :deslocamento
+        ),
+        numerada AS (
+          SELECT p.*, ROW_NUMBER() OVER () AS posicao FROM pagina p
+        )
+        SELECT
+          n.slug,
+          n.title,
+          n.cover_url,
+          n.is_dlc,
+          n.min_price,
+          n.regular_price,
+          oe.store_name,
+          oe.url
+        FROM numerada n
+        LEFT JOIN offers oe ON oe.id = n.oferta_id
+        ORDER BY n.posicao
+        """.formatted(filtrosDeOferta, filtrosDeJogo, filtroPreco, ordem);
   }
 
   /**
@@ -1894,35 +1945,43 @@ public class RepositorioJogos {
     return condicao;
   }
 
+  /** Menor preco do jogo, vindo de {@code melhor_oferta} (ver {@link #sqlMelhorOferta}). */
+  private static final String PRECO = "m.min_price";
+  /** Preco normal da mesma oferta do menor preco (mesma loja e regiao). */
+  private static final String PRECO_NORMAL = "m.regular_price";
+  private static final String DESCONTO = "ROUND((1 - " + PRECO + " / NULLIF(" + PRECO_NORMAL + ", 0)) * 100)";
+  /** Desconto real: abaixo de 99% do preco normal (a folga evita tratar ruido de cambio como promocao). */
+  private static final String TEM_DESCONTO_REAL = PRECO + " IS NOT NULL AND " + PRECO_NORMAL + " IS NOT NULL AND "
+      + PRECO + " < " + PRECO_NORMAL + " * 0.99";
+
   /**
-   * Monta a clausula {@code HAVING} dos filtros de preco/desconto.
+   * Condicoes dos filtros de preco/desconto, para o {@code WHERE} de {@link #sqlMelhorOferta}.
    *
-   * <p>E {@code HAVING} e nao {@code WHERE} porque as tres condicoes olham o agregado das ofertas
-   * ({@code MIN(price)}, {@code MAX(regular_price)}), que so existe depois do {@code GROUP BY}.
-   * Consequencia pratica: com qualquer um desses filtros ativo nao da pra escolher a pagina
-   * olhando so {@code games} — a linha precisa ser agregada antes de se saber se entra.
+   * <p>Olham a melhor oferta do jogo ({@code m.min_price}/{@code m.regular_price}), que so existe
+   * depois de escolher a oferta de cada jogo — por isso, com qualquer um desses filtros ativo, nao
+   * da pra escolher a pagina olhando so {@code games} (ver {@link #podePrePaginar}). Jogo sem oferta
+   * tem preco nulo e nao passa em nenhum deles.
    *
    * @return string vazia quando nenhum filtro foi informado (nao filtrar)
    */
   private static String filtroPreco(Double precoMinimo, Double precoMaximo, Double descontoMinimo) {
     List<String> condicoes = new java.util.ArrayList<>();
-    if (precoMinimo != null) condicoes.add("MIN(o.price) >= :precoMinimo");
-    if (precoMaximo != null) condicoes.add("MIN(o.price) <= :precoMaximo");
-    if (descontoMinimo != null) {
-      condicoes.add("ROUND((1 - MIN(o.price) / NULLIF((ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1], 0)) * 100) >= :descontoMinimo");
-    }
-    return condicoes.isEmpty() ? "" : "HAVING " + String.join(" AND ", condicoes);
+    if (precoMinimo != null) condicoes.add(PRECO + " >= :precoMinimo");
+    if (precoMaximo != null) condicoes.add(PRECO + " <= :precoMaximo");
+    if (descontoMinimo != null) condicoes.add(DESCONTO + " >= :descontoMinimo");
+    return condicoes.isEmpty() ? "" : "AND " + String.join(" AND ", condicoes);
   }
 
   /**
    * Traduz a ordenacao pedida em {@code ORDER BY}.
    *
-   * <p>Quais dependem do agregado das ofertas (e portanto impedem escolher a pagina so por
+   * <p>Usa as colunas de {@code melhor_oferta} ({@link #sqlMelhorOferta}). Quais dependem da melhor
+   * oferta (e portanto impedem escolher a pagina so por
    * {@code games}):
    *
    * <table border="1">
    *   <caption>Dependencia de agregado por ordenacao</caption>
-   *   <tr><th>ordenacao</th><th>depende de MIN/MAX das ofertas?</th></tr>
+   *   <tr><th>ordenacao</th><th>depende da melhor oferta?</th></tr>
    *   <tr><td>{@code popularity}</td><td>nao — so {@code g.rank}, {@code g.id}</td></tr>
    *   <tr><td>{@code rank} (padrao)</td><td>parcialmente — ver abaixo</td></tr>
    *   <tr><td>{@code discount}</td><td>sim</td></tr>
@@ -1932,34 +1991,21 @@ public class RepositorioJogos {
    * <p>A ordenacao padrao promove pro topo os jogos com {@code rank <= 200} que estejam com
    * desconto real (menor preco abaixo de 99% do preco normal — a folga de 1% evita tratar ruido de
    * conversao cambial como promocao), ordenados por maior desconto; o resto sai por
-   * {@code rank}. Ou seja: ela precisa do agregado <b>apenas</b> para decidir a fatia de ate 200
+   * {@code rank}. Ou seja: ela precisa da melhor oferta <b>apenas</b> para decidir a fatia de ate 200
    * jogos do topo — da metade pra baixo e ordenacao pura de {@code games}.
    */
   private static String ordenarPor(String ordenacao) {
     return switch (ordenacao) {
-      case "discount" -> "ROUND((1 - MIN(o.price) / NULLIF((ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1], 0)) * 100) DESC NULLS LAST, g.rank ASC NULLS LAST";
-      case "price_asc" -> "MIN(o.price) ASC NULLS LAST";
-      case "price_desc" -> "MIN(o.price) DESC NULLS LAST";
+      case "discount" -> DESCONTO + " DESC NULLS LAST, g.rank ASC NULLS LAST";
+      case "price_asc" -> PRECO + " ASC NULLS LAST";
+      case "price_desc" -> PRECO + " DESC NULLS LAST";
       case "popularity" -> "g.rank ASC NULLS LAST, g.id ASC";
       default -> """
-          CASE
-            WHEN g.rank <= 200
-              AND MIN(o.price) IS NOT NULL
-              AND (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] IS NOT NULL
-              AND MIN(o.price) < (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] * 0.99
-            THEN 0 ELSE 1
-          END ASC,
-          CASE
-            WHEN g.rank <= 200
-              AND MIN(o.price) IS NOT NULL
-              AND (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] IS NOT NULL
-              AND MIN(o.price) < (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] * 0.99
-            THEN ROUND((1 - MIN(o.price) / NULLIF((ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1], 0)) * 100)
-            ELSE NULL
-          END DESC NULLS LAST,
+          CASE WHEN g.rank <= 200 AND %1$s THEN 0 ELSE 1 END ASC,
+          CASE WHEN g.rank <= 200 AND %1$s THEN %2$s ELSE NULL END DESC NULLS LAST,
           g.rank ASC NULLS LAST,
           g.id ASC
-          """;
+          """.formatted(TEM_DESCONTO_REAL, DESCONTO);
     };
   }
 
