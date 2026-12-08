@@ -7,6 +7,7 @@ import {
 import express from 'express';
 import { join } from 'node:path';
 import { CacheHtmlSsr, EstadoCache, RespostaCache } from './app/configuracao/cache-html-ssr';
+import { LimiteRenderizacao, RenderizacaoRecusada } from './app/configuracao/limite-renderizacao';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -102,36 +103,59 @@ app.get('/healthz', (_req, res) => {
  * seguindo o Cache-Control de cada rota (app.routes.server.ts). 128 MB de HTML guardado, alem do
  * heap do Node; o container tem mem_limit proprio no compose.
  */
-const cacheHtml = new CacheHtmlSsr(128 * 1024 * 1024, Date.now, (chave, erro) =>
-  console.warn(`Falha ao renovar ${chave} em segundo plano; mantida a copia anterior.`, erro),
-);
+const cacheHtml = new CacheHtmlSsr(128 * 1024 * 1024, Date.now, (chave, erro) => {
+  // Renovacao recusada pelo limite e esperada sob carga: a copia anterior segue valendo, sem log.
+  if (erro instanceof RenderizacaoRecusada) return;
+  console.warn(`Falha ao renovar ${chave} em segundo plano; mantida a copia anterior.`, erro);
+});
+
+/** So renderizacao passa por aqui; o que sai do cache nao custa nada e nao e limitado. */
+const limite = new LimiteRenderizacao();
+
+/** 429 pro robo, 503 pra pessoa que nao conseguiu vaga. Nunca vai pra cache nenhum. */
+function responderRecusa(res: express.Response, recusa: RenderizacaoRecusada): void {
+  res.status(recusa.status);
+  res.setHeader('Retry-After', String(recusa.segundos));
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('html').send(
+    '<!doctype html><meta charset="utf-8">' +
+      (recusa.status === 503 ? `<meta http-equiv="refresh" content="${recusa.segundos}">` : '') +
+      '<title>Oferta Games</title><p>Muitos acessos agora. Tente de novo em instantes.</p>',
+  );
+}
 
 /**
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
+  const userAgent = req.headers['user-agent'];
+  const falhar = (erro: unknown) =>
+    erro instanceof RenderizacaoRecusada ? responderRecusa(res, erro) : next(erro);
+
   // So GET entra no cache; o resto (e qualquer erro de render) segue o caminho original.
   if (req.method !== 'GET') {
-    angularApp
-      .handle(req)
+    limite
+      .executar(userAgent, () => angularApp.handle(req))
       .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
-      .catch(next);
+      .catch(falhar);
     return;
   }
 
   let semResposta = false;
-  const renderizar = async (): Promise<RespostaCache> => {
-    const response = await angularApp.handle(req);
-    if (!response) {
-      semResposta = true;
-      return { status: 404, cabecalhos: [], corpo: new Uint8Array() };
-    }
-    return {
-      status: response.status,
-      cabecalhos: [...response.headers.entries()],
-      corpo: new Uint8Array(await response.arrayBuffer()),
-    };
-  };
+  const renderizar = (): Promise<RespostaCache> =>
+    limite.executar(userAgent, async () => {
+      const response = await angularApp.handle(req);
+      if (!response) {
+        semResposta = true;
+        return { status: 404, cabecalhos: [], corpo: new Uint8Array() };
+      }
+      return {
+        status: response.status,
+        cabecalhos: [...response.headers.entries()],
+        // O corpo e lido dentro da vaga: e aqui que a renderizacao termina de fato.
+        corpo: new Uint8Array(await response.arrayBuffer()),
+      };
+    });
 
   cacheHtml
     .obter(req.originalUrl, renderizar)
@@ -150,7 +174,7 @@ app.use((req, res, next) => {
       res.setHeader('X-Cache', estado);
       res.end(resposta.corpo);
     })
-    .catch(next);
+    .catch(falhar);
 });
 
 /**
