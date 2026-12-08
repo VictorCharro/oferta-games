@@ -19,9 +19,11 @@ import { GameService, GameSummary } from '../../services/game';
 import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { AdminAcessos } from './acessos/admin-acessos';
+import { AdminUsuarios } from './usuarios/admin-usuarios';
+import { AdminSaude } from './saude/admin-saude';
 
-type Aba = 'geral' | 'acessos' | 'moderacao' | 'mensagens' | 'erros' | 'coleta' | 'ferramentas';
-type GrupoColeta = 'precos-steam' | 'detalhes-conquistas' | 'instant-gaming';
+type Aba = 'geral' | 'acessos' | 'usuarios' | 'saude' | 'moderacao' | 'mensagens' | 'erros' | 'coleta' | 'ferramentas';
+type GrupoColeta = 'itad' | 'steam' | 'catalogo' | 'instant-gaming';
 type FiltroMensagem = 'todas' | MensagemContato['tipo'] | 'lidas';
 
 interface CartaoColeta {
@@ -47,7 +49,7 @@ interface ItemAtencao {
   acao: string;
 }
 
-const ABAS: Aba[] = ['geral', 'acessos', 'moderacao', 'mensagens', 'erros', 'coleta', 'ferramentas'];
+const ABAS: Aba[] = ['geral', 'acessos', 'usuarios', 'saude', 'moderacao', 'mensagens', 'erros', 'coleta', 'ferramentas'];
 
 /**
  * Painel de administracao (/admin/coleta): resumo no topo e abas por area — visao geral,
@@ -56,7 +58,7 @@ const ABAS: Aba[] = ['geral', 'acessos', 'moderacao', 'mensagens', 'erros', 'col
  */
 @Component({
   selector: 'app-admin-coleta',
-  imports: [CommonModule, FormsModule, AbasDeslizantes, EntradaAnimada, AdminAcessos],
+  imports: [CommonModule, FormsModule, AbasDeslizantes, EntradaAnimada, AdminAcessos, AdminUsuarios, AdminSaude],
   templateUrl: './admin-coleta.html',
   styleUrl: './admin-coleta.scss',
 })
@@ -71,6 +73,8 @@ export class AdminColeta implements OnInit, OnDestroy {
   readonly abas: Array<{ id: Aba; rotulo: string }> = [
     { id: 'geral', rotulo: 'Visão geral' },
     { id: 'acessos', rotulo: 'Acessos' },
+    { id: 'usuarios', rotulo: 'Usuários' },
+    { id: 'saude', rotulo: 'Saúde' },
     { id: 'moderacao', rotulo: 'Moderação' },
     { id: 'mensagens', rotulo: 'Mensagens' },
     { id: 'erros', rotulo: 'Erros' },
@@ -102,7 +106,7 @@ export class AdminColeta implements OnInit, OnDestroy {
   };
 
   // Coleta
-  grupoColeta: GrupoColeta = 'precos-steam';
+  grupoColeta: GrupoColeta = 'itad';
   disparando: TipoColeta | null = null;
 
   // Ferramentas
@@ -477,12 +481,12 @@ export class AdminColeta implements OnInit, OnDestroy {
 
   private todasColetas(dados: StatusAdministrativoColeta): CartaoColeta[] {
     return [
-      { titulo: 'Preços ITAD', tipo: 'precos', coleta: dados.precos },
-      { titulo: 'Metadados Steam', tipo: 'steam', coleta: dados.steam },
-      { titulo: 'Descoberta de jogos novos', tipo: 'descoberta', coleta: dados.descoberta },
-      { titulo: 'Ranking de popularidade', tipo: 'ranking', coleta: dados.ranking },
-      { titulo: 'Detalhes do jogo', tipo: 'detalhes', coleta: dados.detalhes },
-      { titulo: 'Conquistas do catálogo', tipo: 'conquistas-catalogo', coleta: dados.conquistasCatalogo },
+      { titulo: 'Preços (IsThereAnyDeal)', tipo: 'precos', coleta: dados.precos },
+      { titulo: 'Steam: metadados', tipo: 'steam', coleta: dados.steam },
+      { titulo: 'Descoberta de jogos novos (Steam + ITAD)', tipo: 'descoberta', coleta: dados.descoberta },
+      { titulo: 'Ranking de popularidade (Steam + ITAD)', tipo: 'ranking', coleta: dados.ranking },
+      { titulo: 'Steam: detalhes (sobre e reviews)', tipo: 'detalhes', coleta: dados.detalhes },
+      { titulo: 'Steam: conquistas do catálogo', tipo: 'conquistas-catalogo', coleta: dados.conquistasCatalogo },
       { titulo: 'Instant Gaming: escaneamento', tipo: 'instant-gaming-escaneamento', coleta: dados.instantGamingEscaneamento },
       { titulo: 'Instant Gaming: casamento', tipo: 'instant-gaming-casamento', coleta: dados.instantGamingCasamento },
       { titulo: 'Instant Gaming: preços', tipo: 'instant-gaming-precos', coleta: dados.instantGamingPrecos },
@@ -495,11 +499,13 @@ export class AdminColeta implements OnInit, OnDestroy {
 
   cartoesDoGrupo(dados: StatusAdministrativoColeta): CartaoColeta[] {
     const todas = this.todasColetas(dados);
-    switch (this.grupoColeta) {
-      case 'detalhes-conquistas': return todas.slice(4, 6);
-      case 'instant-gaming': return todas.slice(6);
-      default: return todas.slice(0, 4);
-    }
+    const tipos: Record<GrupoColeta, string[]> = {
+      itad: ['precos'],
+      steam: ['steam', 'detalhes', 'conquistas-catalogo'],
+      catalogo: ['descoberta', 'ranking'],
+      'instant-gaming': ['instant-gaming-escaneamento', 'instant-gaming-casamento', 'instant-gaming-precos'],
+    };
+    return todas.filter(c => tipos[this.grupoColeta].includes(c.tipo));
   }
 
   /**

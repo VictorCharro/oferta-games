@@ -1,0 +1,53 @@
+<div class="acessos">
+  <p class="estado erro" *ngIf="erro">{{ erro }} <button type="button" class="btn-outline pequeno" (click)="carregar()">Tentar de novo</button></p>
+  <p class="estado" *ngIf="carregando && !dados"><span class="spinner"></span> Carregando usuários…</p>
+
+  <ng-container *ngIf="dados as d">
+    <div class="totais" [class.atualizando]="carregando">
+      <div class="total"><span>Contas</span><strong>{{ d.contadores.total | number }}</strong><small>{{ d.contadores.hoje }} hoje · {{ d.contadores.seteDias }} em 7 dias · {{ d.contadores.trintaDias }} em 30 dias</small></div>
+      <div class="total"><span>Ativas em 7 dias</span><strong>{{ d.contadores.ativos7Dias | number }}</strong><small>fizeram login na semana</small></div>
+      <div class="total"><span>Perfis públicos</span><strong>{{ d.contadores.perfisPublicos | number }}</strong><small>{{ d.contadores.perfisPrivados | number }} privados</small></div>
+      <div class="total"><span>Com Steam conectada</span><strong>{{ d.contadores.comSteam | number }}</strong><small>{{ d.contadores.emailNaoConfirmado | number }} com e-mail não confirmado</small></div>
+    </div>
+
+    <section class="bloco" *ngIf="d.cadastrosPorDia.length">
+      <h3>Cadastros por dia (30 dias)</h3>
+      <div class="grafico" role="img" aria-label="Cadastros por dia nos últimos 30 dias">
+        <span *ngFor="let c of d.cadastrosPorDia" [style.height.%]="alturaBarra(c.total)" [class.zero]="!c.total"
+          [title]="(c.dia | date:'dd/MM') + ': ' + c.total"></span>
+      </div>
+      <p class="legenda-grafico"><span>{{ d.cadastrosPorDia[0].dia | date:'dd/MM' }}</span><span>hoje</span></p>
+    </section>
+
+    <h3 class="subtitulo">Contas</h3>
+    <div class="topo">
+      <input class="busca" type="search" placeholder="Buscar por e-mail, @handle ou nome" [(ngModel)]="busca" (ngModelChange)="buscaMudou()" aria-label="Buscar usuário" />
+      <small class="aviso-suave" *ngIf="carregando">Carregando…</small>
+    </div>
+    <p class="sem-dados" *ngIf="!usuarios.length && !carregando">Nenhuma conta encontrada.</p>
+    <div class="tabela-rolavel" *ngIf="usuarios.length" [class.atualizando]="carregando">
+      <table class="tabela">
+        <thead><tr>
+          <th>Nome</th><th>Handle</th><th>E-mail</th><th>Entrada</th><th>Perfil</th><th>Cadastro</th><th>Último login</th><th class="num">Favoritos</th><th>Steam</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let u of usuarios">
+            <td>{{ u.nome || '—' }}</td>
+            <td><a *ngIf="u.handle; else semHandle" [href]="'/' + u.handle" target="_blank" rel="noopener">@{{ u.handle }}</a><ng-template #semHandle>—</ng-template></td>
+            <td>{{ u.email || '—' }} <span class="tag-mini ruim" *ngIf="!u.emailConfirmado">não confirmado</span></td>
+            <td>{{ u.provedor || '—' }}</td>
+            <td><span class="tag-mini" [ngClass]="u.publico === null ? 'neutro' : u.publico ? 'bom' : 'neutro'">{{ perfil(u) }}</span></td>
+            <td>{{ u.criadoEm | date:'dd/MM/yy HH:mm' }}</td>
+            <td>{{ u.ultimoLogin ? (u.ultimoLogin | date:'dd/MM/yy HH:mm') : 'nunca' }}</td>
+            <td class="num">{{ u.favoritos | number }}</td>
+            <td>{{ u.steamConectada ? 'sim' : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rodape-pagina" *ngIf="pagina > 0 || d.temMais">
+      <button type="button" class="btn-outline pequeno" [disabled]="pagina === 0 || carregando" (click)="mudarPagina(-1)">Anterior</button>
+      <button type="button" class="btn-outline pequeno" [disabled]="!d.temMais || carregando" (click)="mudarPagina(1)">Próxima</button>
+    </div>
+  </ng-container>
+</div>

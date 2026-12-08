@@ -90,6 +90,14 @@
       <app-admin-acessos></app-admin-acessos>
     </section>
 
+    <section *ngIf="abaAtiva === 'usuarios'" [appEntradaAnimada]="animarTrocaDeAba">
+      <app-admin-usuarios></app-admin-usuarios>
+    </section>
+
+    <section *ngIf="abaAtiva === 'saude'" [appEntradaAnimada]="animarTrocaDeAba">
+      <app-admin-saude></app-admin-saude>
+    </section>
+
     <section *ngIf="abaAtiva === 'moderacao'" class="painel" [appEntradaAnimada]="animarTrocaDeAba">
       <header class="painel-topo">
         <h2>Denúncias abertas</h2>
@@ -227,8 +235,9 @@
     <!-- ===== Coleta ===== -->
     <section *ngIf="abaAtiva === 'coleta'" [appEntradaAnimada]="animarTrocaDeAba">
       <div class="filtros grupo-coleta">
-        <button type="button" class="filtro" [class.ativo]="grupoColeta === 'precos-steam'" (click)="grupoColeta = 'precos-steam'">Preços e Steam</button>
-        <button type="button" class="filtro" [class.ativo]="grupoColeta === 'detalhes-conquistas'" (click)="grupoColeta = 'detalhes-conquistas'">Detalhes e conquistas</button>
+        <button type="button" class="filtro" [class.ativo]="grupoColeta === 'itad'" (click)="grupoColeta = 'itad'">IsThereAnyDeal (preços)</button>
+        <button type="button" class="filtro" [class.ativo]="grupoColeta === 'steam'" (click)="grupoColeta = 'steam'">Steam</button>
+        <button type="button" class="filtro" [class.ativo]="grupoColeta === 'catalogo'" (click)="grupoColeta = 'catalogo'">Catálogo (descoberta e ranking)</button>
         <button type="button" class="filtro" [class.ativo]="grupoColeta === 'instant-gaming'" (click)="grupoColeta = 'instant-gaming'">Instant Gaming</button>
       </div>
 
@@ -274,17 +283,17 @@
           </article>
         </div>
 
-        <section class="queue-card" *ngIf="grupoColeta === 'precos-steam'">
-          <div><p class="label">Fila do catálogo</p><h2>Atualização pendente</h2></div>
+        <section class="queue-card" *ngIf="grupoColeta === 'itad'">
+          <div><p class="label">Fila da IsThereAnyDeal</p><h2>Atualização de preços pendente</h2></div>
           <div class="queue-metrics">
             <div><span>Nunca sincronizados</span><strong>{{ dados.fila.nuncaSincronizados | number }}</strong></div>
             <div><span>Preço mais antigo</span><strong>{{ formatarData(dados.fila.sincronizacaoMaisAntiga) }}</strong></div>
-            <div><span>Pendentes Steam</span><strong>{{ dados.fila.pendentesSteam | number }}</strong></div>
           </div>
         </section>
-        <section class="queue-card" *ngIf="grupoColeta === 'detalhes-conquistas'">
-          <div><p class="label">Fila de detalhes</p><h2>Atualização pendente</h2></div>
+        <section class="queue-card" *ngIf="grupoColeta === 'steam'">
+          <div><p class="label">Fila da Steam</p><h2>Atualização pendente</h2></div>
           <div class="queue-metrics">
+            <div><span>Pendentes de metadados</span><strong>{{ dados.fila.pendentesSteam | number }}</strong></div>
             <div><span>Pendentes de detalhes</span><strong>{{ dados.pendentesDetalhes | number }}</strong></div>
             <div><span>Pendentes de conquistas</span><strong>{{ dados.pendentesConquistas | number }}</strong></div>
           </div>

@@ -21,7 +21,7 @@ function painel(): AdminColeta {
   return p;
 }
 const aplicar = (p: AdminColeta, s: StatusAdministrativoColeta) => (p as unknown as { aplicarStatus(s: StatusAdministrativoColeta): void }).aplicarStatus(s);
-const cartaoPrecos = (p: AdminColeta) => ({ titulo: 'Preços ITAD', tipo: 'precos' as const, coleta: p.status!.precos });
+const cartaoPrecos = (p: AdminColeta) => ({ titulo: 'Preços (IsThereAnyDeal)', tipo: 'precos' as const, coleta: p.status!.precos });
 
 describe('AdminColeta: coleta que acaba de terminar', () => {
   beforeEach(() => vi.useFakeTimers());

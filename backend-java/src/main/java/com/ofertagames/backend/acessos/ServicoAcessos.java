@@ -64,7 +64,7 @@ public class ServicoAcessos {
   private final ClienteUmami umami;
   private final String painelUrl;
   private final Clock relogio;
-  private final Map<Periodo, EmCache> cache = new ConcurrentHashMap<>();
+  private final Map<String, EmCache> cache = new ConcurrentHashMap<>();
 
   @Autowired
   ServicoAcessos(ClienteUmami umami, @Value("${app.umami.painel-url:}") String painelUrl) {
@@ -83,8 +83,17 @@ public class ServicoAcessos {
 
   /** Lanca excecao se o Umami nao responder; quem chama devolve 503. */
   public ResumoAcessos resumo(Periodo periodo) {
+    return resumo(periodo, null);
+  }
+
+  /**
+   * {@code pais} (ISO de 2 letras) restringe tudo a um pais, ex.: "BR" pra tirar o ruido dos robos
+   * estrangeiros; null = todos. Paginas do proprio admin ({@code /admin*}) nunca entram no ranking.
+   */
+  public ResumoAcessos resumo(Periodo periodo, String pais) {
     Instant agora = relogio.instant();
-    EmCache emCache = cache.get(periodo);
+    String chaveCache = periodo.parametro + "|" + (pais == null ? "" : pais);
+    EmCache emCache = cache.get(chaveCache);
     if (emCache != null && agora.isBefore(emCache.validoAte())) return emCache.resumo();
 
     Instant inicio = switch (periodo) {
@@ -92,28 +101,35 @@ public class ServicoAcessos {
       case SETE_DIAS -> agora.minus(Duration.ofDays(7));
       case TRINTA_DIAS -> agora.minus(Duration.ofDays(30));
     };
-    Estatisticas stats = umami.estatisticas(inicio, agora);
+    Estatisticas stats = pais == null ? umami.estatisticas(inicio, agora) : umami.estatisticas(inicio, agora, pais);
     ClienteUmami.Totais anterior = stats.comparison();
     ResumoAcessos resumo = new ResumoAcessos(
         periodo.parametro, inicio, agora,
         new Totais(stats.visitors(), stats.pageviews(), stats.visits(), stats.bounces(), stats.totaltime()),
         anterior == null ? null
             : new Totais(anterior.visitors(), anterior.pageviews(), anterior.visits(), anterior.bounces(), anterior.totaltime()),
-        top("path", inicio, agora),
-        top("country", inicio, agora),
-        top("referrer", inicio, agora),
-        top("device", inicio, agora),
-        top("browser", inicio, agora),
-        top("os", inicio, agora),
-        top("event", inicio, agora),
+        top("path", inicio, agora, pais),
+        top("country", inicio, agora, pais),
+        top("referrer", inicio, agora, pais),
+        top("device", inicio, agora, pais),
+        top("browser", inicio, agora, pais),
+        top("os", inicio, agora, pais),
+        top("event", inicio, agora, pais),
         painelUrl,
         agora);
-    cache.put(periodo, new EmCache(resumo, agora.plus(VALIDADE_CACHE)));
+    cache.put(chaveCache, new EmCache(resumo, agora.plus(VALIDADE_CACHE)));
     return resumo;
   }
 
-  private List<ItemTop> top(String tipo, Instant inicio, Instant fim) {
-    return umami.metricas(tipo, inicio, fim, LIMITE_TOP).stream()
+  private List<ItemTop> top(String tipo, Instant inicio, Instant fim, String pais) {
+    boolean paginas = "path".equals(tipo);
+    // Pede alguns a mais pras paginas do admin, que saem da lista, nao deixarem o ranking curto.
+    int pedir = paginas ? LIMITE_TOP + 6 : LIMITE_TOP;
+    List<Metrica> lista = pais == null ? umami.metricas(tipo, inicio, fim, pedir)
+        : umami.metricas(tipo, inicio, fim, pedir, pais);
+    return lista.stream()
+        .filter((Metrica m) -> !paginas || m.x() == null || !m.x().startsWith("/admin"))
+        .limit(LIMITE_TOP)
         .map((Metrica m) -> new ItemTop(m.x() == null || m.x().isBlank() ? "(direto)" : m.x(), m.y()))
         .toList();
   }

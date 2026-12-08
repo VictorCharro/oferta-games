@@ -111,6 +111,37 @@ export interface PerfilBloqueado {
   bloqueadoEm: string;
 }
 
+export interface ContadoresUsuarios {
+  total: number; hoje: number; seteDias: number; trintaDias: number; ativos7Dias: number;
+  emailNaoConfirmado: number; perfisPublicos: number; perfisPrivados: number; comSteam: number;
+}
+export interface CadastroDia { dia: string; total: number; }
+export interface UsuarioAdmin {
+  id: string; email: string | null; provedor: string | null; handle: string | null; nome: string | null;
+  publico: boolean | null; criadoEm: string; ultimoLogin: string | null; emailConfirmado: boolean;
+  steamConectada: boolean; favoritos: number;
+}
+export interface RespostaUsuarios {
+  contadores: ContadoresUsuarios; cadastrosPorDia: CadastroDia[]; usuarios: UsuarioAdmin[]; pagina: number; temMais: boolean;
+}
+
+export interface AmostraSaude {
+  em: string; carga: number; cargaPorCpu: number; memoriaUsadaMb: number; memoriaTotalMb: number;
+  heapUsadoMb: number; threads: number; discoUsadoPct: number;
+}
+export interface MinutoTrafego { epochMinuto: number; requisicoes: number; limitadas: number; erros5xx: number; }
+export interface ClienteTrafego { ip: string; agente: string; robo: boolean; requisicoes: number; limitadas: number; ultimaRota: string; }
+export interface RotaTrafego { rota: string; requisicoes: number; erros5xx: number; mediaMs: number; maximoMs: number; }
+export interface ConsultaLenta { consulta: string; chamadas: number; totalSegundos: number; mediaMs: number; maximoMs: number; }
+export interface RespostaSaude {
+  agora: string; iniciadoEm: string; versao: string; atual: AmostraSaude; cpus: number; historico: AmostraSaude[];
+  trafego: {
+    requisicoes: number; limitadas: number; erros5xx: number; robos: number; porMinuto: MinutoTrafego[];
+    topClientes: ClienteTrafego[]; topRotas: RotaTrafego[]; rotasLentas: RotaTrafego[];
+  };
+  consultasLentas: ConsultaLenta[]; consultasLentasIndisponivel: string | null;
+}
+
 export type PeriodoAcessos = 'hoje' | '7d' | '30d';
 
 export interface ItemTopAcessos { nome: string; total: number; }
@@ -153,8 +184,17 @@ export class AdministracaoService {
     await firstValueFrom(this.http.post(`${this.api}/contato/${id}/responder`, { resposta }, { headers: await this.cabecalhosAutorizacao() }));
   }
 
-  async consultarAcessos(periodo: PeriodoAcessos): Promise<ResumoAcessos | null> {
-    return firstValueFrom(this.http.get<ResumoAcessos | null>(`${this.api}/acessos?periodo=${periodo}`, { headers: await this.cabecalhosAutorizacao() }));
+  async consultarUsuarios(busca: string, pagina: number): Promise<RespostaUsuarios> {
+    const params = new URLSearchParams({ busca, pagina: String(pagina) });
+    return firstValueFrom(this.http.get<RespostaUsuarios>(`${this.api}/usuarios?${params}`, { headers: await this.cabecalhosAutorizacao() }));
+  }
+
+  async consultarSaude(): Promise<RespostaSaude> {
+    return firstValueFrom(this.http.get<RespostaSaude>(`${this.api}/saude`, { headers: await this.cabecalhosAutorizacao() }));
+  }
+
+  async consultarAcessos(periodo: PeriodoAcessos, apenasBrasil = false): Promise<ResumoAcessos | null> {
+    return firstValueFrom(this.http.get<ResumoAcessos | null>(`${this.api}/acessos?periodo=${periodo}${apenasBrasil ? '&pais=BR' : ''}`, { headers: await this.cabecalhosAutorizacao() }));
   }
 
   async listarErros(resolvidos = false): Promise<ErroRegistrado[]> {

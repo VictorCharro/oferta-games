@@ -29,7 +29,8 @@ class ControladorAcessos {
   @GetMapping("/api/admin/acessos")
   ResponseEntity<ResumoAcessos> resumo(
       @RequestHeader(value = "Authorization", required = false) String autorizacao,
-      @RequestParam(defaultValue = "7d") String periodo) {
+      @RequestParam(defaultValue = "7d") String periodo,
+      @RequestParam(required = false) String pais) {
     administradores.exigir(autorizacao);
     Periodo escolhido;
     try {
@@ -37,9 +38,12 @@ class ControladorAcessos {
     } catch (IllegalArgumentException invalido) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "periodo deve ser hoje, 7d ou 30d");
     }
+    if (pais != null && !pais.matches("[A-Za-z]{2}")) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "pais deve ter 2 letras");
+    }
     if (!acessos.configurado()) return ResponseEntity.noContent().build();
     try {
-      return ResponseEntity.ok(acessos.resumo(escolhido));
+      return ResponseEntity.ok(acessos.resumo(escolhido, pais == null ? null : pais.toUpperCase()));
     } catch (RuntimeException falha) {
       log.warn("Acessos: Umami nao respondeu ({})", falha.toString());
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "estatisticas indisponiveis");

@@ -33,6 +33,8 @@ export class AdminAcessos implements OnInit {
     { id: '30d', rotulo: '30 dias' },
   ];
   periodo: PeriodoAcessos = '7d';
+  /** Só Brasil: tira o ruído dos robôs estrangeiros que dominam os números gerais. */
+  apenasBrasil = false;
   resumo: ResumoAcessos | null = null;
   carregando = true;
   naoConfigurado = false;
@@ -55,13 +57,18 @@ export class AdminAcessos implements OnInit {
     this.carregar();
   }
 
+  alternarBrasil() {
+    this.apenasBrasil = !this.apenasBrasil;
+    this.carregar();
+  }
+
   async carregar() {
     const seq = ++this.seq;
     this.carregando = true;
     this.erro = '';
     this.cdr.detectChanges();
     try {
-      const resumo = await this.administracao.consultarAcessos(this.periodo);
+      const resumo = await this.administracao.consultarAcessos(this.periodo, this.apenasBrasil);
       if (seq !== this.seq) return;
       this.naoConfigurado = resumo === null;
       this.resumo = resumo;

@@ -3,6 +3,8 @@
     <div class="periodos" role="group" aria-label="Período">
       <button *ngFor="let p of periodos" type="button" class="filtro" [class.ativo]="periodo === p.id"
         [attr.aria-pressed]="periodo === p.id" (click)="escolher(p.id)">{{ p.rotulo }}</button>
+      <button type="button" class="filtro" [class.ativo]="apenasBrasil" [attr.aria-pressed]="apenasBrasil"
+        title="Mostra só visitas do Brasil, sem o ruído dos robôs de outros países" (click)="alternarBrasil()">Só Brasil</button>
     </div>
     <div class="topo-direita">
       <small *ngIf="resumo && !carregando">atualizado às {{ resumo.atualizadoEm | date:'HH:mm' }} · cache de 5 min</small>

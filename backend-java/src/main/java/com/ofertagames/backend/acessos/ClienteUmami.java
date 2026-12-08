@@ -52,6 +52,26 @@ class ClienteUmami {
         .body(Estatisticas.class));
   }
 
+  /** Igual a {@link #estatisticas(Instant, Instant)}, restrito a um pais (codigo ISO de 2 letras). */
+  Estatisticas estatisticas(Instant inicio, Instant fim, String pais) {
+    return comAutenticacao(() -> http.get()
+        .uri("/api/websites/{id}/stats?startAt={a}&endAt={b}&country={p}", websiteId, inicio.toEpochMilli(), fim.toEpochMilli(), pais)
+        .header("Authorization", "Bearer " + token)
+        .retrieve()
+        .body(Estatisticas.class));
+  }
+
+  /** Igual a {@link #metricas(String, Instant, Instant, int)}, restrito a um pais. */
+  List<Metrica> metricas(String tipo, Instant inicio, Instant fim, int limite, String pais) {
+    Metrica[] lista = comAutenticacao(() -> http.get()
+        .uri("/api/websites/{id}/metrics?startAt={a}&endAt={b}&type={t}&limit={l}&country={p}",
+            websiteId, inicio.toEpochMilli(), fim.toEpochMilli(), tipo, limite, pais)
+        .header("Authorization", "Bearer " + token)
+        .retrieve()
+        .body(Metrica[].class));
+    return lista == null ? List.of() : List.of(lista);
+  }
+
   /** Top N de uma dimensao: path, country, referrer, device, browser, os ou event. */
   List<Metrica> metricas(String tipo, Instant inicio, Instant fim, int limite) {
     Metrica[] lista = comAutenticacao(() -> http.get()

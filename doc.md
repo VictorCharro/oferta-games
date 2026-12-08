@@ -686,6 +686,9 @@ Toda rota exige token e valida que a colecao e do usuario autenticado; colecao d
 - `POST /api/conexoes/xbox/sincronizar`
 - `GET /api/admin/coleta` — status de todos os 7 jobs (precos, steam, detalhes, conquistas-catalogo, instant-gaming-escaneamento/casamento/precos) e as filas correspondentes (`fila`, `pendentesDetalhes`, `pendentesConquistas`, `filaInstantGaming`).
 - `POST /api/admin/coleta/{tipo}` — dispara qualquer um dos 7 tipos manualmente, mesmo padrao de auth de admin (`precos`, `steam`, `detalhes`, `conquistas-catalogo`, `instant-gaming-escaneamento`, `instant-gaming-casamento`, `instant-gaming-precos`).
+- `GET /api/admin/usuarios?busca=&pagina=` — aba **Usuarios** (08/12/2026), so leitura: contadores (contas, novas hoje/7d/30d, ativas em 7d, e-mail nao confirmado, perfis publicos/privados, com Steam), cadastros por dia (30d, so na pagina 0) e lista paginada (50) com handle, nome, e-mail, provedor, cadastro, ultimo login, favoritos e Steam. Le `auth.users` + `profiles` direto do banco default. O e-mail aparece so nessa resposta; nunca em log. Busca por e-mail, handle ou nome. (`usuarios/`)
+- `GET /api/admin/saude` — aba **Saude** (08/12/2026): carga/memoria/disco/heap da VM (amostra por minuto, ultimas 24h, **em memoria**, zera no deploy: `AmostradorSaude`), trafego da API na ultima hora (`MonitorTrafego`, filtro de ordem alta; ignora `/api/admin` e `/actuator`; por minuto: requisicoes, 429 e 5xx; top 10 IPs com familia do user-agent e flag de robo; rotas mais pedidas e mais lentas, com ids trocados por `{id}`) e top 10 consultas por tempo total do `pg_stat_statements` (se a extensao nao estiver ativa, a aba mostra o aviso). Versao vem de `app.versao` ou `GIT_COMMIT`. Nao guarda corpo, query string nem cabecalhos. Atualiza a cada 30s com a aba aberta. (`saude/ControladorSaudeAdmin`; o `ControladorSaude` original continua sendo so o `/actuator/health`)
+- `GET /api/admin/acessos?periodo=&pais=BR` — `pais` (2 letras) restringe ao pais (botao "So Brasil", tira o ruido dos robos); paginas `/admin*` nunca entram no ranking de paginas.
 - `POST /api/admin/jogos/{slug}/preencher-tudo` — botao "Preencher tudo agora": roda os tres passos da Steam pra um jogo so, na hora (metadados **forcados** + detalhes + conquistas). Sobrescreve capa/`steam_app_id` existentes de proposito — serve pra corrigir dado errado. O mesmo `ServicoCatalogo.preencherTudoDoJogo` roda automaticamente quando aparece conquista desbloqueada fora do catalogo (ver "Recoleta de jogo live-service").
 - `GET /actuator/health`
 - `GET /sitemap.xml`, `GET /sitemap-estatico.xml`, `GET /sitemap-jogos-{pagina}.xml` — publicos, sem auth (ver "SEO (SSR), sitemap e headers de seguranca" acima).
@@ -1405,6 +1408,11 @@ Atualizado em 08/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui 
 - **SEO:** paginacao do catalogo com links, paginas por genero/plataforma/loja e BreadcrumbList; remedir a indexacao por volta de 21/12/2026.
 - **Perfil:** o modo de edicao na pagina (ajuste de imagem) nao tem layout de celular; levar pro `/perfil/blocos` o recorte, o gradiente e a cor global; avisar de rascunho nao salvo; platinados Xbox nao persistem a ordem.
 - **Dependabot:** PR #71 (Angular 21.2.x) aberto; PR #58 (jsoup) ficou obsoleto.
+
+### Admin: Usuarios, Saude e Coleta por fonte (08/12/2026)
+- Abas novas em `/admin/coleta`: **Usuarios** (contas e perfis) e **Saude** (VM, robos/429, consultas lentas). Acessos ganhou "So Brasil" e deixou de contar as paginas do proprio admin.
+- **Coleta separada pela fonte real**: `precos` e a ITAD (IsThereAnyDeal), nao a Steam. Grupos: *IsThereAnyDeal (precos)*, *Steam* (metadados, detalhes, conquistas), *Catalogo (descoberta e ranking*, que usam Steam + ITAD) e *Instant Gaming*. Antes era "Precos e Steam" / "Detalhes e conquistas".
+- Pendente (ideias aprovadas, nao feitas): historico das ultimas rodadas de cada coleta, backup/deploy na Saude, alertas com limite, ferramentas extras (limpar cache, bloquear IP).
 
 ## Checklist antes de Publicar
 

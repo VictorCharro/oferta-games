@@ -1,0 +1,87 @@
+<div class="acessos">
+  <header class="topo">
+    <small class="aviso-suave" *ngIf="dados">no ar há {{ uptime(dados.iniciadoEm) }} · versão {{ dados.versao }} · atualiza a cada 30s</small>
+    <button type="button" class="btn-outline pequeno" (click)="carregar()" [disabled]="carregando">Atualizar</button>
+  </header>
+  <p class="estado erro" *ngIf="erro">{{ erro }}</p>
+  <p class="estado" *ngIf="carregando && !dados"><span class="spinner"></span> Lendo a saúde do servidor…</p>
+
+  <ng-container *ngIf="dados as d">
+    <div class="totais">
+      <div class="total"><span>Carga da CPU</span><strong>{{ d.atual.carga | number:'1.2-2' }}</strong>
+        <small><span class="tag-mini" [ngClass]="nivelCarga(d.atual)">{{ d.atual.cargaPorCpu | number:'1.1-1' }}x por CPU</span> · {{ d.cpus }} CPU{{ d.cpus > 1 ? 's' : '' }}</small></div>
+      <div class="total"><span>Memória da VM</span><strong>{{ pct(d.atual.memoriaUsadaMb, d.atual.memoriaTotalMb) }}</strong>
+        <small>{{ d.atual.memoriaUsadaMb | number }} de {{ d.atual.memoriaTotalMb | number }} MB · heap do app {{ d.atual.heapUsadoMb | number }} MB</small></div>
+      <div class="total"><span>Disco</span><strong>{{ d.atual.discoUsadoPct | number:'1.0-0' }}%</strong><small>{{ d.atual.threads }} threads no app</small></div>
+      <div class="total"><span>Última hora (API)</span><strong>{{ d.trafego.requisicoes | number }}</strong>
+        <small>{{ d.trafego.limitadas | number }} bloqueadas (429) · {{ d.trafego.erros5xx | number }} erros 5xx</small></div>
+    </div>
+
+    <div class="grade">
+      <section class="bloco">
+        <h3>Carga por CPU (24h)</h3>
+        <p class="sem-dados" *ngIf="d.historico.length < 2">Coletando (uma amostra por minuto)…</p>
+        <div class="grafico" *ngIf="d.historico.length >= 2">
+          <span *ngFor="let a of d.historico" [style.height.%]="alturaCarga(a)" [class.ruim]="a.cargaPorCpu >= 2"
+            [title]="(a.em | date:'HH:mm') + ': ' + (a.carga | number:'1.2-2')"></span>
+        </div>
+        <p class="legenda-grafico" *ngIf="d.historico.length >= 2"><span>{{ d.historico[0].em | date:'HH:mm' }}</span><span>agora</span></p>
+      </section>
+      <section class="bloco">
+        <h3>Requisições por minuto (60 min)</h3>
+        <div class="grafico">
+          <span *ngFor="let m of d.trafego.porMinuto" [style.height.%]="alturaMinuto(m)" [class.zero]="!m.requisicoes" [class.ruim]="m.limitadas || m.erros5xx"
+            [title]="(minutoParaData(m) | date:'HH:mm') + ': ' + m.requisicoes + ' req, ' + m.limitadas + ' 429, ' + m.erros5xx + ' 5xx'"></span>
+        </div>
+        <p class="legenda-grafico"><span>há 60 min</span><span>agora</span></p>
+      </section>
+    </div>
+
+    <h3 class="subtitulo">Quem mais pede (última hora, por IP)</h3>
+    <p class="sem-dados" *ngIf="!d.trafego.topClientes.length">Sem tráfego registrado desde o último deploy.</p>
+    <div class="tabela-rolavel" *ngIf="d.trafego.topClientes.length">
+      <table class="tabela">
+        <thead><tr><th>IP</th><th>Agente</th><th class="num">Requisições</th><th class="num">429</th><th>Última rota</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let c of d.trafego.topClientes">
+            <td>{{ c.ip }}</td>
+            <td>{{ c.agente }} <span class="tag-mini ruim" *ngIf="c.robo">robô</span></td>
+            <td class="num">{{ c.requisicoes | number }}</td>
+            <td class="num">{{ c.limitadas | number }}</td>
+            <td>{{ c.ultimaRota }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="aviso-suave" *ngIf="d.trafego.robos">{{ d.trafego.robos | number }} requisições da última hora vieram de agentes com cara de robô.</p>
+
+    <div class="grade">
+      <section class="bloco">
+        <h3>Rotas mais pedidas</h3>
+        <ol><li *ngFor="let r of d.trafego.topRotas" [title]="r.rota"><span class="nome">{{ r.rota }}</span><span class="valor">{{ r.requisicoes | number }}</span></li></ol>
+      </section>
+      <section class="bloco">
+        <h3>Rotas mais lentas (média)</h3>
+        <p class="sem-dados" *ngIf="!d.trafego.rotasLentas.length">Sem dados ainda.</p>
+        <ol><li *ngFor="let r of d.trafego.rotasLentas" [title]="r.rota + ' · máx ' + (r.maximoMs | number) + ' ms'"><span class="nome">{{ r.rota }}</span><span class="valor">{{ r.mediaMs | number:'1.0-0' }} ms</span></li></ol>
+      </section>
+    </div>
+
+    <h3 class="subtitulo">Consultas que mais pesam no banco</h3>
+    <p class="estado" *ngIf="d.consultasLentasIndisponivel">{{ d.consultasLentasIndisponivel }}</p>
+    <div class="tabela-rolavel" *ngIf="d.consultasLentas.length">
+      <table class="tabela">
+        <thead><tr><th>Consulta</th><th class="num">Chamadas</th><th class="num">Total</th><th class="num">Média</th><th class="num">Máx.</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let q of d.consultasLentas">
+            <td class="consulta">{{ q.consulta }}</td>
+            <td class="num">{{ q.chamadas | number }}</td>
+            <td class="num">{{ q.totalSegundos | number:'1.0-1' }} s</td>
+            <td class="num">{{ q.mediaMs | number:'1.0-0' }} ms</td>
+            <td class="num">{{ q.maximoMs | number:'1.0-0' }} ms</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</div>
