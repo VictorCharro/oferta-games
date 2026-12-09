@@ -20,7 +20,7 @@
          (touchend)="onBannerTouchEnd()">
       <div class="banner-track" [class.arrastando]="arrastandoBanner" [style.transform]="bannerTrackTransform">
         <a class="banner-slide" *ngFor="let f of featuredDeals; let i = index" [class.active]="i === featuredIndex" [routerLink]="['/jogo', f.slug]" (click)="onBannerSlideClick($event)">
-          <img class="banner-cover" [src]="f.coverUrl || 'no-cover.svg'" [alt]="f.title" [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'" decoding="async" (error)="capaIndisponivel($event)" />
+          <img class="banner-cover" [src]="f.coverUrl || 'no-cover.svg'" [alt]="f.title" width="320" height="180" [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'" decoding="async" (error)="capaIndisponivel($event)" />
           <div class="banner-info">
             <span class="banner-tag">{{ 'Melhor oferta' | t }}</span>
             <h2 class="banner-titulo">{{ f.title }}</h2>
@@ -30,12 +30,12 @@
               <span class="price-original">{{ formatPrice(f.regularPrice) }}</span>
             </div>
             <p class="banner-store">
-              <img class="store-logo" [src]="storeLogo(f.storeName)" [alt]="f.storeName" />
+              <img class="store-logo" [src]="storeLogo(f.storeName)" alt="" aria-hidden="true" />
               <span>{{ f.storeName }}</span>
             </p>
             <div class="platform-list" [attr.aria-label]="'Plataformas' | t">
               <span *ngFor="let platform of platforms(f.storeName, f.url)" class="platform-chip" [title]="platform.name">
-                <img [src]="platform.logo" [alt]="platform.name" />
+                <img [src]="platform.logo" alt="" aria-hidden="true" />
                 <span>{{ platform.name }}</span>
               </span>
             </div>

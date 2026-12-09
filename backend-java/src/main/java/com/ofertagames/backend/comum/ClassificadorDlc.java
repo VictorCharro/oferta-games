@@ -47,7 +47,9 @@ public final class ClassificadorDlc {
    *     nunca valor vindo de request (e interpolado direto no SQL)
    */
   public static String condicaoDlcSql(String alias) {
-    return "(" + alias + ".is_dlc = true OR (" + alias + ".is_dlc IS NULL AND "
+    // IS TRUE, nao "= true": com is_dlc nulo o "= true" da NULL, "NULL OR false" continua NULL e o
+    // NOT dele tambem, entao o jogo sem classificacao sumia das listas "so jogos" (09/12/2026).
+    return "(" + alias + ".is_dlc IS TRUE OR (" + alias + ".is_dlc IS NULL AND "
         + TermosSql.contemAlgumSql(alias + ".title", TERMOS) + "))";
   }
 

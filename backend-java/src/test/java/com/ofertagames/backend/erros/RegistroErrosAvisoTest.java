@@ -87,4 +87,27 @@ class RegistroErrosAvisoTest {
 
     verifyNoInteractions(whatsapp);
   }
+
+  /** Issue #86: relato anonimo do navegador so chega ao WhatsApp na segunda ocorrencia. */
+  @Test void erroDoNavegadorSoAvisaWhatsappNaSegundaOcorrencia() {
+    JdbcClient jdbc = mock(JdbcClient.class, RETURNS_DEEP_STUBS);
+    NotificadorWhatsapp whatsapp = mock(NotificadorWhatsapp.class);
+    when(sqlContendo(jdbc, "SELECT resolved_at IS NOT NULL").param(anyString(), any()).query(Boolean.class).optional())
+        .thenReturn(Optional.empty(), Optional.of(false));
+    when(sqlContendo(jdbc, "UPDATE app_errors").param(anyString(), any()).param(anyString(), any()).param(anyString(), any()).update())
+        .thenReturn(0, 1);
+    when(sqlContendo(jdbc, "SELECT count(*)").query(Long.class).single()).thenReturn(0L);
+    var registro = new RegistroErros(jdbc, whatsapp, mock(NotificadorGithub.class));
+
+    registro.registrar("navegador", "Falha forjada", null, "/x", null);
+    verifyNoInteractions(whatsapp);
+
+    registro.registrar("navegador", "Falha forjada", null, "/x", null);
+    verify(whatsapp).avisarErroNovo("navegador", "Falha forjada", "/x");
+  }
+
+  @Test void relatoMaiorQue8KbEDescartado() {
+    org.junit.jupiter.api.Assertions.assertTrue(RegistroErros.relatoGrandeDemais("a", "b".repeat(9000), "/x"));
+    org.junit.jupiter.api.Assertions.assertFalse(RegistroErros.relatoGrandeDemais("a", "b".repeat(4000), "/x"));
+  }
 }

@@ -161,6 +161,11 @@ public class ControladorJogos {
         .orElseGet(() -> ResponseEntity.notFound().build());
   }
 
+  /** Base64 padrao da Steam inclui '/' (ex.: AoIFQFZhheAAAAB/goeaBw==); o cursor segue escapado no JSON enviado (#83). */
+  static boolean cursorValido(String cursor) {
+    return cursor != null && cursor.matches("[A-Za-z0-9%*=_.+/-]{0,200}");
+  }
+
   @GetMapping("/{slug}/avaliacoes/steam")
   ResponseEntity<RespostaAvaliacoesSteam> avaliacoesSteam(
       @PathVariable String slug,
@@ -168,6 +173,10 @@ public class ControladorJogos {
       @RequestParam(defaultValue = "recent") String ordenacao,
       @RequestParam(defaultValue = "brazilian") String idioma
   ) {
+    // Cursor da Steam e opaco mas so tem estes caracteres; outro valor nao gera chamada externa (#83).
+    if (!cursorValido(cursor)) {
+      return ResponseEntity.badRequest().build();
+    }
     return jogos.buscarIdESteamAppIdPorSlug(slug)
         .filter(jogo -> jogo.steamAppId() != null)
         .map(jogo -> steam.buscarAvaliacoes(

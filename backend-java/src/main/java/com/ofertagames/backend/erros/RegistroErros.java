@@ -39,6 +39,20 @@ public class RegistroErros {
   static final int RELATOS_NAVEGADOR_POR_HORA = 600;
   static final int MAX_ERROS_DISTINTOS = 5000;
 
+  /** Erro do navegador so vai pro WhatsApp na 2a ocorrencia (issue #86); guarda as assinaturas de 1 ocorrencia. */
+  private static final int MAX_NAVEGADOR_AGUARDANDO = 2000;
+  private final java.util.Set<String> navegadorAguardandoSegunda = novoConjuntoAguardando(MAX_NAVEGADOR_AGUARDANDO);
+
+  /** Conjunto com teto e sincronizado: registrar() roda em varias threads de request (LinkedHashMap puro estoura o teto). */
+  static java.util.Set<String> novoConjuntoAguardando(int max) {
+    return java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(
+        new java.util.LinkedHashMap<String, Boolean>() {
+          @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Boolean> eldest) {
+            return size() > max;
+          }
+        }));
+  }
+
   private final JdbcClient jdbc;
   private final NotificadorWhatsapp whatsapp;
   private final NotificadorGithub github;
@@ -66,6 +80,13 @@ public class RegistroErros {
 
   static boolean ehRoboSemMotorCompleto(String userAgent) {
     return userAgent != null && ROBOS_SEM_MOTOR_COMPLETO.matcher(userAgent).find();
+  }
+
+  /** Relato maior que isto e descartado (~8 KB no total): erro de verdade cabe folgado. */
+  static boolean relatoGrandeDemais(String mensagem, String pilha, String pagina) {
+    int total = (mensagem == null ? 0 : mensagem.length()) + (pilha == null ? 0 : pilha.length())
+        + (pagina == null ? 0 : pagina.length());
+    return total > 8192;
   }
 
   boolean aceitarRelatoNavegador() {
@@ -97,6 +118,9 @@ public class RegistroErros {
           whatsapp.avisarErroReaberto(origem, msg, pagina);
           github.erroReaberto(origem, assinatura, msg, det, pagina);
         } else {
+          if ("navegador".equals(origem) && navegadorAguardandoSegunda.remove(assinatura)) {
+            whatsapp.avisarErroNovo(origem, msg, pagina);
+          }
           github.ocorrencia(origem, assinatura, msg, det, pagina);
         }
         return;
@@ -111,7 +135,12 @@ public class RegistroErros {
           .param("origem", origem).param("assinatura", assinatura).param("mensagem", msg).param("detalhe", det)
           .param("pagina", cortar(pagina, 300)).param("ua", cortar(userAgent, 300))
           .update();
-      whatsapp.avisarErroNovo(origem, msg, pagina);
+      if ("navegador".equals(origem)) {
+        // Anonimo e forjavel: um unico relato nao gasta a cota do WhatsApp, so o repetido (#86).
+        navegadorAguardandoSegunda.add(assinatura);
+      } else {
+        whatsapp.avisarErroNovo(origem, msg, pagina);
+      }
       github.erroNovo(origem, assinatura, msg, det, pagina);
     } catch (RuntimeException falha) {
       logger.warn("Nao foi possivel registrar erro de {}: {}", origem, falha.toString());

@@ -30,7 +30,9 @@ public class ControladorErros {
       @RequestHeader(value = "User-Agent", required = false) String userAgent) {
     // O robo sem motor completo nem gasta o teto de relatos por hora (RegistroErros).
     if (RegistroErros.ehRoboSemMotorCompleto(userAgent)) return ResponseEntity.accepted().build();
-    if (relato != null && relato.mensagem() != null && registro.aceitarRelatoNavegador()) {
+    if (relato != null && relato.mensagem() != null
+        && !RegistroErros.relatoGrandeDemais(relato.mensagem(), relato.pilha(), relato.pagina())
+        && registro.aceitarRelatoNavegador()) {
       registro.registrar("navegador", relato.mensagem(), relato.pilha(), relato.pagina(), userAgent);
     }
     return ResponseEntity.accepted().build();

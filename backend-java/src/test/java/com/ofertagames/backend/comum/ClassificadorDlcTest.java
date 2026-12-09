@@ -32,7 +32,7 @@ class ClassificadorDlcTest {
   @Test
   void condicaoDlcSqlCombinaFlagEHeuristicaDeTitulo() {
     String condicao = ClassificadorDlc.condicaoDlcSql("g");
-    assertTrue(condicao.contains("g.is_dlc = true"));
+    assertTrue(condicao.contains("g.is_dlc IS TRUE"));
     assertTrue(condicao.contains("g.is_dlc IS NULL"));
   }
 
@@ -40,5 +40,12 @@ class ClassificadorDlcTest {
   void filtroApenasJogosSqlNegaACondicaoDeDlc() {
     String filtro = ClassificadorDlc.filtroApenasJogosSql("g");
     assertTrue(filtro.startsWith("AND NOT ("));
+  }
+
+  @Test
+  void condicaoNuncaViraNuloQuandoIsDlcENulo() {
+    String condicao = ClassificadorDlc.condicaoDlcSql("g");
+    assertTrue(condicao.contains("g.is_dlc IS TRUE"));
+    assertFalse(condicao.contains("g.is_dlc = true"));
   }
 }

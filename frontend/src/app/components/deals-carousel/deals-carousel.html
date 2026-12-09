@@ -15,12 +15,12 @@
         </div>
         <ng-template #freeLabel><span class="price-current">{{ 'Grátis' | t }}</span></ng-template>
         <span *ngIf="deal.storeName" class="deal-store">
-          <img class="store-logo" [src]="storeLogo(deal.storeName)" [alt]="deal.storeName" />
+          <img class="store-logo" [src]="storeLogo(deal.storeName)" alt="" aria-hidden="true" />
           <span>{{ deal.storeName }}</span>
         </span>
         <div *ngIf="deal.storeName" class="platform-list" [attr.aria-label]="'Plataformas' | t">
           <span *ngFor="let platform of platforms(deal.storeName, deal.url)" class="platform-chip" [title]="platform.name">
-            <img [src]="platform.logo" [alt]="platform.name" />
+            <img [src]="platform.logo" alt="" aria-hidden="true" />
             <span>{{ platform.name }}</span>
           </span>
         </div>

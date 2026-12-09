@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, TransferState, PLATFORM_ID, inject } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { sortearHome } from '../../services/sorteio-home';
 import { Subscription, catchError, forkJoin, of } from 'rxjs';
 import { GameService, GratuitoTemporario, TopDeal, GameSummary, PontoHistoricoPreco } from '../../services/game';
@@ -11,7 +11,6 @@ import { PreferencesService, UserPreferences } from '../../services/preferences'
 import { SeoService } from '../../services/seo';
 import { temHistoricoParaGrafico } from '../../components/price-history-chart/price-history-chart';
 import { trocarPorCapaPadrao } from '../../services/capa';
-import { prefereMenosMovimento } from '../../services/movimento';
 import { Traducao } from '../../i18n/traducao';
 import { Moeda } from '../../i18n/moeda';
 
@@ -42,6 +41,8 @@ export class Home implements OnInit, OnDestroy {
   private readonly moeda = inject(Moeda);
   private readonly estado = inject(TransferState);
   private readonly navegador = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly documento = inject(DOCUMENT);
+  private linkCapaBanner: HTMLLinkElement | null = null;
   falhasSecoes: string[] = [];
   /** Capa que nao carregou vira a imagem padrao (ver services/capa). */
   readonly capaIndisponivel = trocarPorCapaPadrao;
@@ -168,6 +169,24 @@ export class Home implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.favSub?.unsubscribe();
     this.stopAutoplay();
+    this.linkCapaBanner?.remove();
+  }
+
+  /**
+   * A capa do primeiro destaque e o elemento de LCP da Home (issue #88). Sem isto o navegador so a
+   * descobre depois de montar o carrossel; com o preload no HTML do SSR ele ja a baixa no inicio.
+   */
+  private precarregarCapaDoBanner() {
+    const capa = this.featuredDeals[0]?.coverUrl;
+    // So no servidor: o link vai no HTML inicial; no navegador (navegacao interna) a imagem ja carrega normal.
+    if (this.navegador || !capa || this.linkCapaBanner) return;
+    const link = this.documento.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = capa;
+    link.setAttribute('fetchpriority', 'high');
+    this.documento.head.appendChild(link);
+    this.linkCapaBanner = link;
   }
 
   private carregarDestaques() {
@@ -185,6 +204,7 @@ export class Home implements OnInit, OnDestroy {
         this.featuredDeals = sortearHome(topo, this.estado, 'banner', this.navegador).slice(0, 5);
         this.famousGames = sortearHome(topo, this.estado, 'populares', this.navegador).slice(0, 20).map(d => this.fromTopDeal(d));
         this.loading = false;
+        this.precarregarCapaDoBanner();
         this.startAutoplay();
         this.carregarHistoricoSlideAtual();
         this.cdr.detectChanges();
@@ -279,9 +299,8 @@ export class Home implements OnInit, OnDestroy {
   private startAutoplay() {
     this.stopAutoplay();
     if (!this.navegador || this.featuredDeals.length <= 1) return;
-    // Menos movimento no sistema: o banner nao troca sozinho (setas, pontos e arrastar continuam).
-    // E JS, entao a regra de CSS do styles.scss nao alcanca.
-    if (prefereMenosMovimento()) return;
+    // Menos movimento no sistema: o banner TROCA sozinho igual, mas sem deslizar (a transicao do
+    // track vira instantanea em home.scss). Antes (ate 09/12/2026) nem trocava e parecia quebrado.
     this.cicloAutoplay++;
     this.autoplayTimer = setInterval(() => {
       this.featuredIndex = (this.featuredIndex + 1) % this.featuredDeals.length;
@@ -290,7 +309,7 @@ export class Home implements OnInit, OnDestroy {
     }, this.autoplayIntervalMs);
   }
 
-  /** O banner esta trocando sozinho agora (false: pausado pelo mouse, aba oculta ou menos movimento). */
+  /** O banner esta trocando sozinho agora (false: pausado pelo mouse ou aba oculta). */
   get autoplayRodando(): boolean {
     return this.autoplayTimer != null;
   }

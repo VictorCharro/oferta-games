@@ -28,6 +28,9 @@
     // em home.ts) — com a transition de 0.6s ligada, o CSS "amortece" o movimento e o card fica
     // arrastando atras do dedo em vez de grudado nele.
     &.arrastando { transition: none; }
+
+    // Menos movimento: o slide troca na hora, sem deslizar (o autoplay segue rodando).
+    @media (prefers-reduced-motion: reduce) { transition: none; }
   }
 
   .banner-slide {
