@@ -1402,7 +1402,7 @@ Atualizado em 09/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui 
 | Issue | Assunto | Situacao |
 |---|---|---|
 | #90 | Backups so no disco da propria VM | adiado pelo dono em 02/12 |
-| #88 | LCP da Home e acessibilidade | parcial (09/12): preload da capa do banner no SSR, `width/height` na capa, `alt` vazio nos logos de loja/plataforma ao lado do texto; falta remedir no Lighthouse |
+| #88 | LCP da Home e acessibilidade | parcial (09/12): preload da capa do banner no SSR (montado com `setAttribute`: `link.as = ...` nao e serializado pelo DOM do servidor e sem `as="image"` o navegador ignora o preload), `width/height` na capa, `alt` vazio nos logos de loja/plataforma ao lado do texto; falta remedir no Lighthouse |
 | #79 | Anexo anonimo no Fale conosco | decisao de produto |
 | #81 a #85 | Endurecimentos de baixa prioridade (cache do SSR, token invalido, readiness, SSRF; #83 cursor e #86 alertas resolvidos em 09/12) | a confirmar antes de mexer; #84: bloquear o readiness quebraria deploy e monitoramento |
 | #32 | Eneba | aguardando resposta do afiliado |

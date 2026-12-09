@@ -181,9 +181,10 @@ export class Home implements OnInit, OnDestroy {
     // So no servidor: o link vai no HTML inicial; no navegador (navegacao interna) a imagem ja carrega normal.
     if (this.navegador || !capa || this.linkCapaBanner) return;
     const link = this.documento.createElement('link');
-    link.rel = 'preload';
-    link.as = 'image';
-    link.href = capa;
+    // setAttribute: as/rel/href como propriedade nao sao serializados pelo DOM do servidor (sem `as` o navegador ignora o preload).
+    link.setAttribute('rel', 'preload');
+    link.setAttribute('as', 'image');
+    link.setAttribute('href', capa);
     link.setAttribute('fetchpriority', 'high');
     this.documento.head.appendChild(link);
     this.linkCapaBanner = link;
