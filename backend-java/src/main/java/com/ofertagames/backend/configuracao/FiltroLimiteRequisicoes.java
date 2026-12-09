@@ -91,7 +91,7 @@ public class FiltroLimiteRequisicoes extends OncePerRequestFilter {
 
   @Autowired
   FiltroLimiteRequisicoes(
-      @Value("${app.cors.allowed-origins:*}") String origens,
+      @Value("${app.cors.allowed-origins}") String origens,
       @Value("${app.ssr.token:}") String tokenSsr) {
     this(origens, tokenSsr, Clock.systemUTC());
   }

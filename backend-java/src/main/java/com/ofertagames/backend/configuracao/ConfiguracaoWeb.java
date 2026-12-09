@@ -10,7 +10,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class ConfiguracaoWeb implements WebMvcConfigurer {
   private final String[] origensPermitidas;
 
-  ConfiguracaoWeb(@Value("${app.cors.allowed-origins:*}") String origensPermitidas) {
+  ConfiguracaoWeb(@Value("${app.cors.allowed-origins}") String origensPermitidas) {
     this.origensPermitidas = Arrays.stream(origensPermitidas.split(","))
         .map(String::trim)
         .filter(origem -> !origem.isBlank())

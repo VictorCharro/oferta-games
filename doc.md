@@ -1205,6 +1205,7 @@ Auditoria de leitura (cabecalhos, codigo do backend/front, compose, VM) mais Lig
 - **VM (01/12/2026, autorizado):** `rpcbind` desligado e mascarado (porta 111 fechada, #77). Backend sem root (uid 10001), `cap_drop: ALL`, `no-new-privileges` e `mem_limit: 1400m`; `catalogo-db` com `oom_score_adj: -500` (o OOM do host mata os outros antes do banco) (#80). **Armadilha:** volume nomeado antigo mantem o dono antigo; o `anexos_contato` foi entregue ao uid 10001 a mao (`chown 10001:10001 /var/lib/docker/volumes/oferta-games_anexos_contato/_data`), senao o backend nao grava anexo. Volume novo herda o dono da pasta da imagem. **VM reiniciada uma vez em 02/12/2026 00:07 UTC (#76):** voltou em 28 s, kernel 6.17.0-1018 -> 7.0.0-1017-oracle, containers subiram sozinhos (`restart: unless-stopped` + docker habilitado) e o site/API responderam em ~42 s. Limpeza do Docker depois do deploy (nunca antes: apagar o cache do Maven deixa o build do deploy bem mais lento): ~2 GB liberados. **Risco aberto (#90):** os backups diarios (`backup.sh`, 04:00 UTC) so existem no disco da VM; falta configurar `BACKUP_RCLONE_REMOTE`.
 - **`idx_offers_game_id` fica (#89, nao e redundante na pratica):** 1,34 bilhao de usos. A unica `(game_id, source, store_name, region)` tambem comeca por `game_id`, mas tem 28 MB contra 9 MB e o planner prefere o menor; dropar empurraria as consultas mais quentes pro indice maior no unico vCPU.
 - **Ja estava bom:** CSP/HSTS/nosniff/XFO, comparacao em tempo constante da `X-Sync-Key`, limitador por IP no backend, SSH so por chave, ufw, CORS correto em producao (valor conferido no container), toda rota `/api/admin/**` e `/api/conta` exige o usuario do token.
+- **CORS sem padrao curinga (#87, 09/12/2026):** `application.yml` e os dois `@Value` em `ConfiguracaoWeb` e `FiltroLimiteRequisicoes` usavam `:*` como fallback; removido. Sem `CORS_ALLOWED_ORIGINS` o boot falha com mensagem clara. Producao ja tinha a variavel correta; a mudanca so elimina a janela de deploy acidental sem a env var.
 
 ### RLS: a chave do Supabase e publica, e o RLS e a unica barreira (01/09/2026)
 
@@ -1382,7 +1383,7 @@ No frontend a mesma regra vale com TSDoc (`/** ... */`), aplicada principalmente
 
 ## Estado e Proximos Passos
 
-Atualizado em 08/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui fica so o resumo. Item resolvido sai da lista de abertos.
+Atualizado em 09/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui fica so o resumo. Item resolvido sai da lista de abertos.
 
 ### No ar
 
@@ -1403,7 +1404,7 @@ Atualizado em 08/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui 
 | #90 | Backups so no disco da propria VM | adiado pelo dono em 02/12 |
 | #88 | LCP da Home e acessibilidade | a investigar |
 | #79 | Anexo anonimo no Fale conosco | decisao de produto |
-| #81 a #87 | Endurecimentos de baixa prioridade (cache do SSR, token invalido, cursor, readiness, SSRF, alertas, CORS) | a confirmar antes de mexer; #84: bloquear o readiness quebraria deploy e monitoramento |
+| #81 a #86 | Endurecimentos de baixa prioridade (cache do SSR, token invalido, cursor, readiness, SSRF, alertas) | a confirmar antes de mexer; #84: bloquear o readiness quebraria deploy e monitoramento |
 | #32 | Eneba | aguardando resposta do afiliado |
 
 ### Aberto fora das issues
