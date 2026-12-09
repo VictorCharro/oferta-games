@@ -39,13 +39,13 @@ class ServicoSitemapTest {
   }
 
   @Test
-  void indiceApontaProsSubSitemapsNoBACKEND() {
+  void indiceApontaProsSubSitemapsNoDominioDoSite() {
     when(jogos.contarJogosParaSitemap()).thenReturn(25_000L);
     String indice = servico.gerarIndice();
-    assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-prioridade.xml</loc>"));
-    assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-estatico.xml</loc>"));
-    assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-jogos-1.xml</loc>"));
-    assertTrue(indice.contains("<loc>" + BACKEND + "/sitemap-jogos-3.xml</loc>"));
+    assertTrue(indice.contains("<loc>" + FRONTEND + "/sitemap-prioridade.xml</loc>"));
+    assertTrue(indice.contains("<loc>" + FRONTEND + "/sitemap-estatico.xml</loc>"));
+    assertTrue(indice.contains("<loc>" + FRONTEND + "/sitemap-jogos-1.xml</loc>"));
+    assertTrue(indice.contains("<loc>" + FRONTEND + "/sitemap-jogos-3.xml</loc>"));
   }
 
   @Test
@@ -60,15 +60,14 @@ class ServicoSitemapTest {
   }
 
   /**
-   * Regressao do bug corrigido em 01/09/2026: o indice apontava pro dominio do frontend, que
-   * responde HTML pra esses caminhos, entao o crawler nunca chegava nos sub-sitemaps. O teste
-   * antigo afirmava justamente o comportamento errado.
+   * 09/12/2026: o indice era servido em ofertagames.com mas listava api.ofertagames.com, dominio
+   * fora da propriedade do Search Console. O Caddy do site ja faz proxy dos sub-sitemaps.
    */
   @Test
-  void indiceNaoPodeApontarProFrontend() {
+  void indiceNaoPodeApontarProDominioDaApi() {
     when(jogos.contarJogosParaSitemap()).thenReturn(25_000L);
     String indice = servico.gerarIndice();
-    assertFalse(indice.contains(FRONTEND), "os <loc> do indice sao sub-sitemaps servidos pelo backend");
+    assertFalse(indice.contains(BACKEND), "os <loc> do indice ficam no dominio do site");
   }
 
   @Test

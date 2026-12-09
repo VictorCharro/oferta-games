@@ -153,7 +153,7 @@ ofertagames.com {
     }
 
     # Sitemaps: quem gera e o backend (149 mil jogos, divididos em arquivos de ate 50 mil URLs).
-    @sitemaps path /sitemap.xml /sitemap-estatico.xml /sitemap-jogos-*.xml
+    @sitemaps path /sitemap.xml /sitemap-prioridade.xml /sitemap-estatico.xml /sitemap-jogos-*.xml
     handle @sitemaps {
         import backend
     }

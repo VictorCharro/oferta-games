@@ -53,9 +53,7 @@ app:
     frontend-url: ${FRONTEND_URL:http://localhost:4200}
   xbox:
     app-key: ${XBL_APP_KEY:}
-  # URL publica deste backend. Usada no retorno OpenID da Steam e nos <loc> do indice do
-  # sitemap (que apontam pros sub-sitemaps servidos aqui, nao pro frontend). Precisa bater com o
-  # dominio do `Sitemap:` em frontend/public/robots.txt.
+  # URL publica deste backend. Usada no retorno OpenID da Steam.
   public-backend-url: ${PUBLIC_BACKEND_URL:}
   # Segredo que o SSR da Vercel manda em X-SSR-Token pra nao dividir o limite por IP com todos os
   # visitantes (ver FiltroLimiteRequisicoes, issue #21). O MESMO valor precisa estar na Vercel

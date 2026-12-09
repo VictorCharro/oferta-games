@@ -16,19 +16,10 @@ import org.springframework.stereotype.Service;
  * DLC, ordenado por rank). Pagina que fica de fora continua acessivel e indexavel; ela so nao
  * ocupa uma vaga do orcamento de rastreamento, que e curto enquanto o site e novo.
  *
- * <p><b>Sao dois dominios diferentes, e trocar um pelo outro quebra o sitemap inteiro:</b>
- *
- * <ul>
- *   <li>as URLs <i>dentro</i> de cada sub-sitemap sao paginas do site, entao usam
- *       {@code frontendUrl};
- *   <li>os {@code <loc>} do <i>indice</i> apontam pros proprios sub-sitemaps, que quem serve e
- *       este backend — entao usam {@code backendUrl}.
- * </ul>
- *
- * <p>O indice usava {@code frontendUrl} nos dois casos ate 01/09/2026. O crawler buscava o indice
- * aqui, era mandado pro dominio do frontend e recebia <b>HTML em vez de XML</b> (o frontend
- * responde 200 com a pagina do app pra qualquer caminho desconhecido), entao nenhuma pagina do
- * catalogo chegava a ser descoberta pelo sitemap.
+ * <p>Todos os {@code <loc>} (indice e sub-sitemaps) usam {@code frontendUrl}: o indice e servido
+ * em ofertagames.com (o Caddy faz proxy pro backend) e o Google so aceita sub-sitemap no mesmo
+ * dominio. Antes de 09/12/2026 o indice apontava pro dominio da API; o matcher {@code @sitemaps}
+ * do Caddyfile precisa listar cada sub-sitemap, senao ele da 404 no dominio do site.
  *
  * <p>{@code sitemap-prioridade.xml} e o primeiro filho do indice: hubs e ate 500 jogos em
  * portugues, ordenados por rank. Existe porque o indice com ~151 mil URLs faz o Google gastar o
@@ -76,13 +67,15 @@ public class ServicoSitemap {
     StringBuilder xml = new StringBuilder();
     xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     xml.append("<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-    // backendUrl, nao frontendUrl: estes <loc> sao os proprios sub-sitemaps, servidos aqui.
+    // frontendUrl: o Caddy do dominio principal faz proxy dos sub-sitemaps pro backend, e o Google
+    // so aceita sub-sitemap no mesmo dominio do indice (api.* ficava fora da propriedade do
+    // Search Console). Ver o matcher @sitemaps em deploy/oracle/Caddyfile: tem que listar todos.
     // Prioridade primeiro: o Google comeca pelo primeiro filho do indice, e hoje gasta o
     // orcamento nas dezenas de sitemap-jogos-N (~151 mil URLs) sem indexar os hubs.
-    xml.append("  <sitemap><loc>").append(backendUrl).append("/sitemap-prioridade.xml</loc></sitemap>\n");
-    xml.append("  <sitemap><loc>").append(backendUrl).append("/sitemap-estatico.xml</loc></sitemap>\n");
+    xml.append("  <sitemap><loc>").append(frontendUrl).append("/sitemap-prioridade.xml</loc></sitemap>\n");
+    xml.append("  <sitemap><loc>").append(frontendUrl).append("/sitemap-estatico.xml</loc></sitemap>\n");
     for (int pagina = 0; pagina < totalPaginas; pagina++) {
-      xml.append("  <sitemap><loc>").append(backendUrl).append("/sitemap-jogos-").append(pagina + 1).append(".xml</loc></sitemap>\n");
+      xml.append("  <sitemap><loc>").append(frontendUrl).append("/sitemap-jogos-").append(pagina + 1).append(".xml</loc></sitemap>\n");
     }
     xml.append("</sitemapindex>\n");
     return xml.toString();
