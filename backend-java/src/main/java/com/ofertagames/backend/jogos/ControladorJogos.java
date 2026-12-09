@@ -204,7 +204,7 @@ public class ControladorJogos {
     // substituiu a varredura agendada. Nao bloqueia: agenda, marca "coletando" e responde na hora —
     // o frontend reconsulta sozinho quando essa marca vem, sem precisar de F5.
     boolean coletando = conquistasSobDemanda.agendarSeNecessario(slug);
-    String visitanteId = autenticacao.buscarUsuarioPeloCabecalho(autorizacao).orElse(null);
+    String visitanteId = autenticacao.buscarUsuarioOpcional(autorizacao).orElse(null);
     boolean ingles = "en".equalsIgnoreCase(idioma);
     // Site em /en: conquistas sem traducao ainda saem em portugues e a coleta em ingles e agendada.
     if (ingles) jogos.buscarIdPorSlug(slug).ifPresent(detalhesInglesSobDemanda::agendarConquistas);

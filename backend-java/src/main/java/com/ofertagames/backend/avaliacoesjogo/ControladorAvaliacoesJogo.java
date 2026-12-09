@@ -26,7 +26,7 @@ public class ControladorAvaliacoesJogo {
 
   @GetMapping
   ResponseEntity<?> listar(@PathVariable String slug, @RequestHeader(value = "Authorization", required = false) String autorizacao) {
-    String visitanteId = autenticacao.buscarUsuarioPeloCabecalho(autorizacao).orElse(null);
+    String visitanteId = autenticacao.buscarUsuarioOpcional(autorizacao).orElse(null);
     return servico.buscar(slug, visitanteId)
         .<ResponseEntity<?>>map(ResponseEntity::ok)
         .orElseGet(() -> ResponseEntity.status(404).body(Map.of("error", "Jogo não encontrado")));

@@ -14,6 +14,11 @@
   // ambar pra "acima do menor preco". O azul se chamava --color-purple, resto de um tema antigo.
   --color-action: #29A8E0;
   --color-action-hover: #1a8fc4;
+  // Fundo azul com texto branco (issue #88): o --color-action claro da 2,7:1 com branco, abaixo de
+  // 4,5:1. Este tom mantem a mesma familia de azul e passa em 5,0:1; o --color-action continua
+  // sendo a cor de texto/link sobre fundo escuro, onde o claro e que tem contraste.
+  --color-action-fundo: #0d76a8;
+  --color-action-fundo-hover: #0a6a95;
   --color-green: #4ADE80;
   --color-warn: #FBBF24;
   --color-red: #EF4444;
@@ -476,14 +481,14 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
 .price-original { color: var(--text-muted); text-decoration: line-through; font-size: 0.85em; }
 
 .btn-primary {
-  background: var(--color-action);
+  background: var(--color-action-fundo);
   color: #fff;
   border-radius: var(--border-radius-sm);
   padding: 10px 20px;
   font-weight: 600;
   font-size: 14px;
   transition: background var(--dur-medio);
-  &:hover { background: var(--color-action-hover); }
+  &:hover { background: var(--color-action-fundo-hover); }
 }
 
 .btn-outline {

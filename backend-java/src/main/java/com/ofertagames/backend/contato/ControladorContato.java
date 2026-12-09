@@ -52,6 +52,9 @@ public class ControladorContato {
   private final ServicoAutenticacao autenticacao;
   private final Administradores administradores;
   private final RepositorioContato contato;
+  /** Traduzida no front (i18n/en.ts) pela propria frase; mudar aqui exige mudar la. */
+  static final String MENSAGEM_ANEXO_EXIGE_CONTA = "Entre na sua conta para anexar arquivos.";
+
   private final ArmazenamentoAnexos armazenamento;
   private final LimitePorJanela anonimas = new LimitePorJanela(TETO_ANONIMAS_POR_HORA, Duration.ofHours(1));
 
@@ -75,8 +78,17 @@ public class ControladorContato {
     if (site != null && !site.isBlank()) return ResponseEntity.accepted().build();
 
     MensagemValidada validada = validar(new EntradaContato(tipo, mensagem, null, pagina, null));
+    // Anexo so com conta (#79): arquivo anonimo era o caminho de abuso de disco/upload. Sem anexo,
+    // anonimo segue enviando. Com anexo a sessao e conferida de forma estrita (Supabase fora = 503,
+    // nao "virou anonimo"). Confere antes de ler/validar o conteudo dos arquivos.
+    boolean temAnexo = arquivos != null && arquivos.stream().anyMatch(a -> a != null && !a.isEmpty());
+    Optional<String> usuario = temAnexo
+        ? autenticacao.buscarUsuarioPeloCabecalho(autorizacao)
+        : autenticacao.buscarUsuarioOpcional(autorizacao);
+    if (temAnexo && usuario.isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, MENSAGEM_ANEXO_EXIGE_CONTA);
+    }
     List<ArmazenamentoAnexos.AnexoValidado> anexos = armazenamento.validar(arquivos);
-    Optional<String> usuario = autenticacao.buscarUsuarioPeloCabecalho(autorizacao);
     if (usuario.isPresent()) {
       if (contato.contarDoUsuarioNasUltimas24h(usuario.get()) >= MENSAGENS_POR_DIA_CONTA) {
         throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Você atingiu o limite de mensagens por hoje. Tente amanhã.");

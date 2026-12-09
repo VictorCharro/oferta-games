@@ -50,7 +50,21 @@ class ClienteInstantGaming {
 
   // Usado pra reatualizar preco de um produto ja casado, direto pela URL canonica salva.
   Optional<ProdutoInstantGaming> buscarProdutoPorUrl(String urlAbsoluta) {
+    // A URL vem de uma tag canonica do HTML de terceiro (#85): so https no proprio dominio da loja.
+    if (!urlDaLoja(urlAbsoluta)) return Optional.empty();
     return buscar(uriBuilder -> URI.create(urlAbsoluta));
+  }
+
+  /** https no dominio da Instant Gaming (e subdominios), sem credencial na URL. */
+  static boolean urlDaLoja(String url) {
+    try {
+      URI uri = URI.create(url);
+      String host = uri.getHost();
+      return "https".equalsIgnoreCase(uri.getScheme()) && uri.getUserInfo() == null && host != null
+          && (host.equalsIgnoreCase("instant-gaming.com") || host.toLowerCase(java.util.Locale.ROOT).endsWith(".instant-gaming.com"));
+    } catch (IllegalArgumentException erro) {
+      return false;
+    }
   }
 
   private Optional<ProdutoInstantGaming> buscar(Function<UriBuilder, URI> uri) {
@@ -101,7 +115,7 @@ class ClienteInstantGaming {
 
     String titulo = nomeEl.attr("content").trim();
     String url = canonicalEl.attr("href").trim();
-    if (titulo.isBlank() || url.isBlank()) {
+    if (titulo.isBlank() || url.isBlank() || !urlDaLoja(url)) {
       return Optional.empty();
     }
 

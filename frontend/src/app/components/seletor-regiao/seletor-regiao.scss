@@ -90,8 +90,8 @@
   cursor: pointer;
 }
 
-.sugestao-sim { border: 0; background: var(--color-action); color: #fff; font-weight: 600; }
-.sugestao-sim:hover { background: var(--color-action-hover); }
+.sugestao-sim { border: 0; background: var(--color-action-fundo); color: #fff; font-weight: 600; }
+.sugestao-sim:hover { background: var(--color-action-fundo-hover); }
 .sugestao-nao { border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); }
 .sugestao-nao:hover { color: var(--text-primary); }
 

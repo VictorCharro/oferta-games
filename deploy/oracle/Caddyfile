@@ -62,6 +62,18 @@
 
 # Proxy pro backend (blue-green), usado pela API e pelos sitemaps do dominio principal.
 (backend) {
+    # Prontidao so pra dentro (#84): /actuator/readiness consulta os dois bancos e nao e coisa pra
+    # internet. O deploy.sh pergunta direto a cor nova pela rede do compose (nao passa por aqui) e o
+    # health check do Caddy usa /actuator/health, que continua publico. Quem vem de fora (inclusive
+    # pelo Cloudflare) leva 404; so IP privado (rede do compose) passa.
+    @readiness_externo {
+        path /actuator/readiness
+        not remote_ip private_ranges
+    }
+    handle @readiness_externo {
+        respond 404
+    }
+
     # Blue-green (16/10/2026, ver compose.yml): as duas cores do backend, e o Caddy manda pra
     # que estiver de pe. A parada fica fora da rede (nome nao resolve) ou reprova no health check.
     reverse_proxy backend-blue:8080 backend-green:8080 {

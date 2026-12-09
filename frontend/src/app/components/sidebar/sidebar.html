@@ -5,30 +5,30 @@
 <aside class="sidebar" [class.open]="menuMobile.isOpen()">
   <div class="sidebar-header">
     <a class="logo" routerLink="/" (click)="menuMobile.close()">
-      <img src="logo.png" class="logo-full" [alt]="'Oferta Games' | t" />
+      <img src="logo.png" class="logo-full" [alt]="'Oferta Games' | t" width="360" height="100" />
     </a>
     <button type="button" class="close-btn" (click)="menuMobile.close()" [attr.aria-label]="'Fechar menu' | t">✕</button>
   </div>
 
   <nav class="nav-section" (click)="menuMobile.close()">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
-      <img class="nav-icon" src="home.png" alt="" aria-hidden="true" /> {{ 'Início' | t }}
+      <img class="nav-icon" src="home.png" alt="" aria-hidden="true" loading="lazy" width="20" height="20" /> {{ 'Início' | t }}
     </a>
     <a routerLink="/catalogo" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="catalogo.png" alt="" aria-hidden="true" /> {{ 'Catálogo' | t }}
+      <img class="nav-icon" src="catalogo.png" alt="" aria-hidden="true" loading="lazy" width="20" height="20" /> {{ 'Catálogo' | t }}
     </a>
     <a routerLink="/mais-vendidos" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="mais-vendidos.png" alt="" aria-hidden="true" /> {{ 'Mais Vendidos' | t }}
+      <img class="nav-icon" src="mais-vendidos.png" alt="" aria-hidden="true" loading="lazy" width="20" height="20" /> {{ 'Mais Vendidos' | t }}
     </a>
     <a routerLink="/gratuitos" routerLinkActive="active" class="nav-item">
-      <img class="nav-icon" src="gratuito.png" alt="" aria-hidden="true" /> {{ 'Gratuitos' | t }}
+      <img class="nav-icon" src="gratuito.png" alt="" aria-hidden="true" loading="lazy" width="20" height="20" /> {{ 'Gratuitos' | t }}
     </a>
   </nav>
 
   <div class="nav-label">{{ 'BIBLIOTECA' | t }}</div>
   <nav class="nav-section" (click)="menuMobile.close()">
     <a routerLink="/monitorados" routerLinkActive="active" class="nav-item" [class.destaque]="destacarMonitorados">
-      <img class="nav-icon" src="jogos-monitorados-modo-escuro.png" alt="" aria-hidden="true" /> {{ 'Jogos Monitorados' | t }}
+      <img class="nav-icon" src="jogos-monitorados-modo-escuro.png" alt="" aria-hidden="true" loading="lazy" width="20" height="20" /> {{ 'Jogos Monitorados' | t }}
     </a>
   </nav>
 

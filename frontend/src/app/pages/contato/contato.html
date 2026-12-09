@@ -30,7 +30,12 @@
         <small>{{ mensagem.trim().length < 10 ? ('mínimo 10 caracteres · ' | t) : '' }}{{ mensagem.length }}/2000</small>
       </label>
 
-      <div class="campo anexos">
+      <!-- Anexo so com conta (#79): visitante manda mensagem sem anexo e e convidado a entrar. -->
+      <div class="campo anexos" *ngIf="sessaoPronta && !auth.isLoggedIn">
+        <span>{{ 'Anexos' | t }}</span>
+        <p class="anexos-dica">{{ 'Entre para anexar arquivos' | t }}. <button type="button" class="link" (click)="entrarParaAnexar()">{{ 'Entre na sua conta' | t }}</button></p>
+      </div>
+      <div class="campo anexos" *ngIf="sessaoPronta && auth.isLoggedIn">
         <span>{{ 'Anexos' | t }} <em>{{ '(opcional)' | t }}</em></span>
         <p class="anexos-dica">{{ 'Print ou vídeo ajudam muito a entender um problema. Até {n} arquivos: imagem até 8 MB, vídeo até 50 MB.' | t: { n: maxAnexos } }}</p>
         <div class="anexos-lista">

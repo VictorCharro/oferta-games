@@ -39,6 +39,15 @@ public class ServicoAutenticacao {
    */
   private static final int VALIDADE_CACHE_SEGUNDOS = 60;
 
+  /**
+   * Cache negativo curto (#82): token que o Supabase recusou (401/403) nao volta a chamar o
+   * Supabase por esse tempo. Curto de proposito: um token recem-emitido ou renovado precisa
+   * voltar a valer logo, e o que se quer evitar e so a enxurrada com o mesmo lixo.
+   */
+  private static final int VALIDADE_CACHE_NEGATIVO_SEGUNDOS = 15;
+
+  private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(ServicoAutenticacao.class);
+
   private final RestClient restClient;
   private final String urlSupabase;
   private final String chaveAnonima;
@@ -52,6 +61,11 @@ public class ServicoAutenticacao {
    */
   private final Cache<String, String> usuariosPorToken = Caffeine.newBuilder()
       .expireAfterWrite(Duration.ofSeconds(VALIDADE_CACHE_SEGUNDOS))
+      .maximumSize(10_000)
+      .build();
+
+  private final Cache<String, Boolean> tokensInvalidos = Caffeine.newBuilder()
+      .expireAfterWrite(Duration.ofSeconds(VALIDADE_CACHE_NEGATIVO_SEGUNDOS))
       .maximumSize(10_000)
       .build();
 
@@ -70,7 +84,7 @@ public class ServicoAutenticacao {
    *
    * <p>Cabecalho ausente/malformado e respostas 401/403 devolvem vazio. Erros de rede,
    * rate limit ou falha do provedor devolvem 503, preservando a distincao entre sessao invalida
-   * e indisponibilidade. Somente o sucesso e cacheado; uma falha nao prolonga a indisponibilidade.
+   * e indisponibilidade. O sucesso e cacheado por 60s e a recusa (401/403) por 15s; falha do provedor nunca e cacheada, entao nao prolonga a indisponibilidade.
    *
    * @param cabecalhoAutorizacao valor cru do header, esperado no formato {@code "Bearer <token>"};
    *     aceita {@code null}
@@ -90,6 +104,10 @@ public class ServicoAutenticacao {
       return Optional.of(cacheado);
     }
 
+    if (tokensInvalidos.getIfPresent(chaveCache) != null) {
+      return Optional.empty();
+    }
+
     try {
       @SuppressWarnings("unchecked")
       Map<String, Object> resposta = restClient.get()
@@ -106,10 +124,28 @@ public class ServicoAutenticacao {
       }
       return Optional.empty();
     } catch (RestClientResponseException erro) {
-      if (erro.getStatusCode().value() == 401 || erro.getStatusCode().value() == 403) return Optional.empty();
+      if (erro.getStatusCode().value() == 401 || erro.getStatusCode().value() == 403) {
+        tokensInvalidos.put(chaveCache, Boolean.TRUE);
+        return Optional.empty();
+      }
       throw indisponivel();
     } catch (RuntimeException erro) {
       throw indisponivel();
+    }
+  }
+
+  /**
+   * Para rotas publicas em que a conta so personaliza a resposta (#82): se o Supabase estiver fora,
+   * segue como visitante anonimo em vez de derrubar a pagina com 503. Rotas que exigem login
+   * continuam usando {@link #buscarUsuarioPeloCabecalho} e seguem devolvendo 503.
+   */
+  public Optional<String> buscarUsuarioOpcional(String cabecalhoAutorizacao) {
+    try {
+      return buscarUsuarioPeloCabecalho(cabecalhoAutorizacao);
+    } catch (ResponseStatusException erro) {
+      if (erro.getStatusCode().value() != HttpStatus.SERVICE_UNAVAILABLE.value()) throw erro;
+      logger.warn("Supabase indisponivel em rota publica; seguindo como visitante anonimo");
+      return Optional.empty();
     }
   }
 

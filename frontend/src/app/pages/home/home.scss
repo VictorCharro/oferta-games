@@ -69,7 +69,8 @@
 
 
   .banner-tag {
-    background: var(--color-action);
+    // Fundo proprio pra texto branco (issue #88): o azul de acao claro da 2,7:1 com branco.
+    background: var(--color-action-fundo);
     color: #fff;
     font-size: 12px;
     font-weight: 700;
@@ -189,37 +190,54 @@
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 8px;
+    // Os botoes ja sao 24x24 (issue #88); sem gap extra o ponto visivel de 8px fica com 16px
+    // de respiro entre vizinhos, parecido com os 8px de antes.
+    gap: 0;
 
     // Botao (teclado e leitor de tela), com o visual de antes. O ponto ativo vira uma pilula.
+    // A area clicavel e 24x24 (minimo do Lighthouse/WCAG) e o ponto de 8px e so o desenho.
     .dot {
       position: relative;
-      width: 8px;
-      height: 8px;
+      width: 24px;
+      height: 24px;
       padding: 0;
       border: 0;
       border-radius: 999px;
-      background: var(--border-color);
+      background: transparent;
       cursor: pointer;
-      transition: background var(--dur-medio), width var(--dur-lento) var(--curva-entrada);
-      // Area de toque maior que o ponto visivel (8px e pequeno demais pro dedo).
-      &::after { content: ''; position: absolute; inset: -8px -4px; }
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: inherit;
+        background: var(--border-color);
+        transition: background var(--dur-medio), width var(--dur-lento) var(--curva-entrada);
+      }
+
       &:focus-visible { outline: 2px solid var(--color-action); outline-offset: 3px; }
-      &.active { width: 24px; background: var(--color-action); }
+      &.active::before { width: 24px; background: var(--color-action); }
     }
 
     // Enchimento do ponto ativo. So aparece com o autoplay rodando: pausado (mouse em cima, aba
     // oculta, menos movimento) o ponto fica cheio e parado, sem prometer uma troca que nao vem.
     .dot-progresso {
       position: absolute;
-      inset: 0;
+      top: 50%;
+      left: 0;
       width: 0;
-      border-radius: inherit;
+      height: 8px;
+      border-radius: 999px;
       background: var(--color-action);
+      transform: translateY(-50%);
+      pointer-events: none;
     }
 
     &.rodando .dot.active {
-      background: rgba(41, 168, 224, 0.3);
+      &::before { background: rgba(41, 168, 224, 0.3); }
       .dot-progresso { animation: banner-progresso-a var(--banner-intervalo, 6s) linear forwards; }
     }
     &.rodando.ciclo-par .dot.active .dot-progresso { animation-name: banner-progresso-b; }

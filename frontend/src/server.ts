@@ -5,8 +5,11 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CacheHtmlSsr, EstadoCache, RespostaCache } from './app/configuracao/cache-html-ssr';
+import { chaveCacheHtml } from './app/configuracao/chave-cache-html';
+import { inlinarCssGlobal } from './app/configuracao/inlinar-css-global';
 import { LimiteRenderizacao, RenderizacaoRecusada } from './app/configuracao/limite-renderizacao';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -109,6 +112,19 @@ const cacheHtml = new CacheHtmlSsr(128 * 1024 * 1024, Date.now, (chave, erro) =>
   console.warn(`Falha ao renovar ${chave} em segundo plano; mantida a copia anterior.`, erro);
 });
 
+/** Folha global lida do disco uma vez por nome (o nome leva hash, entao so muda no deploy). */
+const estilosGlobais = new Map<string, string | null>();
+function lerEstiloGlobal(nome: string): string | null {
+  if (!estilosGlobais.has(nome)) {
+    try {
+      estilosGlobais.set(nome, readFileSync(join(browserDistFolder, nome), 'utf-8'));
+    } catch {
+      estilosGlobais.set(nome, null);
+    }
+  }
+  return estilosGlobais.get(nome) ?? null;
+}
+
 /** So renderizacao passa por aqui; o que sai do cache nao custa nada e nao e limitado. */
 const limite = new LimiteRenderizacao();
 
@@ -149,16 +165,22 @@ app.use((req, res, next) => {
         semResposta = true;
         return { status: 404, cabecalhos: [], corpo: new Uint8Array() };
       }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const ehHtml = (response.headers.get('content-type') ?? '').includes('text/html');
       return {
         status: response.status,
         cabecalhos: [...response.headers.entries()],
         // O corpo e lido dentro da vaga: e aqui que a renderizacao termina de fato.
-        corpo: new Uint8Array(await response.arrayBuffer()),
+        corpo: ehHtml ? new TextEncoder().encode(inlinarCssGlobal(new TextDecoder().decode(bytes), lerEstiloGlobal)) : bytes,
       };
     });
 
-  cacheHtml
-    .obter(req.originalUrl, renderizar)
+  // Chave normalizada (#81); null = URL fora dos limites: renderiza sem guardar.
+  const chave = chaveCacheHtml(req.originalUrl);
+  const obtida: Promise<{ resposta: RespostaCache; estado: EstadoCache }> = chave
+    ? cacheHtml.obter(chave, renderizar)
+    : renderizar().then((resposta) => ({ resposta, estado: 'MISS' as EstadoCache }));
+  obtida
     .then(({ resposta, estado }: { resposta: RespostaCache; estado: EstadoCache }) => {
       if (semResposta) {
         next();

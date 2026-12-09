@@ -57,16 +57,45 @@ public class ServicoSteam {
   private static final Pattern APP_ID = Pattern.compile("store\\.steampowered\\.com/(?:agecheck/)?app/(\\d+)");
 
   private final RestClient restClient;
+  /** Saltos de redirecionamento seguidos na mao em resolverAppIdSteam (#85). */
+  private static final int MAX_REDIRECTS = 5;
+
   private final HttpClient clienteHttp;
   private final String chaveApi;
+  private final java.util.function.Predicate<URI> destinoSeguro;
+  private final java.util.function.Function<URI, HttpResponse<Void>> enviador;
 
   ServicoSteam(RestClient.Builder restClientBuilder, @Value("${app.steam.api-key}") String chaveApi) {
     this.restClient = restClientBuilder.build();
+    // Redirect.NEVER: os saltos sao seguidos em resolverAppIdSteam, validando cada destino.
     this.clienteHttp = HttpClient.newBuilder()
         .connectTimeout(java.time.Duration.ofSeconds(5))
-        .followRedirects(HttpClient.Redirect.ALWAYS)
+        .followRedirects(HttpClient.Redirect.NEVER)
         .build();
     this.chaveApi = chaveApi;
+    this.destinoSeguro = com.ofertagames.backend.configuracao.UrlExterna::segura;
+    this.enviador = this::enviarSemBody;
+  }
+
+  /** Para teste: destino e envio injetados. */
+  ServicoSteam(java.util.function.Predicate<URI> destinoSeguro, java.util.function.Function<URI, HttpResponse<Void>> enviador) {
+    this.restClient = RestClient.builder().build();
+    this.clienteHttp = null;
+    this.chaveApi = "";
+    this.destinoSeguro = destinoSeguro;
+    this.enviador = enviador;
+  }
+
+  private HttpResponse<Void> enviarSemBody(URI uri) {
+    try {
+      HttpRequest requisicao = HttpRequest.newBuilder(uri).timeout(java.time.Duration.ofSeconds(20)).GET().build();
+      return clienteHttp.send(requisicao, HttpResponse.BodyHandlers.discarding());
+    } catch (InterruptedException interrompida) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(interrompida);
+    } catch (java.io.IOException erro) {
+      throw new IllegalStateException(erro);
+    }
   }
 
   public boolean tituloPareceDlc(String titulo) {
@@ -76,7 +105,7 @@ public class ServicoSteam {
   /**
    * Descobre o app id da Steam a partir da URL de uma oferta.
    *
-   * <p>Faz uma requisicao <b>seguindo redirecionamentos</b> e le o app id da URL final, e nao da
+   * <p>Faz uma requisicao <b>seguindo redirecionamentos na mao</b> (ate 5, so https e destino publico em cada salto, #85) e le o app id da URL final, e nao da
    * original: as URLs que a ITAD entrega costumam ser links de redirecionamento
    * ({@code itad.link/...}), que so revelam o destino depois de seguidos. Se a requisicao falhar,
    * tenta extrair da URL original como ultimo recurso.
@@ -88,12 +117,20 @@ public class ServicoSteam {
    */
   public Optional<String> resolverAppIdSteam(String urlOferta) {
     try {
-      HttpRequest requisicao = HttpRequest.newBuilder(URI.create(urlOferta))
-          .timeout(java.time.Duration.ofSeconds(20)).GET().build();
-      HttpResponse<Void> resposta = clienteHttp.send(requisicao, HttpResponse.BodyHandlers.discarding());
-      return extrairAppIdSteam(resposta.uri().toString());
-    } catch (InterruptedException interrompida) {
-      Thread.currentThread().interrupt();
+      URI atual = URI.create(urlOferta);
+      for (int salto = 0; salto <= MAX_REDIRECTS; salto++) {
+        // https e IP publico em CADA salto (#85); recusado, nao ha requisicao: so a URL original.
+        if (!destinoSeguro.test(atual)) return extrairAppIdSteam(urlOferta);
+        HttpResponse<Void> resposta = enviador.apply(atual);
+        int status = resposta.statusCode();
+        if (status >= 300 && status < 400) {
+          Optional<String> destino = resposta.headers().firstValue("Location");
+          if (destino.isEmpty()) return extrairAppIdSteam(atual.toString());
+          atual = atual.resolve(destino.get());
+          continue;
+        }
+        return extrairAppIdSteam(atual.toString());
+      }
       return extrairAppIdSteam(urlOferta);
     } catch (Exception ignored) {
       return extrairAppIdSteam(urlOferta);

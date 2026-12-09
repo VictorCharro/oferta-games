@@ -20,7 +20,7 @@ type TipoMensagem = MinhaMensagem['tipo'];
  * Fale conosco: elogio, sugestao, problema, denuncia. Vai pra tabela contact_messages e aparece
  * em /admin/coleta (ControladorContato no backend).
  *
- * Funciona sem login de proposito — quem nao consegue entrar e quem mais precisa relatar. Mas a
+ * Funciona sem login de proposito (so os anexos exigem conta, #79) — quem nao consegue entrar e quem mais precisa relatar. Mas a
  * resposta so chega pra quem mandou logado: ela e entregue no site (sino de notificacoes e "Minhas
  * mensagens" aqui), ja que ainda nao ha envio de e-mail.
  */
@@ -107,6 +107,10 @@ export class Contato implements OnInit, OnDestroy {
     irParaLogin(this.router, this.i18n.t('receber a resposta no site'));
   }
 
+  entrarParaAnexar() {
+    irParaLogin(this.router, this.i18n.t('anexar arquivos'));
+  }
+
   async enviar() {
     this.erro = '';
     const texto = this.mensagem.trim();
@@ -126,7 +130,8 @@ export class Contato implements OnInit, OnDestroy {
       corpo.append('mensagem', texto);
       if (this.paginaOrigem) corpo.append('pagina', this.paginaOrigem);
       corpo.append('site', this.site);
-      for (const anexo of this.anexos) corpo.append('anexos', anexo.arquivo, anexo.arquivo.name);
+      // Anexo exige conta (#79): o backend recusa com 401 se vier sem login.
+      if (this.auth.isLoggedIn) for (const anexo of this.anexos) corpo.append('anexos', anexo.arquivo, anexo.arquivo.name);
       await new Promise<void>((resolve, reject) => {
         this.http.post(`${URL_API}/contato`, corpo, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},

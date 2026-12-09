@@ -41,7 +41,8 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    background: var(--color-action);
+    // Fundo proprio pra texto branco (issue #88): o azul de acao claro da 2,7:1 com branco.
+    background: var(--color-action-fundo);
     color: #fff;
     font-size: 12px;
     font-weight: 800;
