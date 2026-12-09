@@ -65,6 +65,7 @@ public class ServicoSteam {
   private final java.util.function.Predicate<URI> destinoSeguro;
   private final java.util.function.Function<URI, HttpResponse<Void>> enviador;
 
+  @org.springframework.beans.factory.annotation.Autowired
   ServicoSteam(RestClient.Builder restClientBuilder, @Value("${app.steam.api-key}") String chaveApi) {
     this.restClient = restClientBuilder.build();
     // Redirect.NEVER: os saltos sao seguidos em resolverAppIdSteam, validando cada destino.
