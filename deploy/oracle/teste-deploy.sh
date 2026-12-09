@@ -73,7 +73,7 @@ codigo() { [ "$CODIGO" = "$1" ] || falhar "exit deveria ser $1, foi $CODIGO"; }
 echo "Migracao do container unico pro blue-green"
 rodar "oferta-games-backend" blue "deploy/oracle/Caddyfile deploy/oracle/compose.yml" sha-velho
 codigo 0; marcador sha-novo
-tem "docker build -t oferta-games-backend:blue"
+tem "docker build --build-arg APP_VERSAO=sha-novo -t oferta-games-backend:blue"
 tem "/actuator/readiness"
 antes "--force-recreate backend-blue" "--force-recreate caddy"
 antes "--force-recreate caddy" "docker stop -t 30 oferta-games-backend"
@@ -83,7 +83,7 @@ tem "docker tag oferta-games-backend:blue oferta-games-backend:green"
 echo "Blue no ar, backend mudou: sobe green, desliga blue"
 rodar "oferta-games-backend-blue" green "backend-java/X.java" sha-velho
 codigo 0; marcador sha-novo
-tem "docker build -t oferta-games-backend:green"
+tem "docker build --build-arg APP_VERSAO=sha-novo -t oferta-games-backend:green"
 antes "--force-recreate backend-green" "stop -t 30 backend-blue"
 nao_tem "--force-recreate caddy"
 tem "docker tag oferta-games-backend:green oferta-games-backend:blue"

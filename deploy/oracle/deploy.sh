@@ -83,7 +83,7 @@ else
 
   # Compila direto na marca da cor nova. A antiga segue rodando com a imagem dela: a
   # marca so muda de dono, o container ativo nao e tocado.
-  docker build -t "oferta-games-backend:$NOVA" backend-java
+  docker build --build-arg "APP_VERSAO=$(git rev-parse --short HEAD)" -t "oferta-games-backend:$NOVA" backend-java
   $COMPOSE up -d --no-deps --force-recreate "backend-$NOVA"
 
   # Espera a cor nova passar /actuator/readiness, que verifica os dois bancos e o schema.

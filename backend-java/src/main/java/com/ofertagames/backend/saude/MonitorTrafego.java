@@ -2,6 +2,7 @@ package com.ofertagames.backend.saude;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.ofertagames.backend.configuracao.FiltroLimiteRequisicoes;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,6 +19,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerMapping;
 
 /**
  * Contadores de trafego da API para a aba Saude do admin: quem mais pede (IP e user-agent), quantos
@@ -32,6 +34,8 @@ public class MonitorTrafego extends OncePerRequestFilter {
       Pattern.CASE_INSENSITIVE);
   private static final Pattern SEGMENTO_VARIAVEL = Pattern.compile("^(\\d+|[0-9a-f-]{16,}|.*[0-9].*)$");
   private static final int MINUTOS = 60;
+  static final String CABECALHO_IP_VISITANTE = "X-Cliente-Ip";
+  static final String CABECALHO_AGENTE_VISITANTE = "X-Cliente-Agente";
 
   public record Minuto(long epochMinuto, long requisicoes, long limitadas, long erros5xx) {}
 
@@ -92,10 +96,18 @@ public class MonitorTrafego extends OncePerRequestFilter {
   }
 
   void registrar(HttpServletRequest requisicao, int status, long ms) {
-    String rota = normalizar(requisicao.getRequestURI());
-    String ip = ipCliente(requisicao);
-    String agente = familiaAgente(requisicao.getHeader("User-Agent"));
-    boolean robo = ROBO.matcher(requisicao.getHeader("User-Agent") == null ? "" : requisicao.getHeader("User-Agent")).find();
+    String rota = rota(requisicao);
+    // Chamada do SSR com token valido: conta o visitante que pediu a pagina, nao o container do site.
+    boolean ssr = Boolean.TRUE.equals(requisicao.getAttribute(FiltroLimiteRequisicoes.ATRIBUTO_SSR_VALIDO));
+    String ipVisitante = ssr ? cabecalhoCurto(requisicao, CABECALHO_IP_VISITANTE, 45) : null;
+    String ip = ipVisitante != null ? ipVisitante : ipCliente(requisicao);
+    String userAgent = ipVisitante != null
+        ? cabecalhoCurto(requisicao, CABECALHO_AGENTE_VISITANTE, 300)
+        : requisicao.getHeader("User-Agent");
+    String agente = familiaAgente(userAgent);
+    if (ipVisitante != null) agente += " (via site)";
+    boolean robo = ROBO.matcher(userAgent == null ? "" : userAgent).find();
+    String agenteFinal = agente;
     boolean limitada = status == 429;
     boolean erro = status >= 500;
 
@@ -113,7 +125,7 @@ public class MonitorTrafego extends OncePerRequestFilter {
       if (erro) errs[pos]++;
     }
 
-    ContCliente c = clientes.get(ip, k -> new ContCliente(agente, robo));
+    ContCliente c = clientes.get(ip, k -> new ContCliente(agenteFinal, robo));
     c.total.incrementAndGet();
     if (limitada) c.limitadas.incrementAndGet();
     c.ultimaRota = rota;
@@ -159,6 +171,23 @@ public class MonitorTrafego extends OncePerRequestFilter {
     List<Rota> maisLentas = todasRotas.stream().filter(r -> r.requisicoes() >= 3)
         .sorted(Comparator.comparingDouble(Rota::mediaMs).reversed()).limit(10).toList();
     return new Resumo(totalReq, totalLim, totalErr, robos, serie, top.stream().limit(10).toList(), maisPedidas, maisLentas);
+  }
+
+  /**
+   * Padrao do Spring que atendeu ({@code /api/games/{slug}}): uma linha por endpoint, nao por jogo.
+   * Sem padrao (404, 429 cortado antes do controller) cai na normalizacao por texto.
+   */
+  static String rota(HttpServletRequest requisicao) {
+    Object padrao = requisicao.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+    if (padrao != null && !padrao.toString().equals("/**")) return padrao.toString();
+    return normalizar(requisicao.getRequestURI());
+  }
+
+  private static String cabecalhoCurto(HttpServletRequest requisicao, String nome, int maximo) {
+    String valor = requisicao.getHeader(nome);
+    if (valor == null || valor.isBlank()) return null;
+    valor = valor.trim();
+    return valor.length() > maximo ? valor.substring(0, maximo) : valor;
   }
 
   /** Mantem so os primeiros segmentos e troca ids por {id}: evita uma chave por jogo. */

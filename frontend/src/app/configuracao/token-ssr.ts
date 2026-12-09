@@ -1,5 +1,5 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { InjectionToken, inject } from '@angular/core';
+import { InjectionToken, REQUEST, inject } from '@angular/core';
 import { URL_API } from './url-api';
 
 /**
@@ -19,5 +19,19 @@ export const tokenSsrInterceptor: HttpInterceptorFn = (requisicao, proximo) => {
   const token = inject(TOKEN_SSR_API, { optional: true });
   // So pra nossa API: o token nao pode vazar pra terceiros (ITAD, Steam, Supabase).
   if (!token || !requisicao.url.startsWith(URL_API)) return proximo(requisicao);
-  return proximo(requisicao.clone({ setHeaders: { 'X-SSR-Token': token } }));
+  // Quem pediu a pagina (o Caddy poe o IP real em X-Forwarded-For). So serve pra aba Saude do admin
+  // enxergar o visitante/robo por tras do site; a API so le junto de um token valido e nao muda o
+  // limite de requisicoes por causa disso.
+  const pagina = inject(REQUEST, { optional: true });
+  const ip = pagina?.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim();
+  const agente = pagina?.headers.get('user-agent');
+  return proximo(
+    requisicao.clone({
+      setHeaders: {
+        'X-SSR-Token': token,
+        ...(ip ? { 'X-Cliente-Ip': ip } : {}),
+        ...(ip && agente ? { 'X-Cliente-Agente': agente.slice(0, 300) } : {}),
+      },
+    }),
+  );
 };

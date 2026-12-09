@@ -58,6 +58,9 @@ public class FiltroLimiteRequisicoes extends OncePerRequestFilter {
 
   static final String CABECALHO_TOKEN_SSR = "X-SSR-Token";
 
+  /** Marca a requisicao cujo token do SSR conferiu; o MonitorTrafego so confia nos cabecalhos dela. */
+  public static final String ATRIBUTO_SSR_VALIDO = "ofertagames.ssrValido";
+
   /** Leitura sem token enquanto o SSR nao confirmou que manda o token: alto pra acomodar o SSR. */
   static final int LIMITE_LEITURA = 600;
 
@@ -119,6 +122,7 @@ public class FiltroLimiteRequisicoes extends OncePerRequestFilter {
     boolean escrita = !("GET".equals(requisicao.getMethod()) || "HEAD".equals(requisicao.getMethod())
         || "OPTIONS".equals(requisicao.getMethod()));
     boolean ssr = !escrita && tokenSsrValido(requisicao);
+    if (ssr) requisicao.setAttribute(ATRIBUTO_SSR_VALIDO, Boolean.TRUE);
 
     int limite;
     String balde;

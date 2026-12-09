@@ -38,7 +38,7 @@ public class ControladorSaudeAdmin {
   private final String versao;
 
   ControladorSaudeAdmin(Administradores administradores, AmostradorSaude amostrador, MonitorTrafego trafego,
-      @Qualifier("catalogo") JdbcClient catalogo, @Value("${app.versao:${GIT_COMMIT:desconhecida}}") String versao) {
+      @Qualifier("catalogo") JdbcClient catalogo, @Value("${app.versao:${APP_VERSAO:desconhecida}}") String versao) {
     this.administradores = administradores;
     this.amostrador = amostrador;
     this.trafego = trafego;

@@ -22,6 +22,9 @@ COPY --from=build /app/target/backend-java-0.0.1-SNAPSHOT.jar app.jar
 USER 10001
 
 ENV PORT=8080
+# Commit publicado, mostrado na aba Saude do admin (deploy.sh passa --build-arg).
+ARG APP_VERSAO=desconhecida
+ENV APP_VERSAO=$APP_VERSAO
 # HOME no /tmp: o usuario "app" nao tem pasta propria e algumas bibliotecas gravam em user.home.
 ENV HOME=/tmp
 # Valor so pra rodar a imagem solta; no compose o JAVA_OPTS e sobrescrito (la o heap e maior).

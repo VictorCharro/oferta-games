@@ -66,6 +66,17 @@ public class EstadoColeta {
         .update();
   }
 
+  /** Rodada cortada pelo desligamento: so deixa de constar como em execucao. */
+  void interromper(String tipo, String token) {
+    jdbc.sql("""
+        UPDATE coleta_status SET em_execucao = false, inicio_atual = NULL
+        WHERE tipo = :tipo AND execucao_token = CAST(:token AS uuid)
+        """)
+        .param("tipo", tipo)
+        .param("token", token)
+        .update();
+  }
+
   void falhar(String tipo, String token, RuntimeException erro, long duracaoMs) {
     String resumo = resumirErro(erro);
     jdbc.sql("""

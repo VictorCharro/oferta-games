@@ -8,6 +8,7 @@ import com.ofertagames.backend.jogos.RepositorioJogos;
 import com.ofertagames.backend.jogos.ServicoCatalogo;
 import com.ofertagames.backend.jogos.ServicoDescobertaJogos;
 import com.ofertagames.backend.jogos.ServicoRankingJogos;
+import com.ofertagames.backend.jogos.AtualizadorParecidos;
 import java.util.List;
 import java.util.Objects;
 import org.slf4j.Logger;
@@ -64,8 +65,10 @@ public class ServicoSincronizacao {
   private final ServicoInstantGaming instantGaming;
   private final ServicoDescobertaJogos descoberta;
   private final ServicoRankingJogos ranking;
+  private final AtualizadorParecidos parecidos;
 
-  ServicoSincronizacao(ClienteItad itad, ServicoCatalogo catalogo, RepositorioJogos jogos, ServicoAquecimentoCache aquecimentoCache, ServicoInstantGaming instantGaming, ServicoDescobertaJogos descoberta, ServicoRankingJogos ranking) {
+  ServicoSincronizacao(ClienteItad itad, ServicoCatalogo catalogo, RepositorioJogos jogos, ServicoAquecimentoCache aquecimentoCache, ServicoInstantGaming instantGaming, ServicoDescobertaJogos descoberta, ServicoRankingJogos ranking, AtualizadorParecidos parecidos) {
+    this.parecidos = parecidos;
     this.descoberta = descoberta;
     this.ranking = ranking;
     this.itad = itad;
@@ -154,7 +157,19 @@ public class ServicoSincronizacao {
 
   public ResultadoRodadaColeta sincronizarRodadaRanking() {
     int alterados = ranking.atualizarRanking();
+    recalcularParecidos();
     return new ResultadoRodadaColeta(alterados, 0);
+  }
+
+  /** "Jogos parecidos" depende do rank: recalcula logo depois dele, sem derrubar a rodada se falhar. */
+  private void recalcularParecidos() {
+    try {
+      parecidos.recalcular();
+    } catch (RuntimeException erro) {
+      // No desligamento quem trata e ServicoExecucaoColeta (nao conta como falha).
+      if (Thread.currentThread().isInterrupted()) throw erro;
+      logger.error("Falha ao pre-calcular os jogos parecidos; o site segue com o calculo anterior", erro);
+    }
   }
 
   public ResultadoRodadaColeta sincronizarRodadaDescoberta() {

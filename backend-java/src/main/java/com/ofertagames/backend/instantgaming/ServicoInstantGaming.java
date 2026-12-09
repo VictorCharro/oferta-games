@@ -73,7 +73,7 @@ public class ServicoInstantGaming {
   public int escanearCatalogo(int limite) {
     int idAtual = repositorio.buscarUltimoIdEscaneado();
     int encontrados = 0;
-    for (int i = 0; i < limite; i++) {
+    for (int i = 0; i < limite && !Thread.currentThread().isInterrupted(); i++) {
       idAtual++;
       int id = idAtual;
       if (cliente.buscarProduto(id).map(produto -> {
@@ -103,6 +103,8 @@ public class ServicoInstantGaming {
   public int atualizarPrecos(int limite) {
     int atualizados = 0;
     for (RepositorioInstantGaming.JogoParaAtualizarPreco jogo : repositorio.listarPendentesAtualizacaoPreco(limite)) {
+      // Desligamento no meio do lote: para aqui em vez de seguir ate uma conexao falhar.
+      if (Thread.currentThread().isInterrupted()) break;
       if (atualizarPrecoDoJogo(jogo.id(), jogo.url())) {
         atualizados++;
       }

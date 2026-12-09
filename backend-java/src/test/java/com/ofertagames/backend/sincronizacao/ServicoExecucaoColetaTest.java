@@ -39,11 +39,31 @@ class ServicoExecucaoColetaTest {
     var servico = new ServicoExecucaoColeta(controle, estado, mock(NotificadorWhatsapp.class));
     when(controle.tentarAdquirir(anyString(), anyString())).thenReturn(true);
     try {
-      assertThrows(IllegalStateException.class, () -> servico.executar("precos", () -> {
+      assertFalse(servico.executar("precos", () -> {
         servico.liberarTravaAoParar();
         verify(controle, never()).liberar(anyString(), anyString());
         return new ResultadoRodadaColeta(0, 0);
       }));
+      verify(controle).liberar(anyString(), anyString());
+    } finally { Thread.interrupted(); }
+  }
+
+  /** Deploy no meio da rodada (08/12/2026): nao e falha da coleta, nao registra erro nem avisa. */
+  @Test void coletaInterrompidaPeloShutdownNaoViraFalha() {
+    var controle = mock(RepositorioControleColeta.class);
+    var estado = mock(EstadoColeta.class);
+    var whatsapp = mock(NotificadorWhatsapp.class);
+    var servico = new ServicoExecucaoColeta(controle, estado, whatsapp);
+    when(controle.tentarAdquirir(anyString(), anyString())).thenReturn(true);
+    try {
+      assertFalse(servico.executar("instant-gaming-precos", () -> {
+        servico.liberarTravaAoParar();
+        throw new IllegalStateException("Failed to obtain JDBC Connection");
+      }));
+      assertFalse(Thread.currentThread().isInterrupted(), "o registro no banco precisa da thread sem a marca");
+      verify(estado).interromper(eq("instant-gaming-precos"), anyString());
+      verify(estado, never()).falhar(anyString(), anyString(), any(), org.mockito.ArgumentMatchers.anyLong());
+      verifyNoInteractions(whatsapp);
       verify(controle).liberar(anyString(), anyString());
     } finally { Thread.interrupted(); }
   }

@@ -5,7 +5,7 @@
   <ng-container *ngIf="dados as d">
     <div class="totais" [class.atualizando]="carregando">
       <div class="total"><span>Contas</span><strong>{{ d.contadores.total | number }}</strong><small>{{ d.contadores.hoje }} hoje · {{ d.contadores.seteDias }} em 7 dias · {{ d.contadores.trintaDias }} em 30 dias</small></div>
-      <div class="total"><span>Ativas em 7 dias</span><strong>{{ d.contadores.ativos7Dias | number }}</strong><small>fizeram login na semana</small></div>
+      <div class="total"><span>Ativas em 7 dias (sessão)</span><strong>{{ d.contadores.ativos7Dias | number }}</strong><small>usaram a conta logada na semana</small></div>
       <div class="total"><span>Perfis públicos</span><strong>{{ d.contadores.perfisPublicos | number }}</strong><small>{{ d.contadores.perfisPrivados | number }} privados</small></div>
       <div class="total"><span>Com Steam conectada</span><strong>{{ d.contadores.comSteam | number }}</strong><small>{{ d.contadores.emailNaoConfirmado | number }} com e-mail não confirmado</small></div>
     </div>

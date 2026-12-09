@@ -28,6 +28,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -459,8 +460,8 @@ public class RepositorioJogos {
   /** Quantos jogos parecidos cada pagina mostra. */
   public static final int LIMITE_PARECIDOS = 8;
   /** Vizinhanca de popularidade (rank) e de cadastro (id) onde se procura. Limita a consulta a uma faixa do indice. */
-  private static final int RAIO_RANK = 600;
-  private static final int RAIO_ID = 3000;
+  static final int RAIO_RANK = 600;
+  static final int RAIO_ID = 3000;
 
   /**
    * Jogos do mesmo genero e de popularidade parecida (20/10/2026): a secao "Jogos parecidos" da
@@ -478,6 +479,64 @@ public class RepositorioJogos {
    */
   @Cacheable(value = ConfiguracaoCache.CACHE_PARECIDOS, sync = true)
   public List<ResumoJogo> listarParecidos(long jogoId, Regiao regiao, int limite) {
+    List<ResumoJogo> prontos = lerParecidosPrecalculados(jogoId, regiao, limite);
+    return prontos != null ? prontos : calcularParecidos(jogoId, regiao, limite);
+  }
+
+  /**
+   * Le a escolha ja feita por {@link AtualizadorParecidos} (tabela {@code game_similar}), reaplicando
+   * os filtros de visibilidade: quem perdeu a oferta ou foi bloqueado desde o calculo sai na hora (a
+   * tabela guarda ids de sobra pra isso).
+   *
+   * @return {@code null} quando nao ha calculo pro jogo/regiao (jogo novo, ou tabela ainda nao criada
+   *     ou vazia), e quem chama faz a consulta completa
+   */
+  private List<ResumoJogo> lerParecidosPrecalculados(long jogoId, Regiao regiao, int limite) {
+    try {
+      boolean calculado = jdbc.sql("SELECT 1 FROM game_similar WHERE game_id = :jogoId AND region = :regiao")
+          .param("jogoId", jogoId)
+          .param("regiao", regiao.codigo())
+          .query(Integer.class)
+          .optional()
+          .isPresent();
+      if (!calculado) return null;
+      return jdbc.sql("""
+          SELECT
+            g.slug,
+            g.title,
+            g.cover_url AS cover_url,
+            g.is_dlc AS is_dlc,
+            MIN(o.price) AS min_price,
+            (ARRAY_AGG(o.regular_price ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS regular_price,
+            (ARRAY_AGG(o.store_name ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS store_name,
+            (ARRAY_AGG(o.url ORDER BY o.price ASC NULLS LAST, o.id ASC))[1] AS url
+          FROM game_similar s
+          CROSS JOIN LATERAL unnest(s.similar_ids) WITH ORDINALITY AS e(id, ordem)
+          JOIN games g ON g.id = e.id
+          JOIN offers o ON o.game_id = g.id %s
+          WHERE s.game_id = :jogoId AND s.region = :regiao
+            AND g.slug IS NOT NULL
+            %s
+            %s
+            %s
+          GROUP BY g.id, g.slug, g.title, g.cover_url, g.is_dlc, e.ordem
+          ORDER BY e.ordem
+          LIMIT :limite
+          """.formatted(filtroLojaBloqueada("o") + regiao.filtroSql("o"), ConteudosNaoJogos.filtroSql("g"),
+              JogosBloqueados.filtroSql("g"), ClassificadorDlc.filtroApenasJogosSql("g")))
+          .param("jogoId", jogoId)
+          .param("regiao", regiao.codigo())
+          .param("limite", limite)
+          .query(RepositorioJogos::mapearResumo)
+          .list();
+    } catch (BadSqlGrammarException semTabela) {
+      // Deploy antes da migration 009: a pagina segue com a consulta completa.
+      return null;
+    }
+  }
+
+  /** A consulta completa, usada enquanto o jogo nao tem calculo pronto. */
+  List<ResumoJogo> calcularParecidos(long jogoId, Regiao regiao, int limite) {
     Integer rank = jdbc.sql("SELECT rank FROM games WHERE id = :jogoId")
         .param("jogoId", jogoId)
         .query((rs, linha) -> rs.getObject("rank", Integer.class))
@@ -1908,7 +1967,7 @@ public class RepositorioJogos {
         + regiao.filtroSql("op") + " AND " + condicao + ")";
   }
 
-  private static String filtroLojaBloqueada(String alias) {
+  static String filtroLojaBloqueada(String alias) {
     return LojasBloqueadas.filtroSql(alias);
   }
 

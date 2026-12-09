@@ -70,6 +70,16 @@ public class ServicoExecucaoColeta {
       estado.concluir(tipo, token, resultado, duracao(inicio));
       return true;
     } catch (RuntimeException erro) {
+      if (adquirida && parando.get()) {
+        // Deploy/desligamento no meio da rodada: a interrupcao faz a proxima conexao falhar
+        // (CannotGetJdbcConnectionException em 08/12/2026) e isso nao e defeito da coleta.
+        // Limpa a marca de interrupcao pra conseguir registrar e liberar a trava.
+        Thread.interrupted();
+        logger.info("Coleta {} interrompida pelo desligamento do backend", tipo);
+        try { estado.interromper(tipo, token); }
+        catch (RuntimeException registro) { logger.warn("Interrupcao de {} nao registrada", tipo); }
+        return false;
+      }
       if (adquirida) {
         try { estado.falhar(tipo, token, erro, duracao(inicio)); }
         catch (RuntimeException registro) { erro.addSuppressed(registro); }
