@@ -28,7 +28,9 @@ const rotasPortugues: ServerRoute[] = [
   { path: 'monitorados', renderMode: RenderMode.Client },
   { path: 'favoritos', renderMode: RenderMode.Client },
   { path: 'admin/coleta', renderMode: RenderMode.Client },
-  { path: 'contato', renderMode: RenderMode.Client },
+  // Contato e publico e esta no sitemap: SSR garante title/canonical/hreflang no HTML inicial.
+  // O formulario e o estado de sessao continuam no cliente, depois da hidratacao.
+  { path: 'contato', renderMode: RenderMode.Server, headers: LISTAGEM },
   { path: '', renderMode: RenderMode.Server, headers: LISTAGEM },
   { path: 'catalogo', renderMode: RenderMode.Server, headers: LISTAGEM },
   { path: 'mais-vendidos', renderMode: RenderMode.Server, headers: LISTAGEM },
