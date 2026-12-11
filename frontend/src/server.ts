@@ -141,17 +141,30 @@ function responderRecusa(res: express.Response, recusa: RenderizacaoRecusada): v
 }
 
 /**
+ * IP do visitante: o Caddy manda um unico IP (o real, ja resolvido pelo CF-Connecting-IP, ver o
+ * Caddyfile) em X-Forwarded-For; vale a ultima entrada, a que o nosso proxy escreveu. Sem o
+ * cabecalho (ng serve, teste local) cai no IP da conexao.
+ */
+function ipDoVisitante(req: express.Request): string | undefined {
+  const encaminhado = req.headers['x-forwarded-for'];
+  const lista = Array.isArray(encaminhado) ? encaminhado.join(',') : encaminhado;
+  const ultimo = lista?.split(',').pop()?.trim();
+  return ultimo || req.socket.remoteAddress || undefined;
+}
+
+/**
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
   const userAgent = req.headers['user-agent'];
+  const ip = ipDoVisitante(req);
   const falhar = (erro: unknown) =>
     erro instanceof RenderizacaoRecusada ? responderRecusa(res, erro) : next(erro);
 
   // So GET entra no cache; o resto (e qualquer erro de render) segue o caminho original.
   if (req.method !== 'GET') {
     limite
-      .executar(userAgent, () => angularApp.handle(req))
+      .executar(userAgent, () => angularApp.handle(req), ip)
       .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
       .catch(falhar);
     return;
@@ -159,21 +172,25 @@ app.use((req, res, next) => {
 
   let semResposta = false;
   const renderizar = (): Promise<RespostaCache> =>
-    limite.executar(userAgent, async () => {
-      const response = await angularApp.handle(req);
-      if (!response) {
-        semResposta = true;
-        return { status: 404, cabecalhos: [], corpo: new Uint8Array() };
-      }
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      const ehHtml = (response.headers.get('content-type') ?? '').includes('text/html');
-      return {
-        status: response.status,
-        cabecalhos: [...response.headers.entries()],
-        // O corpo e lido dentro da vaga: e aqui que a renderizacao termina de fato.
-        corpo: ehHtml ? new TextEncoder().encode(inlinarCssGlobal(new TextDecoder().decode(bytes), lerEstiloGlobal)) : bytes,
-      };
-    });
+    limite.executar(
+      userAgent,
+      async () => {
+        const response = await angularApp.handle(req);
+        if (!response) {
+          semResposta = true;
+          return { status: 404, cabecalhos: [], corpo: new Uint8Array() };
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const ehHtml = (response.headers.get('content-type') ?? '').includes('text/html');
+        return {
+          status: response.status,
+          cabecalhos: [...response.headers.entries()],
+          // O corpo e lido dentro da vaga: e aqui que a renderizacao termina de fato.
+          corpo: ehHtml ? new TextEncoder().encode(inlinarCssGlobal(new TextDecoder().decode(bytes), lerEstiloGlobal)) : bytes,
+        };
+      },
+      ip,
+    );
 
   // Chave normalizada (#81); null = URL fora dos limites: renderiza sem guardar.
   const chave = chaveCacheHtml(req.originalUrl);

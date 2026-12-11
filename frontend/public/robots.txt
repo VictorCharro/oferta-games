@@ -15,12 +15,38 @@ Disallow: /admin/
 # ClaudeBot (08/12/2026): o robo de coleta da Anthropic pediu ~94 mil paginas em uma madrugada
 # (~5 por segundo) e saturou a VM; deu timeout no banco e o site respondeu 503. Claude-User e
 # Claude-SearchBot (visita pedida por uma pessoa e busca) sao outros robos e seguem liberados.
+# 11/12/2026 (autorizado pelo dono): ~85% das paginas pedidas eram de robos sem retorno em visitas.
+# Reflectionbot, Yandex, Baidu, Amazonbot, Bytespider, GPTBot (treino), Ahrefs, MJ12 e DotBot entram
+# aqui e tambem sao recusados (403) no Caddy, pra quem ignora o pedido. Ficam liberados: Google,
+# Bing, Apple, DuckDuckGo, OAI-SearchBot (o ChatGPT manda visita), Claude-User/Claude-SearchBot e
+# as previas de link (facebookexternalhit etc.).
 User-agent: ClaudeBot
+User-agent: Reflectionbot
+User-agent: Bytespider
+User-agent: Baiduspider
+User-agent: Yandex
+User-agent: YandexBot
+User-agent: Amazonbot
+User-agent: GPTBot
+User-agent: AhrefsBot
+User-agent: MJ12bot
+User-agent: DotBot
 User-agent: ElevenlabsCrawler
 User-agent: SemrushBot
 User-agent: PetalBot
 User-agent: meta-externalagent
 User-agent: meta-webindexer
 Disallow: /
+
+# Busca do ChatGPT (traz visita): pode ler, devagar. O Crawl-delay e so pedido (o Google ignora);
+# quem de fato segura e o limite de renderizacao do SSR.
+User-agent: OAI-SearchBot
+Crawl-delay: 10
+Allow: /
+Disallow: /login
+Disallow: /perfil
+Disallow: /configuracoes
+Disallow: /monitorados
+Disallow: /admin/
 
 Sitemap: https://ofertagames.com/sitemap.xml

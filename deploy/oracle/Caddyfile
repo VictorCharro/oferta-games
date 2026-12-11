@@ -10,6 +10,14 @@
         trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
         client_ip_headers CF-Connecting-IP
     }
+
+    # Log do proprio Caddy (11/12/2026): com o backend-green desligado de proposito (blue-green) o
+    # health check ativo falhava a cada 2s e escrevia "HTTP request failed" sem parar (~90 mil linhas
+    # por dia no docker logs). So esse logger sai; erro de verdade (config, certificado, proxy) segue
+    # aparecendo. Se a cor ativa cair, o Caddy devolve 502/503 e o monitoramento avisa.
+    log {
+        exclude http.handlers.reverse_proxy.health_checker.active
+    }
 }
 
 # Log de acesso (24/11/2026): o Umami so conta quem executa JavaScript, e um robo que so baixa o HTML
@@ -48,9 +56,16 @@
 # Robo que nao obedece o robots.txt (28/11/2026): o PetalBot foi bloqueado la em 26/11 e seguiu
 # com ~1 mil paginas por dia, sem reler o arquivo. Aqui e recusado de fato. O robots.txt continua
 # liberado pra ele poder ler a regra e parar sozinho. So entra nesta lista quem ignorou o robots.txt.
+#
+# Ampliada em 11/12/2026 (o dono autorizou: "precisamos evitar os robos"). Entram os que nao trazem
+# visitante num site de ofertas em pt-BR e so gastam o unico vCPU: ClaudeBot, Reflectionbot,
+# Bytespider (TikTok), Baiduspider, Yandex, Amazonbot, GPTBot (so treino; o OAI-SearchBot, que
+# manda gente do ChatGPT, segue liberado e limitado pelo SSR), SemrushBot, AhrefsBot, MJ12bot,
+# DotBot e os dois da Meta e o da ElevenLabs. NAO entram Googlebot, Bingbot, Apple, DuckDuckGo nem
+# facebookexternalhit (previa de link do Compartilhar). Voltar um robo = tirar o nome da regex.
 (bloquear_robos) {
     @robo_bloqueado {
-        header_regexp User-Agent (?i)petalbot
+        header_regexp User-Agent (?i)(petalbot|claudebot|reflectionbot|bytespider|baiduspider|yandex(bot|images|direct|metrika|media|video|market|accessibilitybot)|amazonbot|gptbot|semrushbot|ahrefsbot|mj12bot|dotbot|meta-externalagent|meta-webindexer|elevenlabscrawler)
         not path /robots.txt
     }
     # Tem que ser "handle": o Caddy executa os blocos handle antes de qualquer "respond" solto, e o

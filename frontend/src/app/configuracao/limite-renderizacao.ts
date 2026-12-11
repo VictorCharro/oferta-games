@@ -11,6 +11,9 @@
  *   buscadores entendem como "va mais devagar"). Google, Bing e as previas de link tem ritmo
  *   separado, pra um robo faminto nao gastar a vez deles.
  * - Pessoa sem vaga espera numa fila curta; so recebe 503 se a fila lotar ou a espera estourar.
+ * - Por IP (11/12/2026): quem nao se diz robo tem um ritmo generoso por endereco, pra um unico IP
+ *   (proxy residencial, script) nao ocupar sozinho as vagas. Folgado de proposito por causa de NAT e
+ *   rede de operadora, onde muita gente sai pelo mesmo IP.
  *
  * Nao entra no bundle do navegador: so o server.ts importa.
  */
@@ -45,6 +48,10 @@ export interface OpcoesLimite {
   tetoOcupacaoMs: number;
   robo: Ritmo;
   buscador: Ritmo;
+  /** Ritmo por IP de quem nao se diz robo (renderizacoes fora do cache). */
+  pessoaPorIp: Ritmo;
+  /** Teto de IPs lembrados ao mesmo tempo (os mais antigos saem primeiro). */
+  maxIps: number;
 }
 
 /**
@@ -58,6 +65,10 @@ export const OPCOES_PADRAO: OpcoesLimite = {
   tetoOcupacaoMs: 30_000,
   robo: { porSegundo: 0.5, rajada: 10 },
   buscador: { porSegundo: 1, rajada: 20 },
+  // Medido em 09-11/12/2026: pessoa de verdade faz poucas paginas por minuto e o cache absorve a
+  // maioria; 3/s com rajada de 120 (~180 por minuto) nao incomoda nem uma rede com muita gente.
+  pessoaPorIp: { porSegundo: 3, rajada: 120 },
+  maxIps: 10_000,
 };
 
 export class RenderizacaoRecusada extends Error {
@@ -81,6 +92,8 @@ export class LimiteRenderizacao {
   private ativasRobos = 0;
   private readonly esperando: (() => void)[] = [];
   private readonly baldes: Record<'robo' | 'buscador', Balde>;
+  /** Map guarda a ordem de insercao: o primeiro e o mais antigo. */
+  private readonly baldesPorIp = new Map<string, Balde>();
 
   constructor(
     private readonly opcoes: OpcoesLimite = OPCOES_PADRAO,
@@ -92,10 +105,11 @@ export class LimiteRenderizacao {
     };
   }
 
-  async executar<T>(userAgent: string | undefined, renderizar: () => Promise<T>): Promise<T> {
+  async executar<T>(userAgent: string | undefined, renderizar: () => Promise<T>, ip?: string): Promise<T> {
     const tipo = classificarVisitante(userAgent);
     const robo = tipo !== 'pessoa';
     if (tipo === 'pessoa') {
+      if (ip) this.gastarFichaDoIp(ip);
       await this.ocuparComoPessoa();
     } else {
       this.ocuparComoRobo(tipo);
@@ -116,6 +130,28 @@ export class LimiteRenderizacao {
     } finally {
       liberar();
     }
+  }
+
+  private gastarFichaDoIp(ip: string): void {
+    const { porSegundo, rajada } = this.opcoes.pessoaPorIp;
+    const agora = this.agora();
+    let balde = this.baldesPorIp.get(ip);
+    if (balde) {
+      this.baldesPorIp.delete(ip);
+      balde.fichas = Math.min(rajada, balde.fichas + ((agora - balde.atualizadoEm) / 1000) * porSegundo);
+      balde.atualizadoEm = agora;
+    } else {
+      balde = { fichas: rajada, atualizadoEm: agora };
+      while (this.baldesPorIp.size >= this.opcoes.maxIps) {
+        this.baldesPorIp.delete(this.baldesPorIp.keys().next().value as string);
+      }
+    }
+    // Reinserir move o IP pro fim: sai primeiro quem esta parado ha mais tempo.
+    this.baldesPorIp.set(ip, balde);
+    if (balde.fichas < 1) {
+      throw new RenderizacaoRecusada(429, Math.max(5, Math.ceil((1 - balde.fichas) / porSegundo)));
+    }
+    balde.fichas--;
   }
 
   private ocuparComoRobo(tipo: 'robo' | 'buscador'): void {

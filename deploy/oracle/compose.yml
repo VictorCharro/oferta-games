@@ -7,7 +7,17 @@ name: oferta-games
 # trafego pra que estiver de pe: deploy sem nenhum segundo fora do ar. As duas copias rodando ao
 # mesmo tempo (ex.: alguem rodou "docker compose up -d") tambem funciona: apos cada deploy as duas
 # marcas apontam pra mesma imagem.
+# Rotacao dos logs do Docker (11/12/2026): sem limite o json-file cresce sem fim (so o catalogo-db
+# tinha). 10 MB x 3 arquivos por container. Vale na proxima vez que cada container for recriado;
+# o deploy recria o backend (cor nova) e o Caddy sempre que o compose/Caddyfile mudam.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-backend: &backend
+  logging: *logging
   # Sem "build:" de proposito: quem compila e o deploy, com "docker build -t
   # oferta-games-backend:<cor>". Com build aqui, um "docker compose build" compilaria as duas cores.
   pull_policy: never
@@ -113,6 +123,7 @@ services:
     image: ghcr.io/umami-software/umami:3.4.0
     container_name: oferta-games-umami
     restart: unless-stopped
+    logging: *logging
     depends_on:
       catalogo-db:
         condition: service_healthy
@@ -134,6 +145,7 @@ services:
     image: node:24-alpine
     container_name: oferta-games-frontend
     restart: unless-stopped
+    logging: *logging
     working_dir: /app/current
     command: ["node", "server/server.mjs"]
     # Nao usa env_file: o .env tem as chaves do banco e do Supabase, e o front so precisa do token.
@@ -166,6 +178,7 @@ services:
     image: caddy:2-alpine
     container_name: oferta-games-caddy
     restart: unless-stopped
+    logging: *logging
     # Sem env_file de proposito (issue #78): o Caddy e o unico processo exposto na internet e o
     # Caddyfile nao usa nenhuma variavel de ambiente, entao receber o .env inteiro (chaves da Steam,
     # ITAD, banco, Umami...) so aumentaria o estrago de uma falha nele.

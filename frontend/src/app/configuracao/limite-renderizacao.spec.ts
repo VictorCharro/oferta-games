@@ -64,6 +64,8 @@ describe('LimiteRenderizacao', () => {
         tetoOcupacaoMs: 30_000,
         robo: { porSegundo: 0.5, rajada: 3 },
         buscador: { porSegundo: 1, rajada: 3 },
+        pessoaPorIp: { porSegundo: 1, rajada: 3 },
+        maxIps: 2,
       },
       () => agora,
     );
@@ -159,5 +161,42 @@ describe('LimiteRenderizacao', () => {
     const quarta = recusada(limite.executar(CHROME, pronta));
     await vi.advanceTimersByTimeAsync(8_000);
     expect((await quarta).status).toBe(503);
+  });
+
+  describe('limite por IP', () => {
+    it('um IP acima do ritmo recebe 429 com Retry-After e volta depois de esperar; outro IP não é afetado', async () => {
+      for (let i = 0; i < 3; i++) await limite.executar(CHROME, pronta, '203.0.113.7');
+
+      const erro = await recusada(limite.executar(CHROME, pronta, '203.0.113.7'));
+      expect(erro.status).toBe(429);
+      expect(erro.segundos).toBeGreaterThanOrEqual(5);
+
+      await expect(limite.executar(CHROME, pronta, '203.0.113.8')).resolves.toBe('html');
+
+      agora += 1_000;
+      await expect(limite.executar(CHROME, pronta, '203.0.113.7')).resolves.toBe('html');
+    });
+
+    it('o 429 do IP não ocupa vaga', async () => {
+      for (let i = 0; i < 3; i++) await limite.executar(CHROME, pronta, '203.0.113.7');
+      await recusada(limite.executar(CHROME, pronta, '203.0.113.7'));
+      const tres = [pendente(), pendente(), pendente()];
+      tres.forEach((t, i) => void limite.executar(CHROME, t.tarefa, `198.51.100.${i}`));
+      tres.forEach((t) => t.terminar());
+    });
+
+    it('sem IP conhecido não limita por endereço, e buscador e robô seguem só o ritmo próprio', async () => {
+      for (let i = 0; i < 6; i++) await limite.executar(CHROME, pronta);
+      for (let i = 0; i < 3; i++) await limite.executar(GOOGLE, pronta, '203.0.113.7');
+      await expect(limite.executar(GOOGLE, pronta, '203.0.113.7')).rejects.toBeInstanceOf(RenderizacaoRecusada);
+      await expect(limite.executar(CHROME, pronta, '203.0.113.7')).resolves.toBe('html');
+    });
+
+    it('lembra no máximo maxIps endereços: o mais parado é esquecido e ganha ficha cheia de novo', async () => {
+      for (let i = 0; i < 3; i++) await limite.executar(CHROME, pronta, '203.0.113.1');
+      await limite.executar(CHROME, pronta, '203.0.113.2');
+      await limite.executar(CHROME, pronta, '203.0.113.3'); // empurra o .1 pra fora
+      await expect(limite.executar(CHROME, pronta, '203.0.113.1')).resolves.toBe('html');
+    });
   });
 });
