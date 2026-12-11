@@ -42,6 +42,7 @@ import { AbasDeslizantes } from '../../diretivas/abas-deslizantes';
 import { EntradaAnimada } from '../../diretivas/entrada-animada';
 import { descricaoSeoJogo, tituloSeoJogo } from './seo-jogo';
 import { miniaturaSteam, srcsetCapturaSteam } from './miniatura-steam';
+import { linkTelegram, linkWhatsApp, OrigemCompartilhamento, textoDeCompartilhamento, urlDeCompartilhamento } from './compartilhar';
 import { TraduzirPipe, Traducao } from '../../i18n/traducao';
 import { Moeda } from '../../i18n/moeda';
 
@@ -105,6 +106,7 @@ export class GameDetail implements OnInit, OnDestroy {
   private hls?: Hls;
   menuColecoesAberto = false;
   menuMetaAberto = false;
+  menuCompartilharAberto = false;
   metaPrecoInput = '';
   salvandoMeta = false;
   colecoes: ColecaoPerfil[] = [];
@@ -174,6 +176,7 @@ export class GameDetail implements OnInit, OnDestroy {
         this.activeTab = 'precos';
         this.subTabReview = 'steam';
         this.midiaAtiva = 0;
+        this.menuCompartilharAberto = false;
         this.pararTrailer();
         this.resetarFormularioAvaliacao();
         this.filtroConquistas = 'todas';
@@ -671,6 +674,7 @@ export class GameDetail implements OnInit, OnDestroy {
   // Abre o popover de meta de preco, tanto pra comecar a monitorar quanto pra editar a meta de
   // um jogo ja monitorado - nos dois casos o usuario ve/preenche o campo antes de confirmar.
   abrirMenuMeta(event: Event) {
+    this.menuCompartilharAberto = false;
     event.preventDefault();
     event.stopPropagation();
     if (!this.game) return;
@@ -741,6 +745,7 @@ export class GameDetail implements OnInit, OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     if (!this.auth.isLoggedIn) { irParaLogin(this.router, this.i18n.t('adicionar este jogo a uma lista')); return; }
+    this.menuCompartilharAberto = false;
     this.menuColecoesAberto = !this.menuColecoesAberto;
     if (this.menuColecoesAberto) await this.carregarColecoes();
     this.cdr.detectChanges();
@@ -751,6 +756,90 @@ export class GameDetail implements OnInit, OnDestroy {
     this.novaListaNome = '';
   }
 
+  /**
+   * No celular, abre o compartilhamento do proprio aparelho. No computador (ou quando ele nao
+   * existe), abre o menu com WhatsApp, Telegram e "Copiar link". O canonical continua limpo: os
+   * UTM entram so no link compartilhado (ver compartilhar.ts).
+   */
+  compartilhar(event: Event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.game) return;
+    if (this.usarCompartilhamentoNativo()) {
+      this.compartilharNativo();
+      return;
+    }
+    this.fecharMenuColecoes();
+    this.fecharMenuMeta();
+    this.menuCompartilharAberto = !this.menuCompartilharAberto;
+    this.cdr.detectChanges();
+    if (this.menuCompartilharAberto) this.focarPrimeiroItemCompartilhar();
+  }
+
+  /** "Celular" = ponteiro grosso (dedo); no desktop com mouse o menu de opcoes aparece direto. */
+  private usarCompartilhamentoNativo(): boolean {
+    return typeof navigator !== 'undefined'
+      && typeof navigator.share === 'function'
+      && typeof window !== 'undefined'
+      && window.matchMedia?.('(pointer: coarse)')?.matches === true;
+  }
+
+  private compartilharNativo() {
+    if (!this.game) return;
+    navigator.share({
+      title: this.game.title,
+      text: this.textoCompartilhar(),
+      url: this.urlCompartilhar('nativo'),
+    }).catch((erro: DOMException) => {
+      // Cancelar o compartilhamento nao e erro; falha do aparelho cai no menu manual.
+      if (erro?.name === 'AbortError') return;
+      this.menuCompartilharAberto = true;
+      this.cdr.detectChanges();
+      this.focarPrimeiroItemCompartilhar();
+    });
+  }
+
+  urlCompartilhar(origem: OrigemCompartilhamento): string {
+    if (!this.game) return '';
+    return urlDeCompartilhamento(urlNoIdioma(`/jogo/${this.game.slug}`, this.i18n.idioma), origem);
+  }
+
+  linkWhatsApp(): string {
+    return linkWhatsApp(this.textoCompartilhar(), this.urlCompartilhar('whatsapp'));
+  }
+
+  linkTelegram(): string {
+    return linkTelegram(this.textoCompartilhar(), this.urlCompartilhar('telegram'));
+  }
+
+  private textoCompartilhar(): string {
+    if (!this.game) return '';
+    const menor = this.bestPrice(this.game.offers);
+    return textoDeCompartilhamento(this.game.title, menor != null ? this.formatPrice(menor) : null, this.i18n.t);
+  }
+
+  fecharMenuCompartilhar() {
+    this.menuCompartilharAberto = false;
+    this.cdr.detectChanges();
+  }
+
+  async copiarLinkCompartilhar() {
+    try {
+      await navigator.clipboard.writeText(this.urlCompartilhar('copiar'));
+      this.fecharMenuCompartilhar();
+      document.querySelector<HTMLElement>('.detail-share-btn')?.focus();
+      this.avisos.sucesso(this.i18n.t('Link copiado.'));
+    } catch {
+      this.avisos.erro(this.i18n.t('Não foi possível copiar o link.'));
+    }
+  }
+
+  private focarPrimeiroItemCompartilhar() {
+    setTimeout(() => {
+      document.querySelector<HTMLElement>('.detail-share-menu a, .detail-share-menu button')?.focus();
+    });
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     if (this.menuColecoesAberto && !(event.target as HTMLElement).closest('.detail-collections')) {
@@ -759,6 +848,16 @@ export class GameDetail implements OnInit, OnDestroy {
     if (this.menuMetaAberto && !(event.target as HTMLElement).closest('.detail-monitor')) {
       this.fecharMenuMeta();
     }
+    if (this.menuCompartilharAberto && !(event.target as HTMLElement).closest('.detail-share')) {
+      this.fecharMenuCompartilhar();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (!this.menuCompartilharAberto) return;
+    this.fecharMenuCompartilhar();
+    document.querySelector<HTMLElement>('.detail-share-btn')?.focus();
   }
 
   private async carregarColecoes() {

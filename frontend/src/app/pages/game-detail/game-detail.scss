@@ -2443,3 +2443,39 @@
     p { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.55; }
   }
 }
+
+// Compartilhar: icone redondo no canto da caixa de compra, fora da fileira de acoes (que fica
+// apertada com um quarto botao).
+.hero-info { position: relative; }
+.hero-info h1 { padding-right: 52px; }
+// No computador o titulo e centralizado: a folga vai dos dois lados.
+@media (min-width: 901px) { .hero-info h1 { padding-left: 52px; } }
+.detail-share { position: absolute; top: 12px; right: 12px; z-index: 5; }
+.detail-share-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  color: #e2e8f0;
+  cursor: pointer;
+  &:hover { border-color: var(--color-action); color: var(--color-action); }
+  // O desenho tem duas bolinhas a direita e parece torto no circulo: compensa 1.5px a esquerda.
+  svg { transform: translateX(-1.5px); }
+}
+.detail-share .detail-share-menu {
+  left: auto;
+  right: 0;
+  top: calc(100% + 6px);
+  bottom: auto;
+  transform: none;
+  width: 190px;
+  text-align: left;
+  a { text-decoration: none; }
+}
+@media (pointer: coarse) {
+  .detail-share-btn { width: 44px; height: 44px; }
+}

@@ -19,6 +19,13 @@ describe('chaveCacheHtml', () => {
     expect(chaveCacheHtml('/catalogo?type=dlc&a=1')).not.toBe(chaveCacheHtml('/catalogo?type=dlc'));
   });
 
+  it('parametros de compartilhamento nao fragmentam o cache por origem', () => {
+    const whatsapp = chaveCacheHtml('/jogo/hades?utm_source=whatsapp&utm_medium=compartilhar');
+    const telegram = chaveCacheHtml('/jogo/hades?utm_source=telegram&utm_medium=compartilhar');
+    expect(whatsapp).toBe(telegram);
+    expect(whatsapp).not.toBe(chaveCacheHtml('/jogo/hades'));
+  });
+
   it('query vazia ou "?" sozinho nao vira outra pagina', () => {
     expect(chaveCacheHtml('/catalogo?')).toBe('/catalogo');
   });
