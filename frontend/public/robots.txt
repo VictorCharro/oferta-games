@@ -13,14 +13,19 @@ Disallow: /admin/
 # meta-webindexer (04/12/2026): o outro robo da Meta leu ~35 mil paginas em 02-03/12 e nenhuma
 # visita veio de meta.ai/Facebook/Instagram.
 # ClaudeBot (08/12/2026): o robo de coleta da Anthropic pediu ~94 mil paginas em uma madrugada
-# (~5 por segundo) e saturou a VM; deu timeout no banco e o site respondeu 503. Claude-User e
-# Claude-SearchBot (visita pedida por uma pessoa e busca) sao outros robos e seguem liberados.
+# (~5 por segundo) e saturou a VM; deu timeout no banco e o site respondeu 503. Claude-User
+# (visita pedida por uma pessoa) e outro robo e segue liberado.
 # 11/12/2026 (autorizado pelo dono): ~85% das paginas pedidas eram de robos sem retorno em visitas.
 # Reflectionbot, Yandex, Baidu, Amazonbot, Bytespider, GPTBot (treino), Ahrefs, MJ12 e DotBot entram
 # aqui e tambem sao recusados (403) no Caddy, pra quem ignora o pedido. Ficam liberados: Google,
-# Bing, Apple, DuckDuckGo, OAI-SearchBot (o ChatGPT manda visita), Claude-User/Claude-SearchBot e
+# Bing, Apple, DuckDuckGo, OAI-SearchBot (o ChatGPT manda visita), Claude-User e
 # as previas de link (facebookexternalhit etc.).
+# 12/12/2026: Claude-SearchBot (~3 de cada 4 paginas em um dia), KeenableBot e Amzn-SearchBot, sem
+# nenhuma visita de retorno.
 User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: KeenableBot
+User-agent: Amzn-SearchBot
 User-agent: Reflectionbot
 User-agent: Bytespider
 User-agent: Baiduspider

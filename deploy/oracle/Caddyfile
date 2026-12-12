@@ -63,14 +63,24 @@
 # manda gente do ChatGPT, segue liberado e limitado pelo SSR), SemrushBot, AhrefsBot, MJ12bot,
 # DotBot e os dois da Meta e o da ElevenLabs. NAO entram Googlebot, Bingbot, Apple, DuckDuckGo nem
 # facebookexternalhit (previa de link do Compartilhar). Voltar um robo = tirar o nome da regex.
+# 12/12/2026 (autorizacao permanente do dono pra tirar robo sem retorno): Claude-SearchBot,
+# KeenableBot e Amzn-SearchBot.
+#
+# Scanner de falhas disfarcado de Chrome (12/12/2026): 91.92.40.0/24. "client_ip" e o IP real: vem do
+# CF-Connecting-IP so quando a conexao e da Cloudflare (bloco global), senao e o da propria conexao,
+# entao nao da pra forjar.
 (bloquear_robos) {
     @robo_bloqueado {
-        header_regexp User-Agent (?i)(petalbot|claudebot|reflectionbot|bytespider|baiduspider|yandex(bot|images|direct|metrika|media|video|market|accessibilitybot)|amazonbot|gptbot|semrushbot|ahrefsbot|mj12bot|dotbot|meta-externalagent|meta-webindexer|elevenlabscrawler)
+        header_regexp User-Agent (?i)(petalbot|claudebot|claude-searchbot|keenablebot|amzn-searchbot|reflectionbot|bytespider|baiduspider|yandex(bot|images|direct|metrika|media|video|market|accessibilitybot)|amazonbot|gptbot|semrushbot|ahrefsbot|mj12bot|dotbot|meta-externalagent|meta-webindexer|elevenlabscrawler)
         not path /robots.txt
     }
     # Tem que ser "handle": o Caddy executa os blocos handle antes de qualquer "respond" solto, e o
     # site inteiro esta dentro de blocos handle (com respond o bloqueio so valia na API).
     handle @robo_bloqueado {
+        respond 403
+    }
+    @scanner_bloqueado client_ip 91.92.40.0/24
+    handle @scanner_bloqueado {
         respond 403
     }
 }
