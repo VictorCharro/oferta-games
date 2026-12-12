@@ -1,3 +1,5 @@
+import type { OrigemCompartilhamento } from '../pages/game-detail/compartilhar';
+
 declare global {
   interface Window {
     umami?: { track: (nome: string, dados?: Record<string, string | number>) => void };
@@ -16,6 +18,11 @@ export function registrarLojaClicada(loja: string | null | undefined) {
 
 export function registrarJogoMonitorado() {
   registrar('monitorou-jogo');
+}
+
+/** Compartilhamento do jogo: qual canal a pessoa escolheu (nativo, whatsapp, telegram ou copiar). */
+export function registrarCompartilhamento(origem: OrigemCompartilhamento) {
+  registrar('compartilhou-jogo', { canal: origem });
 }
 
 function registrar(nome: string, dados?: Record<string, string | number>) {

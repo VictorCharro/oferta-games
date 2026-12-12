@@ -11,6 +11,7 @@ import { CacheHtmlSsr, EstadoCache, RespostaCache } from './app/configuracao/cac
 import { chaveCacheHtml } from './app/configuracao/chave-cache-html';
 import { inlinarCssGlobal } from './app/configuracao/inlinar-css-global';
 import { LimiteRenderizacao, RenderizacaoRecusada } from './app/configuracao/limite-renderizacao';
+import { urlMalformada } from './app/configuracao/url-malformada';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -58,6 +59,21 @@ app.use((_req, res, next) => {
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   res.setHeader('Content-Security-Policy', CSP_APLICADA);
   next();
+});
+
+/**
+ * URL com percent-encoding invalido (ex.: /jogo/%E0%A4%A) vira 400 antes de chegar ao Angular:
+ * sem isto o roteador estoura `URIError: URI malformed` e o SSR responde 500. Nao e pagina que
+ * valha cache, entao `no-store`.
+ */
+app.use((req, res, next) => {
+  if (!urlMalformada(req.originalUrl)) {
+    next();
+    return;
+  }
+  res.status(400);
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('text/plain').send('URL invalida.');
 });
 
 /**

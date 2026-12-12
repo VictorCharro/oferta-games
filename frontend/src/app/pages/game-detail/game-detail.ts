@@ -33,7 +33,7 @@ import { StatusResposta } from '../../services/status-resposta';
 import { irParaLogin } from '../../services/ir-para-login';
 import { AvisosService } from '../../services/avisos';
 import { mensagemMeta } from '../../services/mensagem-monitoramento';
-import { registrarLojaClicada } from '../../services/estatisticas';
+import { registrarCompartilhamento, registrarLojaClicada } from '../../services/estatisticas';
 import { MudancaOferta, compararOfertas } from './comparar-ofertas';
 import { resumoDoJogo, textoDoSobre } from './sobre-jogo';
 import { resumoDePreco } from './resumo-preco';
@@ -790,6 +790,9 @@ export class GameDetail implements OnInit, OnDestroy {
       title: this.game.title,
       text: this.textoCompartilhar(),
       url: this.urlCompartilhar('nativo'),
+    }).then(() => {
+      // So conta quando o aparelho conclui; cancelar cai no AbortError abaixo e nao e compartilhamento.
+      registrarCompartilhamento('nativo');
     }).catch((erro: DOMException) => {
       // Cancelar o compartilhamento nao e erro; falha do aparelho cai no menu manual.
       if (erro?.name === 'AbortError') return;
@@ -823,9 +826,16 @@ export class GameDetail implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
+  /** Estatisticas: clique em uma opcao do menu de compartilhar. */
+  compartilharPorCanal(origem: OrigemCompartilhamento) {
+    registrarCompartilhamento(origem);
+    this.fecharMenuCompartilhar();
+  }
+
   async copiarLinkCompartilhar() {
     try {
       await navigator.clipboard.writeText(this.urlCompartilhar('copiar'));
+      registrarCompartilhamento('copiar');
       this.fecharMenuCompartilhar();
       document.querySelector<HTMLElement>('.detail-share-btn')?.focus();
       this.avisos.sucesso(this.i18n.t('Link copiado.'));

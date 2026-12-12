@@ -1,7 +1,7 @@
 import { GameDetail } from './game-detail';
 import { semTraducao } from '../../i18n/traducao';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 // Object.create(prototype) evita passar pelo construtor (que precisa de ~9 dependencias via DI);
 // so testa a logica pura do rotulo do botao de refresh (cooldown adicionado em 10/08/2026).
@@ -48,6 +48,24 @@ describe('GameDetail.rotuloBotaoRefresh', () => {
   it('prioriza "Atualizando..." mesmo se por algum motivo houver cooldown residual', () => {
     const gd = criarInstanciaParcial(true, 120);
     expect(gd.rotuloBotaoRefresh).toBe('Atualizando...');
+  });
+});
+
+describe('GameDetail.compartilharPorCanal', () => {
+  afterEach(() => {
+    delete window.umami;
+  });
+
+  it('registra o canal escolhido e fecha o menu', () => {
+    const track = vi.fn();
+    window.umami = { track };
+    const gd = criarInstanciaParcial(false, 0);
+    Object.assign(gd, { menuCompartilharAberto: true, cdr: { detectChanges() {} } });
+
+    gd.compartilharPorCanal('telegram');
+
+    expect(track).toHaveBeenCalledWith('compartilhou-jogo', { canal: 'telegram' });
+    expect(gd.menuCompartilharAberto).toBe(false);
   });
 });
 
