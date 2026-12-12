@@ -879,7 +879,7 @@ Comprado na Hostinger pra o Google parar de mostrar "Vercel" como nome do site (
 - **Celular:** a midia fica no topo de um card (com as miniaturas), a caixa de compra embaixo e as 4 acoes compactas de antes.
 - **Orcamento de CSS:** `game-detail.scss` esta em ~37 kB (aviso 26, erro 40). A fase 2 deve tirar CSS das abas/cartao antigo antes de somar o das secoes.
 - **Compartilhar (10/12/2026):** icone no canto superior direito da caixa de compra (fora da fileira de acoes); no celular abre `navigator.share`, no computador abre WhatsApp/Telegram/Copiar link. O link leva `utm_source` (`nativo`/`whatsapp`/`telegram`/`copiar`) e `utm_medium=compartilhar`; canonical segue sem query e o cache SSR nao fragmenta por UTM (parametro desconhecido). Texto com nome e menor preco visivel, em pt/en.
-- **URL malformada (12/12/2026):** percent-encoding invalido (ex.: `/jogo/%E0%A4%A`) dava 500 `URIError` no SSR; `server.ts` agora responde 400 com `Cache-Control: no-store` antes do Angular (`configuracao/url-malformada.ts`).
+- **URL malformada (12/12/2026):** percent-encoding invalido (ex.: `/jogo/%E0%A4`) dava 500 `URIError` no SSR; `server.ts` agora responde 400 com `Cache-Control: no-store` antes do Angular (`configuracao/url-malformada.ts`). Escape quebrado (`/jogo/%E0%A4%A`) nem chega ao app: o Caddy recusa com 400 e a Cloudflare mostra 520.
 
 ### Avaliacoes da Steam: API nova (24/10/2026)
 
