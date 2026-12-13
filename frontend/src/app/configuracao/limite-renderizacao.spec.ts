@@ -1,4 +1,4 @@
-import { LimiteRenderizacao, RenderizacaoRecusada, classificarVisitante } from './limite-renderizacao';
+import { LimiteRenderizacao, RenderizacaoRecusada, classificarVisitante, OPCOES_PADRAO } from './limite-renderizacao';
 
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 const GOOGLE = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
@@ -65,7 +65,7 @@ describe('LimiteRenderizacao', () => {
         robo: { porSegundo: 0.5, rajada: 3 },
         buscador: { porSegundo: 1, rajada: 3 },
         pessoaPorIp: { porSegundo: 1, rajada: 3 },
-        maxIps: 2,
+        maxIps: 2, teste: { porSegundo: 0.5, rajada: 2 },
       },
       () => agora,
     );
@@ -198,5 +198,44 @@ describe('LimiteRenderizacao', () => {
       await limite.executar(CHROME, pronta, '203.0.113.3'); // empurra o .1 pra fora
       await expect(limite.executar(CHROME, pronta, '203.0.113.1')).resolves.toBe('html');
     });
+  });
+});
+
+describe('robo em teste (Claude-SearchBot)', () => {
+  const CLAUDE = 'Mozilla/5.0 compatible; Claude-SearchBot/1.0';
+
+  it('tem ritmo proprio em toda pagina pedida, sem gastar o dos outros robos', async () => {
+    let agora = 0;
+    const limite = new LimiteRenderizacao(OPCOES_PADRAO, () => agora);
+    expect(classificarVisitante(CLAUDE)).toBe('teste');
+    for (let i = 0; i < 3; i++) limite.admitir(CLAUDE);
+    expect(() => limite.admitir(CLAUDE)).toThrow(RenderizacaoRecusada);
+    agora += 5_000;
+    limite.admitir(CLAUDE);
+    expect(() => limite.admitir(CLAUDE)).toThrow(RenderizacaoRecusada);
+    await expect(limite.executar('OAI-SearchBot/1.0', async () => 'ok')).resolves.toBe('ok');
+  });
+
+  it('nao passa de 1 pagina por segundo nem pedindo sem parar', () => {
+    let agora = 0;
+    const limite = new LimiteRenderizacao(OPCOES_PADRAO, () => agora);
+    let aceitas = 0;
+    for (; agora < 600_000; agora += 100) {
+      try {
+        limite.admitir(CLAUDE);
+        aceitas++;
+      } catch { /* recusada */ }
+    }
+    expect(aceitas).toBeLessThanOrEqual(3 + 600 * 0.2);
+  });
+
+  it('so renderiza com o servidor parado', async () => {
+    const limite = new LimiteRenderizacao(OPCOES_PADRAO);
+    let soltar = () => {};
+    const pessoa = limite.executar('Mozilla/5.0', () => new Promise<void>((r) => (soltar = r)));
+    await expect(limite.executar(CLAUDE, async () => 'x')).rejects.toMatchObject({ status: 429 });
+    soltar();
+    await pessoa;
+    await expect(limite.executar(CLAUDE, async () => 'x')).resolves.toBe('x');
   });
 });

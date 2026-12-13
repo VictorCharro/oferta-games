@@ -81,7 +81,9 @@
        pelo proprio dominio (/u/*, repassado pelo Caddy da VM pro Umami; ver Caddyfile): passa
        pela CSP 'self' e escapa da maioria dos bloqueadores. data-domains: so conta no dominio
        oficial (localhost fica de fora). O id do site e publico por natureza. -->
-  <script defer src="/u/script.js" data-website-id="7724fa8f-a975-4f2d-a75f-bcf9587787dd" data-domains="ofertagames.com"></script>
+  <!-- Robo nao conta (13/12/2026): o filtro tem de vir antes, ver public/filtro-acessos.js. -->
+  <script defer src="/filtro-acessos.js"></script>
+  <script defer src="/u/script.js" data-website-id="7724fa8f-a975-4f2d-a75f-bcf9587787dd" data-domains="ofertagames.com" data-before-send="filtrarAcesso"></script>
 </head>
 <body>
   <app-root></app-root>

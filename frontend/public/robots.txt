@@ -20,10 +20,8 @@ Disallow: /admin/
 # aqui e tambem sao recusados (403) no Caddy, pra quem ignora o pedido. Ficam liberados: Google,
 # Bing, Apple, DuckDuckGo, OAI-SearchBot (o ChatGPT manda visita), Claude-User e
 # as previas de link (facebookexternalhit etc.).
-# 12/12/2026: Claude-SearchBot (~3 de cada 4 paginas em um dia), KeenableBot e Amzn-SearchBot, sem
-# nenhuma visita de retorno.
+# 12/12/2026: KeenableBot e Amzn-SearchBot, sem nenhuma visita de retorno.
 User-agent: ClaudeBot
-User-agent: Claude-SearchBot
 User-agent: KeenableBot
 User-agent: Amzn-SearchBot
 User-agent: SEOJuice-SearchBot
@@ -48,6 +46,7 @@ Disallow: /
 # Busca do ChatGPT (traz visita): pode ler, devagar. O Crawl-delay e so pedido (o Google ignora);
 # quem de fato segura e o limite de renderizacao do SSR.
 User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
 Crawl-delay: 10
 Allow: /
 Disallow: /login

@@ -11,6 +11,8 @@
  *   buscadores entendem como "va mais devagar"). Google, Bing e as previas de link tem ritmo
  *   separado, pra um robo faminto nao gastar a vez deles.
  * - Pessoa sem vaga espera numa fila curta; so recebe 503 se a fila lotar ou a espera estourar.
+ * - Robo em teste (13/12/2026, Claude-SearchBot): ritmo proprio e baixo, contado em TODA pagina pedida
+ *   (inclusive a do cache), e so renderiza com o servidor parado. Nao gasta a vez dos outros robos.
  * - Por IP (11/12/2026): quem nao se diz robo tem um ritmo generoso por endereco, pra um unico IP
  *   (proxy residencial, script) nao ocupar sozinho as vagas. Folgado de proposito por causa de NAT e
  *   rede de operadora, onde muita gente sai pelo mesmo IP.
@@ -18,16 +20,19 @@
  * Nao entra no bundle do navegador: so o server.ts importa.
  */
 
-export type TipoVisitante = 'pessoa' | 'buscador' | 'robo';
+export type TipoVisitante = 'pessoa' | 'buscador' | 'robo' | 'teste';
 
 /** Buscadores que trazem visita e robos de previa de link (compartilhar no WhatsApp, Discord...). */
 const BUSCADOR = /googlebot|google-inspectiontool|bingbot|applebot|duckduckbot|facebookexternalhit|twitterbot|discordbot|telegrambot|linkedinbot|slackbot/i;
+/** Liberado em teste ate 12/01/2027 (ver doc.md): sem visita do claude.ai ate la, volta pro bloqueio. */
+const EM_TESTE = /claude-searchbot/i;
 const ROBO = /bot\b|crawler|spider|externalagent|webindexer|enricher|slurp/i;
 
 export function classificarVisitante(userAgent: string | undefined): TipoVisitante {
   // CUBOT e marca de celular, nao robo.
   const texto = (userAgent ?? '').replace(/cubot/gi, '');
   if (BUSCADOR.test(texto)) return 'buscador';
+  if (EM_TESTE.test(texto)) return 'teste';
   return ROBO.test(texto) ? 'robo' : 'pessoa';
 }
 
@@ -48,6 +53,8 @@ export interface OpcoesLimite {
   tetoOcupacaoMs: number;
   robo: Ritmo;
   buscador: Ritmo;
+  /** Paginas pedidas pelo robo em teste, com ou sem cache. */
+  teste: Ritmo;
   /** Ritmo por IP de quem nao se diz robo (renderizacoes fora do cache). */
   pessoaPorIp: Ritmo;
   /** Teto de IPs lembrados ao mesmo tempo (os mais antigos saem primeiro). */
@@ -65,6 +72,8 @@ export const OPCOES_PADRAO: OpcoesLimite = {
   tetoOcupacaoMs: 30_000,
   robo: { porSegundo: 0.5, rajada: 10 },
   buscador: { porSegundo: 1, rajada: 20 },
+  // 12 por minuto; o robots.txt ja pede 1 a cada 10 s.
+  teste: { porSegundo: 0.2, rajada: 3 },
   // Medido em 09-11/12/2026: pessoa de verdade faz poucas paginas por minuto e o cache absorve a
   // maioria; 3/s com rajada de 120 (~180 por minuto) nao incomoda nem uma rede com muita gente.
   pessoaPorIp: { porSegundo: 3, rajada: 120 },
@@ -91,7 +100,7 @@ export class LimiteRenderizacao {
   private ativas = 0;
   private ativasRobos = 0;
   private readonly esperando: (() => void)[] = [];
-  private readonly baldes: Record<'robo' | 'buscador', Balde>;
+  private readonly baldes: Record<'robo' | 'buscador' | 'teste', Balde>;
   /** Map guarda a ordem de insercao: o primeiro e o mais antigo. */
   private readonly baldesPorIp = new Map<string, Balde>();
 
@@ -102,7 +111,16 @@ export class LimiteRenderizacao {
     this.baldes = {
       robo: { fichas: opcoes.robo.rajada, atualizadoEm: agora() },
       buscador: { fichas: opcoes.buscador.rajada, atualizadoEm: agora() },
+      teste: { fichas: opcoes.teste.rajada, atualizadoEm: agora() },
     };
+  }
+
+  /**
+   * Chamar em toda pagina pedida, antes do cache: segura o robo em teste mesmo quando nao ha nada pra
+   * renderizar. Os demais passam direto.
+   */
+  admitir(userAgent: string | undefined): void {
+    if (classificarVisitante(userAgent) === 'teste') this.gastarFicha('teste');
   }
 
   async executar<T>(userAgent: string | undefined, renderizar: () => Promise<T>, ip?: string): Promise<T> {
@@ -154,11 +172,19 @@ export class LimiteRenderizacao {
     balde.fichas--;
   }
 
-  private ocuparComoRobo(tipo: 'robo' | 'buscador'): void {
+  private ocuparComoRobo(tipo: 'robo' | 'buscador' | 'teste'): void {
     const { simultaneas, simultaneasRobos } = this.opcoes;
-    if (this.ativas >= simultaneas || this.ativasRobos >= simultaneasRobos) {
+    // O robo em teste so entra com o servidor parado; o ritmo dele ja foi cobrado em admitir().
+    const cheio = tipo === 'teste' ? this.ativas > 0 : this.ativas >= simultaneas || this.ativasRobos >= simultaneasRobos;
+    if (cheio) {
       throw new RenderizacaoRecusada(429, 30);
     }
+    if (tipo !== 'teste') this.gastarFicha(tipo);
+    this.ativas++;
+    this.ativasRobos++;
+  }
+
+  private gastarFicha(tipo: 'robo' | 'buscador' | 'teste'): void {
     const { porSegundo, rajada } = this.opcoes[tipo];
     const balde = this.baldes[tipo];
     const agora = this.agora();
@@ -168,8 +194,6 @@ export class LimiteRenderizacao {
       throw new RenderizacaoRecusada(429, Math.max(30, Math.ceil((1 - balde.fichas) / porSegundo)));
     }
     balde.fichas--;
-    this.ativas++;
-    this.ativasRobos++;
   }
 
   private ocuparComoPessoa(): Promise<void> {

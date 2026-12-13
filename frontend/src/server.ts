@@ -177,6 +177,14 @@ app.use((req, res, next) => {
   const falhar = (erro: unknown) =>
     erro instanceof RenderizacaoRecusada ? responderRecusa(res, erro) : next(erro);
 
+  // Robo em teste tem o ritmo cobrado aqui, antes do cache.
+  try {
+    limite.admitir(userAgent);
+  } catch (erro) {
+    falhar(erro);
+    return;
+  }
+
   // So GET entra no cache; o resto (e qualquer erro de render) segue o caminho original.
   if (req.method !== 'GET') {
     limite

@@ -69,11 +69,13 @@
 # Scanner de falhas disfarcado de Chrome (12/12/2026): 91.92.40.0/24. "client_ip" e o IP real: vem do
 # CF-Connecting-IP so quando a conexao e da Cloudflare (bloco global), senao e o da propria conexao,
 # entao nao da pra forjar.
+# 13/12/2026 (dono: "o que mandar visita pode liberar"): o Claude-SearchBot saiu do bloqueio em teste de
+# 30 dias (ate 12/01/2027), limitado no SSR; na API segue recusado (a pagina ja vem pronta).
 # 13/12/2026: 34.209.241.142 (AWS), scanner de .env/.git. SEOJuice-SearchBot e TokenFoundryBot sairam
 # por nao trazerem visitante.
 (bloquear_robos) {
     @robo_bloqueado {
-        header_regexp User-Agent (?i)(petalbot|claudebot|claude-searchbot|keenablebot|amzn-searchbot|seojuice|tokenfoundrybot|reflectionbot|bytespider|baiduspider|yandex(bot|images|direct|metrika|media|video|market|accessibilitybot)|amazonbot|gptbot|semrushbot|ahrefsbot|mj12bot|dotbot|meta-externalagent|meta-webindexer|elevenlabscrawler)
+        header_regexp User-Agent (?i)(petalbot|claudebot|keenablebot|amzn-searchbot|seojuice|tokenfoundrybot|reflectionbot|bytespider|baiduspider|yandex(bot|images|direct|metrika|media|video|market|accessibilitybot)|amazonbot|gptbot|semrushbot|ahrefsbot|mj12bot|dotbot|meta-externalagent|meta-webindexer|elevenlabscrawler)
         not path /robots.txt
     }
     # Tem que ser "handle": o Caddy executa os blocos handle antes de qualquer "respond" solto, e o
@@ -141,6 +143,10 @@ api.ofertagames.com, api.163.176.220.243.sslip.io {
 
     import log_acesso api
     import bloquear_robos
+    @claude_api header_regexp User-Agent (?i)claude-searchbot
+    handle @claude_api {
+        respond 403
+    }
     # As chamadas do SSR (container "frontend", pela rede do compose) ficam fora: sao o nosso proprio
     # trafego, varias por pagina, e afogariam o que se quer ver.
     @interno remote_ip private_ranges
