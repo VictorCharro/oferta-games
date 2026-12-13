@@ -69,9 +69,11 @@
 # Scanner de falhas disfarcado de Chrome (12/12/2026): 91.92.40.0/24. "client_ip" e o IP real: vem do
 # CF-Connecting-IP so quando a conexao e da Cloudflare (bloco global), senao e o da propria conexao,
 # entao nao da pra forjar.
+# 13/12/2026: 34.209.241.142 (AWS), scanner de .env/.git. SEOJuice-SearchBot e TokenFoundryBot sairam
+# por nao trazerem visitante.
 (bloquear_robos) {
     @robo_bloqueado {
-        header_regexp User-Agent (?i)(petalbot|claudebot|claude-searchbot|keenablebot|amzn-searchbot|reflectionbot|bytespider|baiduspider|yandex(bot|images|direct|metrika|media|video|market|accessibilitybot)|amazonbot|gptbot|semrushbot|ahrefsbot|mj12bot|dotbot|meta-externalagent|meta-webindexer|elevenlabscrawler)
+        header_regexp User-Agent (?i)(petalbot|claudebot|claude-searchbot|keenablebot|amzn-searchbot|seojuice|tokenfoundrybot|reflectionbot|bytespider|baiduspider|yandex(bot|images|direct|metrika|media|video|market|accessibilitybot)|amazonbot|gptbot|semrushbot|ahrefsbot|mj12bot|dotbot|meta-externalagent|meta-webindexer|elevenlabscrawler)
         not path /robots.txt
     }
     # Tem que ser "handle": o Caddy executa os blocos handle antes de qualquer "respond" solto, e o
@@ -79,7 +81,7 @@
     handle @robo_bloqueado {
         respond 403
     }
-    @scanner_bloqueado client_ip 91.92.40.0/24
+    @scanner_bloqueado client_ip 91.92.40.0/24 34.209.241.142
     handle @scanner_bloqueado {
         respond 403
     }

@@ -26,6 +26,8 @@ User-agent: ClaudeBot
 User-agent: Claude-SearchBot
 User-agent: KeenableBot
 User-agent: Amzn-SearchBot
+User-agent: SEOJuice-SearchBot
+User-agent: TokenFoundryBot
 User-agent: Reflectionbot
 User-agent: Bytespider
 User-agent: Baiduspider
