@@ -6,6 +6,8 @@
  * - Automacao declarada (navigator.webdriver ou user-agent de robo/headless): nunca conta.
  * - Perfil que ja vimos ser de robo disfarcado: so conta depois de uma acao da pessoa (mouse, toque,
  *   roda ou tecla). Gente de verdade com o mesmo aparelho continua contando ao mexer na pagina.
+ * - (14/12/2026) Windows 1920x1080 en-US que chega direto numa pagina /en, sem origem (sem referrer e sem
+ *   utm_source), tambem espera a acao. Vindo do ChatGPT, Google etc., conta na hora.
  * - Todo o resto conta na hora, como antes.
  */
 (function () {
@@ -16,7 +18,11 @@
 
   var idioma = navigator.language;
   var tela = screen.width + 'x' + screen.height;
+  // Vale a pagina de chegada: o script roda antes de o site navegar.
+  var diretoNoIngles =
+    /^\/en(\/|$)/.test(location.pathname) && !document.referrer && !/[?&]utm_source=[^&]/.test(location.search);
   var suspeito =
+    (idioma === 'en-US' && tela === '1920x1080' && /Windows/.test(agente) && diretoNoIngles) ||
     (idioma === 'en-US' && tela === '1920x1080' && /X11; Linux x86_64/.test(agente)) ||
     (idioma === 'en-US' && tela === '1280x1200' && /Windows/.test(agente)) ||
     (idioma === 'zh-CN' && tela === '1600x1600');
