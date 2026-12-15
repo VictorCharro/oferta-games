@@ -1,14 +1,14 @@
 /*
- * Filtro do Umami (13/12/2026): robo nao entra na aba "Acessos". Roda antes do script do Umami (os dois
- * com "defer", na ordem do index.html), que chama window.filtrarAcesso antes de cada envio
- * (data-before-send); devolver false cancela. Se este arquivo nao carregar, o Umami conta como antes.
+ * Filtro do Umami (13/12/2026, regra geral em 15/12/2026): robo nao entra na aba "Acessos". Roda antes do
+ * script do Umami (os dois com "defer", na ordem do index.html), que chama window.filtrarAcesso antes de
+ * cada envio (data-before-send); devolver false cancela. Se este arquivo nao carregar, o Umami conta como
+ * antes. Mudou aqui? Aumentar o "?v=" no index.html (o Cloudflare e o navegador guardam o .js por horas).
  *
  * - Automacao declarada (navigator.webdriver ou user-agent de robo/headless): nunca conta.
- * - Perfil que ja vimos ser de robo disfarcado: so conta depois de uma acao da pessoa (mouse, toque,
- *   roda ou tecla). Gente de verdade com o mesmo aparelho continua contando ao mexer na pagina.
- * - (14/12/2026) Windows 1920x1080 en-US que chega direto numa pagina /en, sem origem (sem referrer e sem
- *   utm_source), tambem espera a acao. Vindo do ChatGPT, Google etc., conta na hora.
- * - Todo o resto conta na hora, como antes.
+ * - Espera a pessoa: visita sem origem (sem referrer e sem utm_source) com navegador que nao esta em
+ *   portugues, e os perfis que ja vimos ser de robo disfarcado. Conta ao clicar, tocar ou usar o teclado;
+ *   so mexer o mouse ou rolar vale depois de 15 s na pagina (o robo faz isso nos primeiros segundos).
+ * - Todo o resto (vindo do ChatGPT, Google, redes, ou em portugues) conta na hora.
  */
 (function () {
   var agente = (navigator.userAgent || '').replace(/cubot/gi, '');
@@ -18,11 +18,10 @@
 
   var idioma = navigator.language;
   var tela = screen.width + 'x' + screen.height;
-  // Vale a pagina de chegada: o script roda antes de o site navegar.
-  var diretoNoIngles =
-    /^\/en(\/|$)/.test(location.pathname) && !document.referrer && !/[?&]utm_source=[^&]/.test(location.search);
+  // Vale a chegada: o script roda antes de o site navegar.
+  var semOrigem = !document.referrer && !/[?&]utm_source=[^&]/.test(location.search);
   var suspeito =
-    (idioma === 'en-US' && tela === '1920x1080' && /Windows/.test(agente) && diretoNoIngles) ||
+    (semOrigem && !/^pt\b/i.test(idioma || '')) ||
     (idioma === 'en-US' && tela === '1920x1080' && /X11; Linux x86_64/.test(agente)) ||
     (idioma === 'en-US' && tela === '1280x1200' && /Windows/.test(agente)) ||
     (idioma === 'zh-CN' && tela === '1600x1600');
@@ -31,20 +30,32 @@
   var retido = false;
 
   if (suspeito && !robo) {
-    var sinais = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
-    var liberar = function (evento) {
-      // Evento criado por script (isTrusted false) nao vale.
-      if (humano || !evento.isTrusted) return;
+    var fortes = ['pointerdown', 'touchstart', 'keydown'];
+    var fracos = ['pointermove', 'wheel'];
+    var mexeu = false;
+    var esperou = false;
+    var liberar = function () {
+      if (humano) return;
       humano = true;
-      sinais.forEach(function (nome) {
-        window.removeEventListener(nome, liberar, true);
+      fortes.concat(fracos).forEach(function (nome) {
+        window.removeEventListener(nome, ouvir, true);
       });
-      // Manda a visita que ficou retida (pagina atual, com a mesma origem e utm_source).
+      // Manda a visita que ficou retida (pagina atual, com a mesma origem).
       if (retido && window.umami) window.umami.track();
     };
-    sinais.forEach(function (nome) {
-      window.addEventListener(nome, liberar, true);
+    var ouvir = function (evento) {
+      // Evento criado por script (isTrusted false) nao vale.
+      if (!evento.isTrusted) return;
+      mexeu = true;
+      if (esperou || fortes.indexOf(evento.type) >= 0) liberar();
+    };
+    fortes.concat(fracos).forEach(function (nome) {
+      window.addEventListener(nome, ouvir, true);
     });
+    setTimeout(function () {
+      esperou = true;
+      if (mexeu && document.visibilityState === 'visible') liberar();
+    }, 15000);
   }
 
   window.filtrarAcesso = function (tipo, dados) {
