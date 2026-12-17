@@ -42,16 +42,13 @@
 
       <div class="settings-card">
         <div class="card-heading">
-          <h2>{{ 'Segurança' | t }}</h2>
-          <p>{{ 'Altere a senha usada para entrar na sua conta.' | t }}</p>
+          <h2>{{ 'Forma de entrar' | t }}</h2>
+          <p>{{ 'O Oferta Games não guarda senha: você entra com a sua conta do Google ou do Discord.' | t }}</p>
         </div>
-        <input class="autofill-trap" type="text" autocomplete="username" />
-        <div class="form-grid password-grid">
-          <label class="field"><span>{{ 'Senha atual' | t }}</span><input type="password" [(ngModel)]="currentPassword" autocomplete="current-password" /></label>
-          <label class="field"><span>{{ 'Nova senha' | t }}</span><input type="password" [(ngModel)]="newPassword" autocomplete="new-password" /></label>
-          <label class="field"><span>{{ 'Confirmar senha' | t }}</span><input type="password" [(ngModel)]="confirmPassword" autocomplete="new-password" /></label>
-        </div>
-        <button class="btn-outline action-button" (click)="changePassword()" [disabled]="saving">{{ 'Alterar senha' | t }}</button>
+        <ul class="provedores-login" *ngIf="provedoresSociais.length">
+          <li *ngFor="let provedor of provedoresSociais">{{ 'Conectado com {provedor}' | t: { provedor: provedor } }}</li>
+        </ul>
+        <p class="aviso-provedor" *ngIf="!provedoresSociais.length">{{ 'Sua conta foi criada com e-mail e senha, que não são mais aceitos. Na próxima vez, entre com Google ou Discord usando este mesmo e-mail para continuar com a mesma conta.' | t }}</p>
       </div>
 
       <div class="settings-card session-card">

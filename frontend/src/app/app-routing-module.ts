@@ -23,7 +23,9 @@ const rotasDoSite: Routes = [
   { path: 'busca', component: Search },
   { path: 'gratuitos', component: FreeGames },
   { path: 'login', loadComponent: () => import('./pages/login/login').then(m => m.Login) },
-  { path: 'redefinir-senha', loadComponent: () => import('./pages/redefinir-senha/redefinir-senha').then(m => m.RedefinirSenha) },
+  // Login por e-mail e senha desligado em 17/12/2026 (so Google e Discord): link antigo de
+  // "esqueci minha senha" cai no login.
+  { path: 'redefinir-senha', redirectTo: 'login', pathMatch: 'full' },
   { path: 'privacidade', data: { tipo: 'privacidade' }, loadComponent: () => import('./pages/legal/legal').then(m => m.Legal) },
   { path: 'termos', data: { tipo: 'termos' }, loadComponent: () => import('./pages/legal/legal').then(m => m.Legal) },
   { path: 'contato', loadComponent: () => import('./pages/contato/contato').then(m => m.Contato) },

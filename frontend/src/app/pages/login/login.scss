@@ -22,21 +22,6 @@
 
   h1 { font-size: 24px; font-weight: 700; }
   .logo-oferta { color: var(--color-action); }
-
-  // Erro de envio: balanca de leve pros lados. Com menos movimento (ver styles.scss) nao balanca, mas
-  // a animacao "parada" dura o mesmo e o animationend continua tirando a classe.
-  &.tremer {
-    animation: login-tremer 400ms var(--curva-saida);
-    @media (prefers-reduced-motion: reduce) { animation-name: menos-movimento-parado; }
-  }
-}
-
-@keyframes login-tremer {
-  0%, 100% { translate: 0; }
-  20% { translate: -8px; }
-  40% { translate: 7px; }
-  60% { translate: -5px; }
-  80% { translate: 3px; }
 }
 
 // Sem ela, quem abriu o login por engano so saia pelo botao voltar do navegador.
@@ -66,105 +51,6 @@
   margin-bottom: 8px;
 }
 
-.mode-tabs {
-  display: flex;
-  background: var(--bg-primary);
-  border-radius: var(--border-radius-sm);
-  padding: 4px;
-  gap: 4px;
-  width: 100%;
-  margin-bottom: 8px;
-  position: relative;
-
-  // Fundo do modo ativo: uma peca so que desliza entre Entrar e Criar conta, em vez de
-  // piscar de um botao pro outro. Metade da largura menos o padding (4px) e o gap (4px).
-  &::before {
-    content: '';
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    left: 4px;
-    width: calc(50% - 6px);
-    border-radius: var(--border-radius-xs);
-    background: var(--bg-card);
-    transition: translate var(--dur-lento) var(--curva-entrada);
-  }
-  &.em-cadastro::before { translate: calc(100% + 4px); }
-
-  button {
-    position: relative;
-    flex: 1;
-    padding: 8px;
-    border-radius: var(--border-radius-xs);
-    font-size: 14px;
-    font-weight: 500;
-    background: transparent;
-    color: var(--text-muted);
-    border: none;
-    cursor: pointer;
-    transition: color var(--dur-medio);
-
-    &.active {
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-  }
-}
-
-form {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-
-  input {
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-sm);
-    padding: 10px 14px;
-    font-size: 14px;
-    color: var(--text-primary);
-    font-family: inherit;
-    transition: border-color var(--dur-medio);
-
-    &::placeholder { color: var(--text-muted); }
-    &:focus { outline: none; border-color: var(--color-action); }
-  }
-}
-
-.campo-senha {
-  position: relative;
-  display: flex;
-
-  input { flex: 1; min-width: 0; padding-right: 44px; }
-}
-
-.ver-senha {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  translate: 0 -50%;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: var(--border-radius-xs);
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color var(--dur-rapido);
-  &:hover, &[aria-pressed="true"] { color: var(--text-primary); }
-}
-
 .social-buttons {
   display: flex;
   flex-direction: column;
@@ -187,8 +73,11 @@ form {
   transition: opacity var(--dur-rapido), transform var(--dur-rapido);
   border: none;
 
-  &:hover { opacity: 0.85; transform: translateY(-1px); }
+  &:hover:not(:disabled) { opacity: 0.85; transform: translateY(-1px); }
   &:active { transform: translateY(0); }
+  // Indo pro Google/Discord: os dois travam e o clicado fica em destaque, pra ninguem clicar duas vezes.
+  &:disabled { cursor: default; opacity: 0.6; }
+  &[aria-busy="true"] { opacity: 1; }
 
   &.google {
     background: #fff;
@@ -202,60 +91,7 @@ form {
   }
 }
 
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  color: var(--text-muted);
-  font-size: 12px;
-
-  &::before, &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border-color);
-  }
-}
-
-.btn-full { width: 100%; justify-content: center; margin-top: 4px; }
-
-// Enviando: o texto fica e ganha um giro ao lado, em vez de trocar por "Aguarde..." e o botao
-// mudar de largura.
-.btn-primary { display: inline-flex; align-items: center; gap: 8px; }
-.btn-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: login-girar 700ms linear infinite;
-}
-@keyframes login-girar { to { rotate: 360deg; } }
-
-.msg-error { color: var(--color-red); font-size: 13px; text-align: center; margin: 0; }
-.msg-success { color: var(--color-green); font-size: 13px; text-align: center; margin: 0; }
-
 .login-motivo { margin: -2px 0 12px; color: var(--text-secondary); font-size: 13px; text-align: center; }
 .login-ajuda { margin: 4px 0 16px; color: var(--text-muted); font-size: 13px; line-height: 1.5; text-align: center; }
 .login-termos { margin: 12px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; text-align: center; }
 .login-termos a { color: var(--color-action); }
-
-// Links de texto (esqueci, reenviar, voltar): botao sem cara de botao, mas focavel por teclado.
-.link-esqueci, .link-reenviar, .link-voltar {
-  align-self: flex-end;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--color-action);
-  cursor: pointer;
-  font-size: 12px;
-  &:hover { text-decoration: underline; }
-  &:disabled { opacity: .6; cursor: default; }
-}
-.link-reenviar { display: block; margin: 8px auto 0; font-size: 13px; }
-.link-voltar { display: block; margin: 16px auto 0; font-size: 13px; }
-
-// Saida da tela de nova senha (recuperacao aberta): botao com cara de link.
-.link-sair { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--color-action); font: inherit; font-size: 13px; cursor: pointer; }
-.link-sair:hover { text-decoration: underline; }

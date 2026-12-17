@@ -1,0 +1,13 @@
+<section class="aviso-cookies" *ngIf="consentimento.avisoAberto()" role="region" [attr.aria-label]="'Aviso de cookies' | t">
+  <div class="aviso-cookies-texto">
+    <h2>{{ 'Cookies e privacidade' | t }}</h2>
+    <p>
+      {{ 'O Oferta Games não usa cookies de publicidade. Guardamos no seu navegador só o essencial para o login e as suas preferências. Com a sua permissão, também contamos as visitas de forma anônima (sem cookies e sem guardar seu IP) para melhorar o site.' | t }}
+      <a routerLink="/privacidade">{{ 'Saiba mais na Política de Privacidade' | t }}</a>.
+    </p>
+  </div>
+  <div class="aviso-cookies-acoes">
+    <button type="button" class="btn-outline" (click)="consentimento.escolher('essenciais')">{{ 'Só o essencial' | t }}</button>
+    <button type="button" class="btn-outline" (click)="consentimento.escolher('todos')">{{ 'Aceitar estatísticas' | t }}</button>
+  </div>
+</section>

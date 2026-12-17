@@ -31,9 +31,6 @@ export class Settings implements OnInit {
   activeTab: SettingsTab = 'conta';
   name = '';
   bio = '';
-  currentPassword = '';
-  newPassword = '';
-  confirmPassword = '';
   preferences!: UserPreferences;
   privacy!: PrivacyPreferences;
   saving = false;
@@ -205,45 +202,10 @@ export class Settings implements OnInit {
     this.salvarPrivacidade();
   }
 
-  async changePassword() {
-    this.clearMessages();
-    if (!this.currentPassword || !this.newPassword || !this.confirmPassword) {
-      this.error = this.i18n.t('Preencha todos os campos.');
-      return;
-    }
-    if (this.newPassword !== this.confirmPassword) {
-      this.error = this.i18n.t('As senhas não coincidem.');
-      return;
-    }
-    if (this.newPassword.length < 6) {
-      this.error = this.i18n.t('A senha deve ter pelo menos 6 caracteres.');
-      return;
-    }
-
-    this.saving = true;
-    const email = this.auth.user?.email;
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: email!,
-      password: this.currentPassword,
-    });
-    if (authError) {
-      this.saving = false;
-      this.error = this.i18n.t('Senha atual incorreta.');
-      this.cdr.detectChanges();
-      return;
-    }
-
-    const { error } = await supabase.auth.updateUser({ password: this.newPassword });
-    this.saving = false;
-    if (error) {
-      this.error = this.i18n.t('Erro ao alterar senha. Tente novamente.');
-    } else {
-      this.success = this.i18n.t('Senha alterada com sucesso.');
-      this.currentPassword = '';
-      this.newPassword = '';
-      this.confirmPassword = '';
-    }
-    this.cdr.detectChanges();
+  /** Google/Discord ligados a conta, com o nome como aparece na tela. */
+  get provedoresSociais(): string[] {
+    const nomes: Record<string, string> = { google: 'Google', discord: 'Discord' };
+    return this.auth.provedores.filter(p => p in nomes).map(p => nomes[p]);
   }
 
   logout() { this.auth.logout(); }

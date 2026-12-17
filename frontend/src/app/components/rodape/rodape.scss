@@ -14,9 +14,10 @@
 
 .rodape-links {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 0 20px;
 
-  a {
+  a, .rodape-cookies {
     // Area de toque: o link media 14px de altura.
     display: inline-flex;
     align-items: center;
@@ -26,6 +27,9 @@
     transition: color var(--dur-rapido);
     &:hover { color: var(--text-primary); }
   }
+
+  // Botao com cara de link: reabre o aviso de cookies.
+  .rodape-cookies { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 }
 
 @media (max-width: 900px) {
@@ -33,5 +37,5 @@
 }
 
 @media (pointer: coarse) {
-  .rodape-links a { min-height: 44px; }
+  .rodape-links a, .rodape-links .rodape-cookies { min-height: 44px; }
 }

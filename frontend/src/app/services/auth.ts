@@ -1,12 +1,19 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { NavigationEnd, Router } from '@angular/router';
-import { BehaviorSubject, filter } from 'rxjs';
+import { Router } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { supabase } from './supabase';
 import type { User, Session } from '@supabase/supabase-js';
 import { PerfisService } from './perfis';
 
-const CHAVE_RECUPERACAO = 'oferta-games-recuperacao-pendente';
+/**
+ * Trava antiga da recuperacao de senha. O login por e-mail e senha saiu em 17/12/2026 (so Google e
+ * Discord, pra nao guardar senha de ninguem); a chave so e apagada de quem ainda a tenha no navegador.
+ */
+const CHAVE_RECUPERACAO_ANTIGA = 'oferta-games-recuperacao-pendente';
+
+/** Provedores de login aceitos. Cadastro por e-mail e senha foi desligado em 17/12/2026 (LGPD). */
+export type ProvedorLogin = 'google' | 'discord';
 
 /**
  * Chave da foto enviada pelo usuario no user_metadata do Supabase. NAO pode ser `avatar_url`: a cada
@@ -57,50 +64,20 @@ export class AuthService {
     // memoria (25/11/2026). No servidor nao existe sessao, entao nao ha o que ouvir.
     if (this.noNavegador) this.ouvirSessao();
 
-    // Enquanto a recuperacao nao terminar, o site prende a pessoa na tela de nova senha. O link do
-    // e-mail ja cria sessao (e assim que o Supabase permite trocar a senha), entao sem isso quem
-    // abrisse o link entrava na conta e podia navegar sem nunca definir senha nova — e o link do
-    // e-mail viraria um atalho de login permanente. Saidas: salvar a senha ou sair da conta.
-    this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(evento => {
-        if (this.recuperacaoPendente && !evento.urlAfterRedirects.startsWith('/redefinir-senha')) {
-          this.router.navigateByUrl('/redefinir-senha');
-        }
-      });
+    if (this.noNavegador) {
+      try { localStorage.removeItem(CHAVE_RECUPERACAO_ANTIGA); } catch { /* storage bloqueado */ }
+    }
   }
 
   private ouvirSessao() {
     supabase.auth.onAuthStateChange((event, session) => {
       this._user.next(session?.user ?? null);
       this.loadAvatar(session?.user ?? null);
-      // Link de "esqueci minha senha": o supabase-js le o token da URL e emite PASSWORD_RECOVERY.
-      // Tratado aqui, no servico global, e nao so na pagina /redefinir-senha, porque se a URL de
-      // retorno nao estiver na lista permitida do Supabase ele devolve pra raiz do site — e a
-      // pessoa precisa cair no formulario de nova senha de qualquer jeito.
-      if (event === 'PASSWORD_RECOVERY') {
-        this.marcarRecuperacaoPendente(true);
-        this.router.navigate(['/redefinir-senha']);
-      }
       if (event === 'SIGNED_OUT') {
-        this.marcarRecuperacaoPendente(false);
         // Nao reutilizar uma tentativa Xbox iniciada antes do logout, mesmo ao entrar na mesma conta.
         try { if (typeof window !== 'undefined') sessionStorage.removeItem('oferta-games-xbox-tentativa'); } catch { /* storage indisponivel */ }
       }
     });
-  }
-
-  /** Recuperacao de senha aberta: sessao criada pelo link do e-mail, senha ainda nao trocada. */
-  get recuperacaoPendente(): boolean {
-    return typeof window !== 'undefined' && localStorage.getItem(CHAVE_RECUPERACAO) === 'true';
-  }
-
-  private marcarRecuperacaoPendente(pendente: boolean) {
-    if (typeof window === 'undefined') return;
-    try {
-      if (pendente) localStorage.setItem(CHAVE_RECUPERACAO, 'true');
-      else localStorage.removeItem(CHAVE_RECUPERACAO);
-    } catch { /* navegador com storage bloqueado: sem a trava, o fluxo continua funcionando */ }
   }
 
   get user(): User | null { return this._user.value; }
@@ -117,65 +94,22 @@ export class AuthService {
     return u.user_metadata?.['name'] || u.email?.split('@')[0] || 'Usuário';
   }
 
-  async login(email: string, password: string): Promise<string | null> {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return error?.message ?? null;
-  }
-
-  async register(email: string, password: string, name: string): Promise<string | null> {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { name } }
-    });
-    return error?.message ?? null;
-  }
-
-  /**
-   * Envia o e-mail de redefinicao de senha. O Supabase responde igual pra e-mail cadastrado ou nao,
-   * e a tela tambem: mensagem neutra, pra ninguem descobrir quais e-mails tem conta.
-   */
-  async solicitarRedefinicaoSenha(email: string): Promise<string | null> {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/redefinir-senha`,
-    });
-    return error?.message ?? null;
-  }
-
-  /** Nova senha pra sessao de recuperacao aberta pelo link do e-mail. */
-  async definirNovaSenha(senha: string): Promise<string | null> {
-    const { error } = await supabase.auth.updateUser({ password: senha });
-    if (!error) this.marcarRecuperacaoPendente(false);
-    return error?.message ?? null;
-  }
-
-  async reenviarConfirmacao(email: string): Promise<string | null> {
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    return error?.message ?? null;
-  }
-
   // destino: caminho interno ja validado (ver destinoSeguro em login.ts). Se ele nao estiver na
   // lista de URLs permitidas do Supabase, o Supabase volta pra raiz — nunca pra fora do site.
-  async loginWithGoogle(destino = '/') {
+  async entrarCom(provedor: ProvedorLogin, destino = '/') {
     await supabase.auth.signInWithOAuth({
-      provider: 'google',
+      provider: provedor,
       options: { redirectTo: window.location.origin + destino }
     });
   }
 
-  async loginWithDiscord(destino = '/') {
-    await supabase.auth.signInWithOAuth({
-      provider: 'discord',
-      options: { redirectTo: window.location.origin + destino }
-    });
+  /** Provedores ligados a conta (ex.: ['google'] ou ['discord', 'google']). */
+  get provedores(): string[] {
+    const lista = this._user.value?.app_metadata?.['providers'];
+    return Array.isArray(lista) ? lista : [];
   }
 
   async logout() {
-    this.marcarRecuperacaoPendente(false);
     await supabase.auth.signOut();
     this.router.navigate(['/']);
   }

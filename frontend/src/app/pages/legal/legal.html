@@ -11,8 +11,8 @@
       <h2>{{ '1. Quais dados coletamos' | t }}</h2>
       <h3>{{ 'Quando você cria uma conta' | t }}</h3>
       <ul>
-        <li><strong>{{ 'Cadastro por e-mail:' | t }}</strong> {{ 'nome, e-mail e senha. A senha é guardada pelo provedor de autenticação apenas em forma cifrada; nós nunca temos acesso a ela.' | t }}</li>
         <li><strong>{{ 'Entrar com Google ou Discord:' | t }}</strong> {{ 'nome, e-mail e foto que esses serviços compartilham com a sua autorização.' | t }}</li>
+        <li>{{ 'O Oferta Games não tem cadastro por e-mail e senha: não pedimos nem guardamos senha.' | t }}</li>
       </ul>
       <h3>{{ 'Quando você usa o site com a conta' | t }}</h3>
       <ul>
@@ -35,8 +35,10 @@
       <ul>
         <li>{{ 'Endereço IP e dados da requisição (página acessada, data e hora), usados para segurança, prevenção de abuso e diagnóstico de erros, e mantidos por período limitado nos registros dos servidores.' | t }}</li>
         <li>{{ 'Quando algo dá erro no site, um relato técnico (mensagem do erro, página e tipo de navegador), sem ligação com a sua conta, usado só para corrigir o problema.' | t }}</li>
-        <li>{{ 'O site' | t }} <strong>{{ 'não usa cookies de publicidade nem rastreamento para anúncios' | t }}</strong>{{ '. A sessão de login fica no armazenamento local do seu navegador.' | t }}</li>
-        <li>{{ 'Estatísticas de acesso (páginas vistas, país, região e cidade aproximadas, tipo de dispositivo, navegador, sistema, tamanho de tela, idioma, site de origem e cliques nos botões principais) coletadas pelo Umami, um programa de estatísticas que roda no nosso próprio servidor. Ele não usa cookies, não guarda o seu endereço IP e não identifica você pelo nome. Servem só para saber quais páginas são mais usadas e melhorar o site.' | t }}</li>
+        <li>{{ 'O site' | t }} <strong>{{ 'não usa cookies de publicidade nem rastreamento para anúncios' | t }}</strong>{{ '. No armazenamento local do seu navegador ficam só itens essenciais: a sessão de login, suas preferências (moeda, região, filtros e privacidade) e a sua escolha no aviso de cookies.' | t }}</li>
+        <li>{{ 'O Cloudflare, que protege o site contra ataques e robôs, pode gravar um cookie técnico de segurança. Ele é essencial para o site funcionar e não é usado para publicidade.' | t }}</li>
+        <li>{{ 'Estatísticas de acesso (páginas vistas, país, região e cidade aproximadas, tipo de dispositivo, navegador, sistema, tamanho de tela, idioma, site de origem e cliques nos botões principais) coletadas pelo Umami, um programa de estatísticas que roda no nosso próprio servidor. Ele não usa cookies, não guarda o seu endereço IP e não identifica você pelo nome. Servem só para saber quais páginas são mais usadas e melhorar o site.' | t }} <strong>{{ 'Só contamos a sua visita se você aceitar no aviso de cookies.' | t }}</strong> <button type="button" class="legal-link-botao" (click)="consentimento.reabrir()">{{ 'Mudar minha escolha de cookies' | t }}</button></li>
+        <li>{{ 'Capas e imagens de jogos vêm direto dos servidores da IsThereAnyDeal e das lojas (como a Steam). Ao mostrá-las, o seu navegador se conecta a esses servidores, que recebem o seu endereço IP como em qualquer acesso na internet. As fontes de letra são servidas pelo próprio Oferta Games.' | t }}</li>
       </ul>
     </section>
 
@@ -46,6 +48,7 @@
         <thead><tr><th>{{ 'Finalidade' | t }}</th><th>{{ 'Base legal (LGPD)' | t }}</th></tr></thead>
         <tbody>
           <tr><td>{{ 'Criar e manter sua conta, favoritos, monitoramento de preços e notificações' | t }}</td><td>{{ 'Execução de contrato (art. 7º, V)' | t }}</td></tr>
+          <tr><td>{{ 'Estatísticas de acesso anônimas (Umami)' | t }}</td><td>{{ 'Consentimento (art. 7º, I) — aceito ou recusado no aviso de cookies' | t }}</td></tr>
           <tr><td>{{ 'Exibir seu perfil público e as informações que você escolheu mostrar' | t }}</td><td>{{ 'Consentimento (art. 7º, I) — configurável em Configurações > Privacidade' | t }}</td></tr>
           <tr><td>{{ 'Importar biblioteca, horas e conquistas da Steam e do Xbox' | t }}</td><td>{{ 'Consentimento (art. 7º, I) — você pode desconectar a qualquer momento' | t }}</td></tr>
           <tr><td>{{ 'Responder mensagens do Fale conosco e usá-las para melhorar o site' | t }}</td><td>{{ 'Legítimo interesse (art. 7º, IX)' | t }}</td></tr>
@@ -65,6 +68,7 @@
       <p>{{ 'Usamos prestadores de serviço (operadores) que tratam dados apenas para fazer o site funcionar:' | t }}</p>
       <ul>
         <li><strong>{{ 'Supabase' | t }}</strong> {{ '— autenticação, banco de dados da conta e armazenamento de imagens (servidores em São Paulo, Brasil).' | t }}</li>
+        <li><strong>{{ 'Cloudflare' | t }}</strong> {{ '— rede que fica na frente do site para entregá-lo mais rápido e bloquear ataques e robôs. Recebe os dados técnicos de cada acesso (como endereço IP e página pedida).' | t }}</li>
         <li><strong>{{ 'Oracle Cloud' | t }}</strong> {{ '— servidor do site e da aplicação, banco do catálogo de jogos e estatísticas de acesso (São Paulo, Brasil).' | t }}</li>
         <li><strong>{{ 'Google' | t }}</strong> {{ 'e' | t }} <strong>{{ 'Discord' | t }}</strong> {{ '— somente se você escolher entrar com essas contas.' | t }}</li>
         <li><strong>{{ 'Valve (Steam)' | t }}</strong> {{ 'e' | t }} <strong>{{ 'OpenXBL' | t }}</strong> {{ '— somente se você conectar essas contas, para buscar os dados descritos acima.' | t }}</li>
@@ -146,7 +150,7 @@
     <section>
       <h2>{{ '4. Sua conta' | t }}</h2>
       <ul>
-        <li>{{ 'Você é responsável pelas informações da conta e por manter sua senha em segurança.' | t }}</li>
+        <li>{{ 'Você entra com sua conta do Google ou do Discord e é responsável por mantê-la segura.' | t }}</li>
         <li>{{ 'Pode excluir a conta a qualquer momento em Configurações.' | t }}</li>
         <li>{{ 'Podemos suspender ou encerrar contas que violem estes termos.' | t }}</li>
       </ul>

@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SeoService } from '../../services/seo';
 import { EMAIL_CONTATO, REVISAO_TEXTOS_LEGAIS } from '../../configuracao/contato';
 import { TraduzirPipe, Traducao } from '../../i18n/traducao';
+import { ConsentimentoService } from '../../services/consentimento';
 
 type TipoPagina = 'privacidade' | 'termos';
 
@@ -24,6 +25,7 @@ export class Legal implements OnInit {
   private readonly i18n = inject(Traducao);
   tipo: TipoPagina = 'privacidade';
   readonly email = EMAIL_CONTATO;
+  readonly consentimento = inject(ConsentimentoService);
   // Meio-dia UTC: a data nao pode virar o dia anterior no fuso de quem le.
   readonly revisao = new Date(REVISAO_TEXTOS_LEGAIS + 'T12:00:00Z')
     .toLocaleDateString(this.i18n.locale, { day: 'numeric', month: 'long', year: 'numeric' });

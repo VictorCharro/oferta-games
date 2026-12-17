@@ -6,4 +6,4 @@ export const EMAIL_CONTATO = 'ofertagamescontato@gmail.com';
 
 // Data da ultima revisao dos textos legais (AAAA-MM-DD). Mudou o texto, muda aqui. A pagina formata
 // no idioma de quem le ("15 de setembro de 2026" / "September 15, 2026").
-export const REVISAO_TEXTOS_LEGAIS = '2026-11-24';
+export const REVISAO_TEXTOS_LEGAIS = '2026-12-17';
