@@ -4,6 +4,11 @@
 // contato@<dominio> na migracao pro dominio proprio (issue #19).
 export const EMAIL_CONTATO = 'ofertagamescontato@gmail.com';
 
+// Responsavel pelo site (controlador dos dados na LGPD, art. 9º): nome da pessoa ou da empresa (com
+// CNPJ, se houver), como deve aparecer na Politica e nos Termos. Vazio = os textos dizem "projeto
+// independente mantido por pessoa fisica", sem nome. Preencher e decisao do dono (17/12/2026).
+export const RESPONSAVEL_LEGAL = '';
+
 // Data da ultima revisao dos textos legais (AAAA-MM-DD). Mudou o texto, muda aqui. A pagina formata
 // no idioma de quem le ("15 de setembro de 2026" / "September 15, 2026").
 export const REVISAO_TEXTOS_LEGAIS = '2026-12-17';

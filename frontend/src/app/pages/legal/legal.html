@@ -8,6 +8,15 @@
     <p>{{ 'Esta política explica quais dados pessoais o' | t }} <strong>{{ 'Oferta Games' | t }}</strong> {{ 'trata, para quê, com quem são compartilhados e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).' | t }}</p>
 
     <section>
+      <h2>{{ 'Quem é o responsável pelos seus dados' | t }}</h2>
+      <p>
+        <ng-container *ngIf="responsavel; else semResponsavel">{{ 'O Oferta Games é mantido por {responsavel}, que é o controlador dos seus dados pessoais.' | t: { responsavel: responsavel } }}</ng-container>
+        <ng-template #semResponsavel>{{ 'O Oferta Games é um projeto independente, mantido por pessoa física, que é a controladora dos seus dados pessoais.' | t }}</ng-template>
+        {{ 'Para qualquer assunto sobre os seus dados, fale direto com o responsável pelo' | t }} <a routerLink="/contato">{{ 'Fale conosco' | t }}</a><ng-container *ngIf="email"> {{ 'ou pelo e-mail' | t }} <a [href]="'mailto:' + email">{{ email }}</a></ng-container>.
+      </p>
+    </section>
+
+    <section>
       <h2>{{ '1. Quais dados coletamos' | t }}</h2>
       <h3>{{ 'Quando você cria uma conta' | t }}</h3>
       <ul>
@@ -55,7 +64,7 @@
           <tr><td>{{ 'Segurança, prevenção de fraude e abuso, e correção de erros' | t }}</td><td>{{ 'Legítimo interesse (art. 7º, IX)' | t }}</td></tr>
         </tbody>
       </table>
-      <p>{{ 'Não vendemos seus dados e não os usamos para publicidade direcionada.' | t }}</p>
+      <p>{{ 'Não vendemos seus dados e não os usamos para publicidade direcionada. Também não tomamos decisões sobre você de forma automatizada.' | t }}</p>
     </section>
 
     <section>
@@ -96,9 +105,12 @@
         <li><strong>{{ 'Acessar e corrigir' | t }}</strong> {{ 'seus dados em' | t }} <a routerLink="/configuracoes">{{ 'Configurações' | t }}</a> {{ 'e no seu perfil;' | t }}</li>
         <li><strong>{{ 'Excluir sua conta e seus dados' | t }}</strong> {{ 'em' | t }} <a routerLink="/configuracoes">{{ 'Configurações > Conta > Excluir conta' | t }}</a>;</li>
         <li><strong>{{ 'Revogar consentimentos' | t }}</strong>{{ ': tornar o perfil privado, esconder informações ou desconectar Steam e Xbox, o que remove os dados importados;' | t }}</li>
+        <li><strong>{{ 'Pedir anonimização, bloqueio ou eliminação' | t }}</strong> {{ 'de dados desnecessários, excessivos ou tratados em desacordo com a LGPD;' | t }}</li>
+        <li>{{ 'Ser informado sobre a possibilidade de não dar consentimento e o que acontece se você não der: recusar as estatísticas não muda nada no site; sem aceitar os Termos não é possível usar a conta, mas o resto do site continua aberto;' | t }}</li>
         <li>{{ 'Pedir' | t }} <strong>{{ 'confirmação do tratamento, portabilidade' | t }}</strong> {{ 'ou informações sobre compartilhamento pelo' | t }} <a routerLink="/contato">{{ 'Fale conosco' | t }}</a><ng-container *ngIf="email"> {{ 'ou pelo e-mail' | t }} <a [href]="'mailto:' + email">{{ email }}</a></ng-container>;</li>
         <li>{{ 'Apresentar reclamação à' | t }} <strong>{{ 'Autoridade Nacional de Proteção de Dados (ANPD)' | t }}</strong>.</li>
       </ul>
+      <p>{{ 'Respondemos aos pedidos em até 15 dias. Podemos pedir uma confirmação de que a conta é sua antes de atender.' | t }}</p>
     </section>
 
     <section>
@@ -113,7 +125,7 @@
 
     <section>
       <h2>{{ '9. Mudanças nesta política' | t }}</h2>
-      <p>{{ 'Quando esta política mudar de forma relevante, a data no topo será atualizada e, se a mudança afetar como usamos dados já coletados, avisaremos no site.' | t }}</p>
+      <p>{{ 'Quando esta política mudar de forma relevante, a data no topo será atualizada e, ao entrar na sua conta, pediremos que você leia e aceite a nova versão.' | t }}</p>
     </section>
 
     <p class="legal-rodape">{{ 'Veja também os' | t }} <a routerLink="/termos">{{ 'Termos de Uso' | t }}</a>.</p>
@@ -133,6 +145,15 @@
     </section>
 
     <section>
+      <h2>{{ 'Quem mantém o site' | t }}</h2>
+      <p>
+        <ng-container *ngIf="responsavel; else semResponsavelTermos">{{ 'O Oferta Games é mantido por {responsavel}.' | t: { responsavel: responsavel } }}</ng-container>
+        <ng-template #semResponsavelTermos>{{ 'O Oferta Games é um projeto independente, mantido por pessoa física.' | t }}</ng-template>
+        {{ 'Contato:' | t }} <a routerLink="/contato">{{ 'Fale conosco' | t }}</a><ng-container *ngIf="email"> {{ 'ou' | t }} <a [href]="'mailto:' + email">{{ email }}</a></ng-container>.
+      </p>
+    </section>
+
+    <section>
       <h2>{{ '2. Preços, cupons e disponibilidade' | t }}</h2>
       <ul>
         <li>{{ 'Os preços são coletados de fontes públicas e das lojas, e são atualizados periodicamente.' | t }} <strong>{{ 'Eles podem estar desatualizados' | t }}</strong> {{ 'ou ser diferentes do valor final na loja (impostos, variação cambial, região da conta, fim da promoção).' | t }}</li>
@@ -144,12 +165,15 @@
     <section>
       <h2>{{ '3. Links para lojas e marcas de terceiros' | t }}</h2>
       <p>{{ 'As ofertas levam a sites de terceiros, com termos e políticas próprios; não controlamos esses sites nem respondemos pelas compras feitas neles. Alguns links passam por serviços de redirecionamento de parceiros de dados de preço.' | t }}</p>
+      <p><strong>{{ 'Links de afiliado:' | t }}</strong> {{ 'alguns links de lojas são de afiliado (hoje, os da Instant Gaming). Se você comprar por eles, o Oferta Games pode receber uma comissão da loja, sem nenhum custo a mais para você.' | t }}</p>
       <p>{{ 'Steam é marca da Valve Corporation; Xbox é marca da Microsoft. Os nomes, logos e imagens de jogos e lojas pertencem aos seus donos. O Oferta Games não é afiliado, patrocinado ou endossado por eles. Dados de preço fornecidos em parte por' | t }} <a href="https://isthereanydeal.com" target="_blank" rel="noopener">{{ 'IsThereAnyDeal' | t }}</a>.</p>
     </section>
 
     <section>
       <h2>{{ '4. Sua conta' | t }}</h2>
       <ul>
+        <li>{{ 'Para criar uma conta é preciso ter pelo menos 13 anos. Menores de 18 anos devem usar o site com o conhecimento dos pais ou responsáveis.' | t }}</li>
+        <li>{{ 'Ao entrar pela primeira vez, você confirma que leu e aceita estes Termos e a Política de Privacidade.' | t }}</li>
         <li>{{ 'Você entra com sua conta do Google ou do Discord e é responsável por mantê-la segura.' | t }}</li>
         <li>{{ 'Pode excluir a conta a qualquer momento em Configurações.' | t }}</li>
         <li>{{ 'Podemos suspender ou encerrar contas que violem estes termos.' | t }}</li>
@@ -184,7 +208,7 @@
 
     <section>
       <h2>{{ '8. Mudanças e lei aplicável' | t }}</h2>
-      <p>{{ 'Estes termos podem mudar; a data no topo indica a última versão. Continuar usando o site depois de uma mudança significa concordar com a nova versão. Aplica-se a lei brasileira, e fica eleito o foro do domicílio do consumidor.' | t }}</p>
+      <p>{{ 'Estes termos podem mudar; a data no topo indica a versão em vigor. Quando mudarem, pediremos que você leia e aceite a nova versão ao entrar na sua conta. Aplicam-se a lei brasileira, incluindo o Código de Defesa do Consumidor, o Marco Civil da Internet e a LGPD, e fica eleito o foro do domicílio do consumidor.' | t }}</p>
       <p>{{ 'Dúvidas:' | t }} <a routerLink="/contato">{{ 'Fale conosco' | t }}</a><ng-container *ngIf="email"> {{ 'ou' | t }} <a [href]="'mailto:' + email">{{ email }}</a></ng-container>.</p>
     </section>
   </ng-template>

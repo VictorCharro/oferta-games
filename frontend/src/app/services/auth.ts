@@ -22,6 +22,13 @@ export type ProvedorLogin = 'google' | 'discord';
  */
 export const CHAVE_AVATAR_PERSONALIZADO = 'avatar_personalizado';
 
+/**
+ * Aceite dos Termos e da Politica (17/12/2026): versao aceita (a data de REVISAO_TEXTOS_LEGAIS) e
+ * quando, no user_metadata do Supabase. Sem tabela nova: so data e versao, nada alem disso.
+ */
+export const CHAVE_TERMOS_VERSAO = 'termos_aceitos_versao';
+export const CHAVE_TERMOS_EM = 'termos_aceitos_em';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private _user = new BehaviorSubject<User | null>(null);
@@ -101,6 +108,20 @@ export class AuthService {
       provider: provedor,
       options: { redirectTo: window.location.origin + destino }
     });
+  }
+
+  /** Versao dos Termos que a pessoa logada aceitou ('' se nunca aceitou). */
+  get versaoTermosAceita(): string {
+    return this._user.value?.user_metadata?.[CHAVE_TERMOS_VERSAO] ?? '';
+  }
+
+  /** Grava o aceite dos Termos e da Politica nesta versao. Devolve a mensagem de erro, ou null. */
+  async aceitarTermos(versao: string): Promise<string | null> {
+    const { data, error } = await supabase.auth.updateUser({
+      data: { [CHAVE_TERMOS_VERSAO]: versao, [CHAVE_TERMOS_EM]: new Date().toISOString() },
+    });
+    if (!error && data.user) this._user.next(data.user);
+    return error?.message ?? null;
   }
 
   /** Provedores ligados a conta (ex.: ['google'] ou ['discord', 'google']). */

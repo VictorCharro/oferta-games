@@ -32,6 +32,7 @@ import { NotFound } from './pages/not-found/not-found';
 import { FadeImagem } from './diretivas/fade-imagem';
 import { Avisos } from './components/avisos/avisos';
 import { AvisoCookies } from './components/aviso-cookies/aviso-cookies';
+import { AceiteTermos } from './components/aceite-termos/aceite-termos';
 import { SeletorRegiao } from './components/seletor-regiao/seletor-regiao';
 import { IDIOMA, baseDoIdioma, localeDoIdioma } from './i18n/idioma';
 import { Traducao, TraduzirPipe } from './i18n/traducao';
@@ -69,7 +70,7 @@ registerLocaleData(localePt);
   // GameCard e PriceHistoryChart sao standalone (usados tanto pelas paginas lazy quanto pelas
   // declaradas aqui), entao entram como import, nao como declaration.
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule, DragDropModule,
-    GameCard, PriceHistoryChart, MedidorPreco, BotaoMonitorar, FadeImagem, Avisos, AvisoCookies, TraduzirPipe, SeletorRegiao],
+    GameCard, PriceHistoryChart, MedidorPreco, BotaoMonitorar, FadeImagem, Avisos, AvisoCookies, AceiteTermos, TraduzirPipe, SeletorRegiao],
   providers: [
     // Idioma vem da URL ("/en/..." = ingles; ver i18n/idioma.ts). Os tres abaixo derivam dele:
     // formato de numero/data, prefixo dos links internos e o dicionario carregado antes da 1a tela.
