@@ -22,11 +22,35 @@
 
 .aviso-cookies-acoes {
   display: flex;
+  gap: 8px;
+  button { flex: 1; justify-content: center; padding: 10px 12px; }
+}
+
+.aviso-cookies-categorias {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  justify-content: flex-end;
-  button { flex: 1; justify-content: center; }
+
+  .categoria {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+  }
+  input { margin-top: 3px; accent-color: var(--color-action); }
+  input:disabled { cursor: default; }
+  strong { color: var(--text-primary); font-size: 14px; }
+  em { margin-left: 6px; color: var(--text-muted); font-size: 12px; font-style: normal; }
+  small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
 }
 
 @media (max-width: 620px) {
   .aviso-cookies { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+}
+
+@media (max-width: 380px) {
+  .aviso-cookies-acoes { flex-direction: column; }
 }

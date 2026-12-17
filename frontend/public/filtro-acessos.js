@@ -9,10 +9,10 @@
  *   portugues, e os perfis que ja vimos ser de robo disfarcado. Conta ao clicar, tocar ou usar o teclado;
  *   so mexer o mouse ou rolar vale depois de 15 s na pagina (o robo faz isso nos primeiros segundos).
  * - Todo o resto (vindo do ChatGPT, Google, redes, ou em portugues) conta na hora.
- * - Consentimento (17/12/2026, LGPD): nada vai pro Umami antes de a pessoa tocar em "Aceitar
- *   estatisticas" no aviso de cookies. A escolha fica em localStorage (ver
+ * - Consentimento (17/12/2026, LGPD): nada vai pro Umami antes de a pessoa aceitar as
+ *   estatisticas no aviso de cookies ("Aceitar todos", ou ligar em "Personalizar"). A escolha fica em localStorage (ver
  *   src/app/services/consentimento.ts: mesma chave, versao e evento). Aceitou agora? A visita retida
- *   da pagina atual e enviada. Escolheu "Só o essencial"? Nada e enviado.
+ *   da pagina atual e enviada. Recusou? Nada e enviado.
  */
 (function () {
   var CHAVE_CONSENTIMENTO = 'oferta-games-consentimento';

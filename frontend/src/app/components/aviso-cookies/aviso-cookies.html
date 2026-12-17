@@ -6,8 +6,34 @@
       <a routerLink="/privacidade">{{ 'Saiba mais na Política de Privacidade' | t }}</a>.
     </p>
   </div>
+
+  <div class="aviso-cookies-categorias" *ngIf="personalizando">
+    <label class="categoria">
+      <input type="checkbox" checked disabled />
+      <span>
+        <strong>{{ 'Essenciais' | t }}</strong> <em>{{ 'Sempre ativos' | t }}</em>
+        <small>{{ 'Login, preferências do site e proteção contra ataques. Sem eles o site não funciona.' | t }}</small>
+      </span>
+    </label>
+    <label class="categoria">
+      <input type="checkbox" [checked]="estatisticas" (change)="estatisticas = !estatisticas" />
+      <span>
+        <strong>{{ 'Estatísticas' | t }}</strong>
+        <small>{{ 'Contagem anônima de visitas e cliques (Umami, no nosso próprio servidor), para saber o que melhorar.' | t }}</small>
+      </span>
+    </label>
+  </div>
+
   <div class="aviso-cookies-acoes">
-    <button type="button" class="btn-outline" (click)="consentimento.escolher('essenciais')">{{ 'Só o essencial' | t }}</button>
-    <button type="button" class="btn-outline" (click)="consentimento.escolher('todos')">{{ 'Aceitar estatísticas' | t }}</button>
+    <ng-container *ngIf="!personalizando; else acoesPersonalizar">
+      <button type="button" class="btn-outline" (click)="escolher('essenciais')">{{ 'Recusar' | t }}</button>
+      <button type="button" class="btn-outline" (click)="abrirPersonalizar()">{{ 'Personalizar' | t }}</button>
+      <button type="button" class="btn-outline" (click)="escolher('todos')">{{ 'Aceitar todos' | t }}</button>
+    </ng-container>
+    <ng-template #acoesPersonalizar>
+      <button type="button" class="btn-outline" (click)="escolher('essenciais')">{{ 'Recusar' | t }}</button>
+      <button type="button" class="btn-outline" (click)="salvarPersonalizado()">{{ 'Salvar escolhas' | t }}</button>
+      <button type="button" class="btn-outline" (click)="escolher('todos')">{{ 'Aceitar todos' | t }}</button>
+    </ng-template>
   </div>
 </section>
