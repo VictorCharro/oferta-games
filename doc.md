@@ -1218,6 +1218,23 @@ Relatorio completo em `docs/revisao-performance-backend-2026-12-02.md` (so leitu
 
 ## Seguranca
 
+### Auditoria antes do repositorio ficar publico (18/12/2026)
+
+Releitura de autenticacao/autorizacao de todas as rotas, CORS, limite de requisicoes, uploads, SQL dinamico, OpenID da Steam, CSP do SSR, RLS/storage/grants do Supabase, workflows e compose/Caddyfile. A base ja estava boa (ver "Revisao de seguranca e performance (01/12/2026)"); o que mudou:
+
+- **Imagem de perfil de outro projeto Supabase (corrigido):** `ValidadorBlocos.urlDoProprioBucket` aceitava qualquer `*.supabase.co`. Com um projeto Supabase proprio, bucket `avatars` e pasta com o proprio UUID, dava pra pendurar no avatar, banner ou bloco uma imagem servida por terceiro (rastreio de quem visita, imagem fora do nosso controle). Agora o host e fixo (`HOST_STORAGE`, o mesmo da CSP). Os dados de producao ja usavam so o nosso host (conferido em 18/12/2026).
+- **CI com token so de leitura:** `permissions: contents: read` no topo do `ci.yml` (PR de fork tambem roda a CI com o repo publico). O `deploy-oracle.yml` ficou com o PR #108, que impede deploy disparado por fork.
+- **Grants da API publica (preparado, aplicar a mao):** `sql/20261218_revogar_permissoes_api_publica.sql` tira de `anon`/`authenticated` o GRANT de tudo (inclusive `TRUNCATE`, que o RLS nao cobre) nas tabelas de `public`. Hoje o RLS sem policy ja bloqueia; isso vira a segunda barreira se algum RLS for desligado por engano.
+
+Pendente fora do codigo (cada um pede o sim do dono, porque mexe em producao):
+
+- **GitHub, depois de ficar publico** (protecao de branch so existe em repo publico no plano gratis): regra na `master` sem force-push e sem exclusao, exigindo PR com os checks da CI; secret scanning com push protection; "Require approval for all external contributors" nos workflows de fork; token padrao do Actions so leitura.
+- **Origem so pelo Cloudflare:** firewall da Oracle (security list) e `ufw` liberando 80/443 so pras faixas do Cloudflare. Sem isso, quem souber o IP da VM fala direto com o Caddy e pula WAF e limites do Cloudflare. Cuidado com o certificado: o Caddy renova pelo desafio HTTP, que tambem chega pelo Cloudflare; conferir a renovacao depois (ou usar certificado de origem do Cloudflare).
+- **Cloudflare:** SSL "Full (strict)", Always Use HTTPS, regras gerenciadas gratis do WAF, Bot Fight Mode e uma regra de rate limit em `/api/` (o plano gratis tem uma).
+- **Painel do Umami (`stats.ofertagames.com`):** senha forte no usuario admin (nunca a padrao `umami`) ou atras do Cloudflare Access.
+- **Backup fora da VM (#90):** hoje apagar a VM apaga os backups juntos. `BACKUP_RCLONE_REMOTE` pra um destino gratis (Google Drive ou Cloudflare R2) fecha isso.
+- **Supabase Auth:** lista de Redirect URLs so com `https://ofertagames.com/**` (e localhost se precisar), sem curinga amplo.
+
 ### Busca com chaves dava 500 (07/12/2026)
 
 `GET /api/games/search?q={search_term_string}` estourava `IllegalArgumentException: Not enough variable values available to expand 'search_term_string'`. O `ClienteItad.buscarJogos` punha o termo do usuario direto no `queryParam`, e o `UriBuilder` trata `{...}` como variavel do template. O texto e o placeholder do `SearchAction` do JSON-LD da home (`/busca?q={search_term_string}`, `frontend/src/app/services/seo.ts`), que robos chamam literalmente; o JSON-LD esta certo e fica. Corrigido:

@@ -34,6 +34,10 @@ class ValidadorBlocosTest {
     assertFalse(valido(bloco("imagem", "", "{\"url\":\"https://i.pinimg.com/x.jpg\"}", "padrao", null)));
     // Bucket de OUTRO usuario tambem nao.
     assertFalse(valido(bloco("imagem", "", "{\"url\":\"https://gxukrzmiloqdmtcgigqm.supabase.co/storage/v1/object/public/avatars/outro-uuid/a.png\"}", "padrao", null)));
+    // Bucket "avatars" de OUTRO projeto Supabase, com a pasta do mesmo usuario: tambem nao.
+    assertFalse(valido(bloco("imagem", "", "{\"url\":\"https://projetodoatacante.supabase.co/storage/v1/object/public/avatars/" + USUARIO + "/a.png\"}", "padrao", null)));
+    assertFalse(ValidadorBlocos.urlDoProprioBucket(USUARIO, "https://projetodoatacante.supabase.co/storage/v1/object/public/avatars/" + USUARIO + "/avatar.png"));
+    assertTrue(ValidadorBlocos.urlDoProprioBucket(USUARIO, BUCKET));
     assertTrue(valido(bloco("texto", "", "", "imagem", BUCKET)));
     assertFalse(valido(bloco("texto", "", "", "imagem", "https://atacante.example/fundo.png')")));
   }
