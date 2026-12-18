@@ -24,7 +24,7 @@
     "@angular/ssr": "21.2.33",
     "@supabase/supabase-js": "^2.120.0",
     "express": "^5.1.0",
-    "hls.js": "^1.7.4",
+    "hls.js": "^1.7.5",
     "rxjs": "~7.8.0",
     "tslib": "^2.9.1"
   },
