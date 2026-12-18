@@ -16,7 +16,15 @@ jobs:
     runs-on: ubuntu-latest
     # workflow_dispatch e sempre manual (deploy explicito); workflow_run so segue se a CI
     # daquele push realmente passou. Sem isso, deploy do backend quebrado quando a CI falha.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # So push deste repositorio: com o repo publico, um PR vindo de fork com a branch chamada
+    # "master" tambem dispara a CI, e o filtro "branches" do workflow_run olha so o NOME da branch.
+    # Sem as duas checagens abaixo, o codigo do fork seria publicado na VM com os segredos do deploy.
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
     steps:
       - name: Checkout do commit testado pela CI
         uses: actions/checkout@v7

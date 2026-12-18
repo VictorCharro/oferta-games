@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string] $ChaveSsh,
 
-    [string] $HostOracle = "163.176.220.243",
+    # IP ou host da VM (o mesmo do segredo ORACLE_HOST do GitHub Actions). Fica fora do repositorio.
+    [Parameter(Mandatory = $true)]
+    [string] $HostOracle,
     [string] $UsuarioOracle = "ubuntu",
     [string] $UrlSaude = "https://api.ofertagames.com/actuator/health"
 )
