@@ -1,5 +1,11 @@
 # Oferta Games
 
+[![CI](https://github.com/VictorCharro/oferta-games/actions/workflows/ci.yml/badge.svg)](https://github.com/VictorCharro/oferta-games/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-blue)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f)
+![Angular 21](https://img.shields.io/badge/Angular-21%20SSR-dd0031)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791)
+
 Comparador de preços de jogos, em português (reais) e inglês (dólares). Junta as ofertas das principais lojas (Steam, Epic, Nuuvem, Microsoft Store, Fanatical, Instant Gaming e outras), mostra o menor preço, o histórico dos últimos 90 dias e avisa quando o preço de um jogo monitorado cai.
 
 Também tem perfil gamer compartilhável, com biblioteca, horas jogadas e conquistas importadas da Steam e do Xbox.
@@ -30,6 +36,17 @@ Site: https://ofertagames.com
 - **Perfil público** (`/seu-nome`) com blocos personalizáveis, biblioteca Steam e Xbox, favoritos, coleções e platinados.
 - **Fale conosco** com anexo de imagem ou vídeo e resposta entregue nas notificações.
 - **Painel de administração** com moderação de perfis, mensagens, erros registrados e status das coletas.
+- **Conta** só com Google ou Discord (sem senha guardada no site), aviso de cookies e aceite dos Termos, seguindo a LGPD.
+
+## Destaques técnicos
+
+- **Backend Java/Spring** organizado por domínio (catálogo, coletas, perfis, conexões Steam/Xbox, contato, administração), com coletas agendadas, trava no banco pra uma coleta por vez e cache com Caffeine.
+- **Dois bancos PostgreSQL:** dados de usuário no Supabase com RLS em todas as tabelas, e o catálogo (~114 mil jogos, ofertas e histórico de preço) num Postgres próprio, com índices e consultas ajustados a partir do `pg_stat_statements`.
+- **SSR com Angular** (zoneless), cache de HTML no servidor e limite de renderização pra robôs não derrubarem o site.
+- **Deploy sem tirar o site do ar:** blue/green do backend atrás do Caddy, publicado pelo GitHub Actions só depois de a CI passar, com Cloudflare na frente.
+- **Qualidade:** cerca de 500 testes automatizados (JUnit 5 e Mockito no backend, Vitest no front), auditoria de dependências com OSV-Scanner na CI e Dependabot.
+- **Operação:** monitoramento que abre e fecha issue sozinho, issue automática pra erro novo do backend, backup diário dos bancos e log de acesso sem dados sensíveis.
+- **Privacidade e segurança:** login social (Google/Discord), cabeçalhos de segurança (CSP, HSTS), limite de requisições por IP, segredos só em variáveis de ambiente e textos de Privacidade e Termos revisados.
 
 ## Arquitetura
 

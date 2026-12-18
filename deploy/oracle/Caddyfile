@@ -134,12 +134,11 @@
     }
 }
 
-# Dominio proprio da API (17/10/2026): api.ofertagames.com (registro A na Hostinger apontando pra
-# esta VM). O endereco antigo, api.163.176.220.243.sslip.io, continua atendido por um tempo pra aba
-# aberta de antes da troca e cache de SSR nao quebrarem; sai daqui depois (ver doc.md, "Dominio
-# proprio"). Os dois fixos aqui, e nao via API_DOMAIN do .env: com a variavel repetindo um deles,
-# o Caddy recusaria o endereco duplicado e nao subiria.
-api.ofertagames.com, api.163.176.220.243.sslip.io {
+# Dominio proprio da API (17/10/2026): api.ofertagames.com, atras do Cloudflare. O endereco antigo
+# via sslip.io (que levava o IP da VM no nome) saiu em 18/12/2026, antes de o repositorio virar
+# publico (ver doc.md, "Dominio proprio"). Fixo aqui, e nao via API_DOMAIN do .env: com a variavel
+# repetindo o mesmo nome, o Caddy recusaria o endereco duplicado e nao subiria.
+api.ofertagames.com {
     encode zstd gzip
 
     import log_acesso api

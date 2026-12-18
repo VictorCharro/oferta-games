@@ -43,9 +43,24 @@ build/
 
 ### Environment / secrets ###
 .env
+.env.*
+!.env.example
 deploy/oracle/.env
 *.env.local
 application-local.properties
+application-*.local.yml
+# Chaves e certificados (SSH da VM, chaves de API em arquivo): nunca versionar.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+# Dumps e backups de banco (podem ter dados de usuario).
+*.dump
+*.sql.gz
+*.backup
 
 ### Node / Angular ###
 frontend/node_modules/
