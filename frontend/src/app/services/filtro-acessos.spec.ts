@@ -10,13 +10,24 @@ function carregar(
   nav: { userAgent?: string; language?: string; webdriver?: boolean },
   tela = '1920x1080',
   chegada: { caminho?: string; busca?: string; referrer?: string } = {},
+  consentimento: 'todos' | 'essenciais' | null = 'todos',
 ) {
+  // Escolha do aviso de cookies, como o ConsentimentoService grava (src/app/services/consentimento.ts).
+  let escolha = consentimento;
+  const localStorage = {
+    getItem: (chave: string) =>
+      chave === 'oferta-games-consentimento' && escolha
+        ? JSON.stringify({ escolha, versao: 1, em: '2026-12-17T00:00:00Z' })
+        : null,
+  };
   const [width, height] = tela.split('x').map(Number);
-  const registrados: Record<string, (e: { isTrusted: boolean; type: string }) => void> = {};
+  type Evento = { isTrusted?: boolean; type?: string; detail?: string };
+  const registrados: Record<string, (e: Evento) => void> = {};
   const track = vi.fn();
   const janela = {
     umami: { track },
-    addEventListener: (nome: string, f: (e: { isTrusted: boolean; type: string }) => void) =>
+    localStorage,
+    addEventListener: (nome: string, f: (e: Evento) => void) =>
       (registrados[nome] = f),
     removeEventListener: (nome: string) => delete registrados[nome],
   } as Record<string, unknown>;
@@ -29,7 +40,11 @@ function carregar(
   );
   const filtrar = janela['filtrarAcesso'] as (tipo: string, dados: object) => object | false;
   const agir = (type: string, isTrusted = true) => registrados[type]?.({ type, isTrusted });
-  return { envia: () => filtrar('event', { url: '/' }) !== false, agir, track };
+  const escolher = (nova: 'todos' | 'essenciais') => {
+    escolha = nova;
+    registrados['oferta-games:consentimento']?.({ detail: nova });
+  };
+  return { envia: () => filtrar('event', { url: '/' }) !== false, agir, track, escolher };
 }
 
 describe('filtro de acessos do Umami', () => {
@@ -90,5 +105,31 @@ describe('filtro de acessos do Umami', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('sem aceitar as estatisticas no aviso de cookies, nada vai pro Umami', () => {
+    const semEscolha = carregar({}, '1920x1080', {}, null);
+    expect(semEscolha.envia()).toBe(false);
+    expect(semEscolha.track).not.toHaveBeenCalled();
+
+    const essencial = carregar({}, '1920x1080', {}, 'essenciais');
+    expect(essencial.envia()).toBe(false);
+    essencial.escolher('essenciais');
+    expect(essencial.track).not.toHaveBeenCalled();
+  });
+
+  it('ao aceitar, manda a visita retida da pagina atual e passa a contar', () => {
+    const visita = carregar({}, '1920x1080', {}, null);
+    expect(visita.envia()).toBe(false);
+    visita.escolher('todos');
+    expect(visita.track).toHaveBeenCalledTimes(1);
+    expect(visita.envia()).toBe(true);
+  });
+
+  it('aceitar nao libera robo', () => {
+    const robo = carregar({ webdriver: true }, '1920x1080', {}, null);
+    expect(robo.envia()).toBe(false);
+    robo.escolher('todos');
+    expect(robo.envia()).toBe(false);
   });
 });

@@ -4,5 +4,6 @@
     <a routerLink="/contato" [state]="{ de: router.url }">{{ 'Fale conosco' | t }}</a>
     <a routerLink="/termos">{{ 'Termos' | t }}</a>
     <a routerLink="/privacidade">{{ 'Privacidade' | t }}</a>
+    <button type="button" class="rodape-cookies" (click)="consentimento.reabrir()">{{ 'Preferências de cookies' | t }}</button>
   </nav>
 </footer>

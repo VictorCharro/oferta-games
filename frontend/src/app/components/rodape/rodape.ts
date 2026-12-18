@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
+import { ConsentimentoService } from '../../services/consentimento';
 
 /**
  * Rodape do site (21/10/2026). Os links legais e o Fale conosco moravam no pe do menu lateral
@@ -13,5 +14,5 @@ import { Router } from '@angular/router';
 })
 export class Rodape {
   // O state leva a pagina atual pra mensagem de contato (ver pages/contato).
-  constructor(public router: Router) {}
+  constructor(public router: Router, public consentimento: ConsentimentoService) {}
 }

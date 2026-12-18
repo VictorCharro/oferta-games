@@ -7,7 +7,6 @@
 .card-heading, .section-intro { h2 { font-size: 18px; margin-bottom: 6px; } p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; } }
 .section-intro { margin-bottom: 2px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.password-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .field { display: flex; flex-direction: column; gap: 7px; position: relative; span { color: var(--text-secondary); font-size: 13px; font-weight: 600; } small { color: var(--text-muted); font-size: 12px; align-self: flex-end; } }
 .full-width { grid-column: 1 / -1; }
 input, textarea, select { width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--border-radius-xs); color: var(--text-primary); font: inherit; font-size: 14px; padding: 11px 12px; &:focus { outline: none; border-color: var(--color-action); } &:disabled { opacity: .55; cursor: not-allowed; } }
@@ -23,7 +22,9 @@ select { cursor: pointer; }
 .btn-danger-outline { width: fit-content; padding: 9px 16px; border: 1px solid rgba(239, 68, 68, .4); border-radius: var(--border-radius-xs); background: transparent; color: var(--color-red); cursor: pointer; font-size: 13px; }
 .danger-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .message { margin-bottom: 18px; padding: 11px 14px; border-radius: var(--border-radius-xs); font-size: 13px; &.success { color: var(--color-green); background: rgba(74, 222, 128, .08); border: 1px solid rgba(74, 222, 128, .2); } &.error { color: var(--color-red); background: rgba(239, 68, 68, .08); border: 1px solid rgba(239, 68, 68, .2); } }
-.autofill-trap { display: none; }
+.provedores-login { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.provedores-login li { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 999px; color: var(--text-secondary); font-size: 13px; }
+.aviso-provedor { margin: 0; color: var(--color-warn); font-size: 13px; line-height: 1.5; }
 .connections-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .connection-card { padding: 20px; display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 16px; img { width: 46px; height: 46px; object-fit: contain; background: var(--bg-card-hover); border-radius: var(--border-radius-sm); padding: 9px; } h3 { font-size: 16px; margin-bottom: 4px; } p { color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; } span { display: inline-block; color: var(--text-muted); background: var(--bg-card-hover); border-radius: var(--border-radius-sm); padding: 3px 9px; font-size: 12px; } button { border-radius: var(--border-radius-xs); padding: 9px 14px; font-weight: 700; } button:not(:disabled) { color: #fff; background: var(--color-action); border: 1px solid var(--color-action); cursor: pointer; &:hover { filter: brightness(1.08); } } button:disabled { color: var(--text-muted); background: transparent; border: 1px dashed var(--border-color); opacity: .72; cursor: not-allowed; } }
 .info-strip { color: var(--text-secondary); padding: 14px 16px; font-size: 13px; }
@@ -42,8 +43,8 @@ select { cursor: pointer; }
 .profile-url { display: flex; align-items: center; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--border-radius-xs); overflow: hidden; > span { padding-left: 12px; color: var(--text-muted); font-size: 14px; } input { border: 0; } }
 .public-profile-link { color: var(--color-action); font-weight: 700; font-size: 13px; }
 
-@media (max-width: 850px) { .password-grid, .preferences-grid { grid-template-columns: 1fr 1fr; } .connections-grid { grid-template-columns: 1fr; } .store-options { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 620px) { .page-content { padding: 20px 14px; } .settings-tabs { grid-template-columns: repeat(2, 1fr); } .form-grid, .password-grid, .preferences-grid { grid-template-columns: 1fr; } .connection-card { grid-template-columns: 42px 1fr; button { grid-column: 1 / -1; width: 100%; }
+@media (max-width: 850px) { .preferences-grid { grid-template-columns: 1fr 1fr; } .connections-grid { grid-template-columns: 1fr; } .store-options { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .page-content { padding: 20px 14px; } .settings-tabs { grid-template-columns: repeat(2, 1fr); } .form-grid, .preferences-grid { grid-template-columns: 1fr; } .connection-card { grid-template-columns: 42px 1fr; button { grid-column: 1 / -1; width: 100%; }
   /* .connection-actions (o <div> com Sincronizar+Desconectar, usado quando ja conectado) nao e um
      <button> direto — a regra acima nao o alcanca, e como filho direto do grid ele cai sozinho na
      coluna de 42px, espremendo os 2 botoes internos. Precisa da mesma largura total, soltando os

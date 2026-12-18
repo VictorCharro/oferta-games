@@ -1,0 +1,25 @@
+<div class="aceite-fundo" *ngIf="!cookiesPendentes() && (situacao$ | async) as situacao">
+  <section #dialogo class="aceite-termos" role="dialog" aria-modal="true" aria-labelledby="aceite-titulo" tabindex="-1" (keydown.tab)="prenderTab($event, false)" (keydown.shift.tab)="prenderTab($event, true)">
+    <h2 id="aceite-titulo">{{ situacao === 'mudou' ? ('Os Termos mudaram' | t) : ('Antes de começar' | t) }}</h2>
+    <p>
+      {{ situacao === 'mudou'
+        ? ('Atualizamos os Termos de Uso e a Política de Privacidade. Para continuar usando sua conta, leia e aceite a nova versão.' | t)
+        : ('Para usar sua conta no Oferta Games, leia e aceite os Termos de Uso e a Política de Privacidade.' | t) }}
+    </p>
+    <p class="aceite-links">
+      <a routerLink="/termos">{{ 'Ler os Termos de Uso' | t }}</a>
+      <a routerLink="/privacidade">{{ 'Ler a Política de Privacidade' | t }}</a>
+    </p>
+    <label class="aceite-caixa">
+      <input type="checkbox" [checked]="marcado()" (change)="marcado.set(!marcado())" />
+      <span>{{ 'Li e aceito os Termos de Uso e a Política de Privacidade.' | t }}</span>
+    </label>
+    <p class="aceite-erro" *ngIf="erro()">{{ erro() }}</p>
+    <div class="aceite-acoes">
+      <button type="button" class="btn-outline" (click)="sair()" [disabled]="salvando()">{{ 'Sair da conta' | t }}</button>
+      <button type="button" class="btn-primary" (click)="aceitar()" [disabled]="!marcado() || salvando()">
+        {{ salvando() ? ('Salvando...' | t) : ('Aceitar e continuar' | t) }}
+      </button>
+    </div>
+  </section>
+</div>

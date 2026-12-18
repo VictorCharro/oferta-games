@@ -28,3 +28,7 @@ th { background: var(--bg-card); color: var(--text-primary); }
   .legal-page { font-size: 14px; }
   h1 { font-size: 24px; }
 }
+
+// "Mudar minha escolha de cookies": botao com cara de link, reabre o aviso.
+.legal-link-botao { padding: 0; border: 0; background: none; color: var(--color-action); font: inherit; cursor: pointer; }
+.legal-link-botao:hover { text-decoration: underline; }

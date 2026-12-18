@@ -230,7 +230,7 @@ ofertagames.com {
     handle @estatico {
         root * /srv/front/site
         # Os arquivos com hash no nome nunca mudam; o resto revalida (ETag) a cada uso.
-        @imutavel path_regexp imutavel ^/((main|polyfills|styles|chunk)-[A-Z0-9]{8}\.(js|css)|media/.+)$
+        @imutavel path_regexp imutavel ^/((main|polyfills|styles|chunk)-[A-Z0-9]{8}\.(js|css)|fonte-[a-z0-9-]+\.woff2|media/.+)$
         # "?" so define se nada definiu antes: sem ele os dois header se anulam e o imutavel perdia.
         header @imutavel Cache-Control "public, max-age=31536000, immutable"
         header ?Cache-Control "public, max-age=0, must-revalidate"

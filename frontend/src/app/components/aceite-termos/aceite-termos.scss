@@ -1,0 +1,56 @@
+// Cobre o site (acima do aviso de cookies, 290, e dos avisos, 300) ate a pessoa aceitar ou sair.
+.aceite-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 16, 0.78);
+}
+
+.aceite-termos {
+  width: 100%;
+  max-width: 460px;
+  padding: 28px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+
+  &:focus { outline: none; }
+  h2 { margin: 0 0 10px; color: var(--text-primary); font-size: 20px; }
+  p { margin: 0 0 14px; color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
+}
+
+.aceite-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  a { color: var(--color-action); }
+  a:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
+}
+
+.aceite-caixa {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+  input { margin-top: 3px; accent-color: var(--color-action); }
+  input:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
+}
+
+.aceite-erro { color: var(--color-red) !important; font-size: 13px !important; }
+
+.aceite-acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  button:disabled { opacity: 0.6; cursor: default; }
+}

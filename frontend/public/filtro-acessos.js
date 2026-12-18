@@ -9,8 +9,24 @@
  *   portugues, e os perfis que ja vimos ser de robo disfarcado. Conta ao clicar, tocar ou usar o teclado;
  *   so mexer o mouse ou rolar vale depois de 15 s na pagina (o robo faz isso nos primeiros segundos).
  * - Todo o resto (vindo do ChatGPT, Google, redes, ou em portugues) conta na hora.
+ * - Consentimento (17/12/2026, LGPD): nada vai pro Umami antes de a pessoa aceitar as
+ *   estatisticas no aviso de cookies ("Aceitar todos", ou ligar em "Personalizar"). A escolha fica em localStorage (ver
+ *   src/app/services/consentimento.ts: mesma chave, versao e evento). Aceitou agora? A visita retida
+ *   da pagina atual e enviada. Recusou? Nada e enviado.
  */
 (function () {
+  var CHAVE_CONSENTIMENTO = 'oferta-games-consentimento';
+  var VERSAO_CONSENTIMENTO = 1;
+  var consentiu = function () {
+    try {
+      var salvo = JSON.parse(window.localStorage.getItem(CHAVE_CONSENTIMENTO) || 'null');
+      return !!salvo && salvo.versao === VERSAO_CONSENTIMENTO && salvo.escolha === 'todos';
+    } catch (e) {
+      return false;
+    }
+  };
+  var semConsentimentoRetido = false;
+
   var agente = (navigator.userAgent || '').replace(/cubot/gi, '');
   var robo =
     navigator.webdriver === true ||
@@ -58,8 +74,18 @@
     }, 15000);
   }
 
+  window.addEventListener('oferta-games:consentimento', function (evento) {
+    if (!evento.detail || evento.detail !== 'todos' || !semConsentimentoRetido) return;
+    semConsentimentoRetido = false;
+    if (window.umami) window.umami.track();
+  });
+
   window.filtrarAcesso = function (tipo, dados) {
     if (robo) return false;
+    if (!consentiu()) {
+      semConsentimentoRetido = true;
+      return false;
+    }
     if (!humano) {
       retido = true;
       return false;

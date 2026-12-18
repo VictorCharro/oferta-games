@@ -72,9 +72,13 @@
     escuros tambem os controles nativos: barra de rolagem, select, checkbox, calendario de input.
     theme-color pinta a barra do navegador no celular com o fundo do site.
   -->
-  <!-- Conexao adiantada (#88): fontes (arquivo woff2) e imagens das capas da ITAD (LCP da Home). -->
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Conexao adiantada (#88): imagens das capas da ITAD (LCP da Home). As fontes sao do proprio site. -->
   <link rel="preconnect" href="https://assets.isthereanydeal.com">
+  <!-- Fontes principais (Figtree latin = texto; Barlow Condensed 700 latin = titulos e precos): comecam a
+       baixar junto com o CSS, sem esperar o navegador achar o @font-face. crossorigin e obrigatorio em fonte,
+       senao baixa duas vezes. Se trocar o arquivo da fonte (hash no nome), trocar aqui tambem. -->
+  <link rel="preload" href="/fonte-figtree-latin-3c512d.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonte-barlow-condensed-latin-e76167.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#080D18">
   <!-- Umami (20/10/2026): estatisticas de acesso da aba "Acessos" do admin, sem cookie. Servido
@@ -82,7 +86,7 @@
        pela CSP 'self' e escapa da maioria dos bloqueadores. data-domains: so conta no dominio
        oficial (localhost fica de fora). O id do site e publico por natureza. -->
   <!-- Robo nao conta (13/12/2026): o filtro tem de vir antes, ver public/filtro-acessos.js. -->
-  <script defer src="/filtro-acessos.js?v=2"></script>
+  <script defer src="/filtro-acessos.js?v=3"></script>
   <script defer src="/u/script.js" data-website-id="7724fa8f-a975-4f2d-a75f-bcf9587787dd" data-domains="ofertagames.com" data-before-send="filtrarAcesso"></script>
 </head>
 <body>
