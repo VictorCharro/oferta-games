@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [master]
 
+# Token do GITHUB_TOKEN so de leitura por padrao (repo publico: PR de fork tambem roda a CI). Quem
+# precisa de mais pede no proprio job, como a auditoria abaixo.
+permissions:
+  contents: read
+
 jobs:
   auditoria:
     # O deploy segue a conclusao desta CI: nao publicar se a auditoria completa reprovar.

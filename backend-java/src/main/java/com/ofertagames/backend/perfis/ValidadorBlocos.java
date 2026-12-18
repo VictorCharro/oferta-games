@@ -114,8 +114,19 @@ final class ValidadorBlocos {
     return urlDoProprioBucket(usuarioId, url);
   }
 
+  /**
+   * Host do Storage do projeto Supabase do site (o mesmo da CSP em {@code frontend/src/server.ts}).
+   *
+   * <p>Antes o padrao aceitava QUALQUER {@code *.supabase.co}: quem criasse um projeto Supabase
+   * proprio, com um bucket chamado {@code avatars} e uma pasta com o proprio UUID, passava na
+   * validacao e fazia todo visitante do perfil carregar imagem de um servidor dele (vazando IP e
+   * horario de quem visita, e furando qualquer controle do nosso bucket). Trocar de projeto
+   * Supabase exige mudar aqui e na CSP.
+   */
+  static final String HOST_STORAGE = "gxukrzmiloqdmtcgigqm.supabase.co";
+
   static boolean urlDoProprioBucket(String usuarioId, String url) {
-    String padrao = "^https://[a-z0-9-]+\\.supabase\\.co/storage/v1/object/public/avatars/"
+    String padrao = "^https://" + Pattern.quote(HOST_STORAGE) + "/storage/v1/object/public/avatars/"
         + Pattern.quote(usuarioId) + "/[^\\s'\"()<>]{1,900}$";
     return url != null && url.trim().matches(padrao);
   }
