@@ -79,7 +79,7 @@ backend-java/      Spring Boot (código em português: Controlador*, Servico*, R
 deploy/oracle/     compose.yml, Caddyfile, script de backup e guia de restauração
 supabase/          Templates de e-mail do Supabase Auth
 .github/workflows/ CI, deploy do backend e do front na VM, monitoramento a cada 6 horas
-doc.md             Documentação técnica completa: decisões, regras de negócio e histórico
+doc.md             Documentação técnica pública: arquitetura, decisões de produto e regras de negócio (detalhes de operação e segurança ficam num documento privado)
 ```
 
 ## Rodando localmente
@@ -146,9 +146,9 @@ Produção é a VM Oracle Always Free (São Paulo), Docker Compose + Caddy, desd
 ## Convenções
 
 - Código do backend em português (`ServicoCatalogo`, `RepositorioJogos`); nomes de APIs externas e campos JSON ficam como no original.
-- Tabela nova com dado de usuário precisa de `ON DELETE CASCADE` pra `auth.users` ou entrar na lista de exclusão manual da conta (ver `doc.md`, seção "Preparacao pro lancamento").
+- Tabela nova com dado de usuário precisa de `ON DELETE CASCADE` pra `auth.users` ou entrar na lista de exclusão manual da conta (ver `doc.md`).
 - Sincronizações nunca apagam e regravam dado de usuário; sempre fazem upsert.
-- Toda mudança de comportamento atualiza o `doc.md` no mesmo commit.
+- Toda mudança de comportamento atualiza o `doc.md` no mesmo commit (e o doc privado, quando tocar em operação ou segurança).
 
 ## Documentação
 
@@ -156,3 +156,7 @@ Produção é a VM Oracle Always Free (São Paulo), Docker Compose + Caddy, desd
 - [`deploy/oracle/README-catalogo-db.md`](deploy/oracle/README-catalogo-db.md): banco do catálogo, backups e restauração.
 - [`supabase/email-templates/README.md`](supabase/email-templates/README.md): como aplicar os templates de e-mail.
 - [`backend-java/README.md`](backend-java/README.md): notas do backend.
+
+## Licença
+
+Todos os direitos reservados. O código pode ser visto, mas não copiado, modificado ou redistribuído sem autorização. Veja [LICENSE](LICENSE).
