@@ -159,11 +159,27 @@ export class Profile implements OnInit, OnDestroy {
 
   async save() {
     this.saving = true; this.success = ''; this.error = '';
-    const { error } = await supabase.auth.updateUser({ data: { name: this.name, [CHAVE_NOME_PERSONALIZADO]: this.name } });
+    const nome = this.name.trim();
+    const { error } = await supabase.auth.updateUser({ data: { name: nome, [CHAVE_NOME_PERSONALIZADO]: nome } });
+    // Igual a Configuracoes: o nome do perfil publico acompanha, mantendo o resto do perfil como esta.
+    if (!error) await this.atualizarNomePublico(nome);
     this.saving = false;
     if (error) { this.error = this.i18n.t('Erro ao salvar. Tente novamente.'); }
     else { this.success = this.i18n.t('Perfil atualizado com sucesso!'); }
     this.cdr.detectChanges();
+  }
+
+  /** Muda so o nome publico; handle e privacidade seguem os atuais. Sem perfil com handle, nao cria nada. */
+  async atualizarNomePublico(nome: string) {
+    try {
+      const p = await this.perfisService.proprio();
+      if (!p?.handle || p.nomeExibicao === nome) return;
+      await this.perfisService.salvar({
+        handle: p.handle, nomeExibicao: nome, bio: p.bio ?? '', publico: p.publico, mostrarHoras: p.mostrarHoras,
+        mostrarConquistas: p.mostrarConquistas, mostrarBiblioteca: p.mostrarBiblioteca, mostrarFavoritos: p.mostrarFavoritos,
+        mostrarAtividades: p.mostrarAtividades, mostrarColecoes: p.mostrarColecoes,
+      });
+    } catch { /* o nome da conta ja foi salvo; o publico acompanha na proxima edicao */ }
   }
 
   editBio() {
