@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Router } from '@angular/router';
-import { AuthService } from '../../services/auth';
+import { AuthService, CHAVE_NOME_PERSONALIZADO } from '../../services/auth';
 import { supabase } from '../../services/supabase';
 import { FavoriteGame, FavoritesService } from '../../services/favorites';
 import { Subscription } from 'rxjs';
@@ -159,7 +159,7 @@ export class Profile implements OnInit, OnDestroy {
 
   async save() {
     this.saving = true; this.success = ''; this.error = '';
-    const { error } = await supabase.auth.updateUser({ data: { name: this.name } });
+    const { error } = await supabase.auth.updateUser({ data: { name: this.name, [CHAVE_NOME_PERSONALIZADO]: this.name } });
     this.saving = false;
     if (error) { this.error = this.i18n.t('Erro ao salvar. Tente novamente.'); }
     else { this.success = this.i18n.t('Perfil atualizado com sucesso!'); }

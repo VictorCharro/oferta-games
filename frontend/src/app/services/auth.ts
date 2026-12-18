@@ -23,6 +23,14 @@ export type ProvedorLogin = 'google' | 'discord';
 export const CHAVE_AVATAR_PERSONALIZADO = 'avatar_personalizado';
 
 /**
+ * Nome (apelido) editado pelo usuario, no user_metadata. Mesma razao do avatar: o login por
+ * Google/Discord regrava `name` com o nome do provedor (ex.: "fulano#0" no Discord) e o nome editado
+ * voltava ao original a cada entrada (bug relatado em 17/12/2026). O nome mostrado e este primeiro,
+ * com `name` do provedor so como reserva.
+ */
+export const CHAVE_NOME_PERSONALIZADO = 'nome_personalizado';
+
+/**
  * Aceite dos Termos e da Politica (17/12/2026): versao aceita (a data de REVISAO_TEXTOS_LEGAIS) e
  * quando, no user_metadata do Supabase. Sem tabela nova: so data e versao, nada alem disso.
  */
@@ -37,6 +45,7 @@ export class AuthService {
   private readonly noNavegador = isPlatformBrowser(inject(PLATFORM_ID));
   /** Usuarios cuja foto ja foi conferida no perfil nesta visita (getSession e onAuthStateChange chamam os dois). */
   private readonly avatarConferido = new Set<string>();
+  private readonly nomeConferido = new Set<string>();
   private readonly sessaoInicial: Promise<void>;
   user$ = this._user.asObservable();
   avatar$ = this._avatar.asObservable();
@@ -98,7 +107,8 @@ export class AuthService {
   get displayName(): string {
     const u = this._user.value;
     if (!u) return '';
-    return u.user_metadata?.['name'] || u.email?.split('@')[0] || 'Usuário';
+    const m = u.user_metadata ?? {};
+    return m[CHAVE_NOME_PERSONALIZADO] || m['name'] || u.email?.split('@')[0] || 'Usuário';
   }
 
   // destino: caminho interno ja validado (ver destinoSeguro em login.ts). Se ele nao estiver na
@@ -149,6 +159,28 @@ export class AuthService {
     const personalizado = metadata[CHAVE_AVATAR_PERSONALIZADO];
     this._avatar.next(personalizado || metadata['avatar_url'] || this.avatarLocal(user.id) || '');
     if (!personalizado) void this.recuperarAvatarPersonalizado(user);
+    if (!metadata[CHAVE_NOME_PERSONALIZADO]) void this.recuperarNomePersonalizado(user);
+  }
+
+  /**
+   * Conserta quem editou o nome ANTES da chave propria existir: ele so ficou em `name`, que o login
+   * ja sobrescreveu. A copia que sobrou esta no perfil (profiles.nome_exibicao, que o login nao toca).
+   * Se for diferente do `name` atual, volta pra tela e e gravada na chave nova; uma vez por conta.
+   */
+  private async recuperarNomePersonalizado(user: User) {
+    if (typeof window === 'undefined' || this.nomeConferido.has(user.id)) return;
+    this.nomeConferido.add(user.id);
+    const marcador = `oferta-games-nome-conferido-${user.id}`;
+    try { if (localStorage.getItem(marcador)) return; } catch { /* storage bloqueado: confere mesmo assim */ }
+    try {
+      const nome = (await this.perfis.proprio())?.nomeExibicao?.trim();
+      if (nome && nome !== (user.user_metadata?.['name'] ?? '')) {
+        const { data, error } = await supabase.auth.updateUser({ data: { [CHAVE_NOME_PERSONALIZADO]: nome } });
+        if (!error && data.user && this._user.value?.id === user.id) this._user.next(data.user);
+      } else {
+        try { localStorage.setItem(marcador, '1'); } catch { /* so pergunta de novo na proxima visita */ }
+      }
+    } catch { /* backend fora: fica o nome do provedor e tenta de novo na proxima visita */ }
   }
 
   private avatarLocal(userId: string): string | null {

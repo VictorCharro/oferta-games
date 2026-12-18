@@ -9,7 +9,8 @@ function criar(avatarDoPerfil: string | null = null) {
     _user: new BehaviorSubject(null),
     _avatar: new BehaviorSubject(''),
     avatarConferido: new Set<string>(),
-    perfis: { proprio: async () => ({ avatarUrl: avatarDoPerfil }) },
+    nomeConferido: new Set<string>(),
+    perfis: { proprio: async () => ({ avatarUrl: avatarDoPerfil, nomeExibicao: null }) },
   });
   return auth;
 }

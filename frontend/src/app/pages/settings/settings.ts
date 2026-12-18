@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../../services/auth';
+import { AuthService, CHAVE_NOME_PERSONALIZADO } from '../../services/auth';
 import { supabase } from '../../services/supabase';
 import {
   PreferencesService,
@@ -69,7 +69,7 @@ export class Settings implements OnInit {
 
   ngOnInit() {
     const metadata = this.auth.user?.user_metadata ?? {};
-    this.name = metadata['name'] || this.auth.displayName;
+    this.name = this.auth.displayName;
     this.bio = metadata['bio'] || '';
     this.preferences = { ...this.preferencesService.preferences };
     this.privacy = { ...this.preferencesService.privacy };
@@ -171,7 +171,7 @@ export class Settings implements OnInit {
     this.saving = true;
     const metadata = this.auth.user?.user_metadata ?? {};
     const { error } = await supabase.auth.updateUser({
-      data: { ...metadata, name, bio: this.bio.trim() },
+      data: { ...metadata, name, [CHAVE_NOME_PERSONALIZADO]: name, bio: this.bio.trim() },
     });
     if (!error) await this.salvarPerfilPublico();
     this.saving = false;
