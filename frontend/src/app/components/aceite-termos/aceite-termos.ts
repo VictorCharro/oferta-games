@@ -1,9 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { combineLatest, filter, map, startWith } from 'rxjs';
 import { AuthService, CHAVE_TERMOS_VERSAO } from '../../services/auth';
 import { REVISAO_TEXTOS_LEGAIS } from '../../configuracao/contato';
+import { ConsentimentoService } from '../../services/consentimento';
 import { TraduzirPipe, Traducao } from '../../i18n/traducao';
 
 /**
@@ -12,6 +13,10 @@ import { TraduzirPipe, Traducao } from '../../i18n/traducao';
  * mudarem. Cobre a tela ate a pessoa marcar a caixa e continuar, ou sair da conta. Nas paginas
  * /termos e /privacidade fica escondido, pra dar pra ler antes de aceitar. Visitante sem login nao
  * ve nada (so o aviso de cookies). So no navegador: no servidor nao existe sessao.
+ *
+ * Ordem com o aviso de cookies: o aviso vem primeiro. Enquanto ele estiver aberto o aceite espera, pra
+ * pessoa conseguir responder os dois (o aceite cobriria o aviso). Ao abrir, o foco vai pra caixa e o
+ * Tab fica preso nela (aria-modal sozinho nao prende o foco).
  */
 @Component({
   selector: 'app-aceite-termos',
@@ -24,6 +29,7 @@ export class AceiteTermos {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(Traducao);
+  private readonly consentimento = inject(ConsentimentoService);
   readonly versao = REVISAO_TEXTOS_LEGAIS;
   readonly marcado = signal(false);
   readonly salvando = signal(false);
@@ -41,6 +47,9 @@ export class AceiteTermos {
    * null = nao mostra; 'novo' = nunca aceitou; 'mudou' = aceitou uma versao anterior. Observavel (e
    * nao getter) porque o app e zoneless: a troca de usuario no AuthService nao redesenha sozinha.
    */
+  /** Aviso de cookies por responder (primeira visita) ou reaberto pelo rodape. */
+  readonly cookiesPendentes = computed(() => this.consentimento.avisoAberto() || this.consentimento.escolha() === null);
+
   readonly situacao$ = combineLatest([this.auth.user$, this.auth.sessaoResolvida$, this.lendoTextos$]).pipe(
     map(([usuario, resolvida, lendo]) => {
       if (!resolvida || !usuario || lendo) return null;
@@ -49,6 +58,31 @@ export class AceiteTermos {
       return aceita ? 'mudou' : 'novo';
     }),
   );
+
+  /** Foca a caixa assim que ela entra na tela (o ngIf cria o elemento depois da sessao resolver). */
+  @ViewChild('dialogo') set dialogo(el: ElementRef<HTMLElement> | undefined) {
+    this.caixa = el?.nativeElement;
+    this.caixa?.focus();
+  }
+  private caixa?: HTMLElement;
+
+  /** Tab e Shift+Tab giram entre os controles da caixa: o resto da pagina fica inalcancavel. */
+  prenderTab(evento: Event, voltando: boolean) {
+    const caixa = this.caixa;
+    if (!caixa) return;
+    const itens = Array.from(caixa.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])'));
+    if (!itens.length) return;
+    const primeiro = itens[0];
+    const ultimo = itens[itens.length - 1];
+    const ativo = document.activeElement;
+    if (voltando && (ativo === primeiro || ativo === caixa)) {
+      evento.preventDefault();
+      ultimo.focus();
+    } else if (!voltando && ativo === ultimo) {
+      evento.preventDefault();
+      primeiro.focus();
+    }
+  }
 
   async aceitar() {
     if (!this.marcado() || this.salvando()) return;

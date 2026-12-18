@@ -1,5 +1,5 @@
-<div class="aceite-fundo" *ngIf="situacao$ | async as situacao">
-  <section class="aceite-termos" role="dialog" aria-modal="true" aria-labelledby="aceite-titulo">
+<div class="aceite-fundo" *ngIf="!cookiesPendentes() && (situacao$ | async) as situacao">
+  <section #dialogo class="aceite-termos" role="dialog" aria-modal="true" aria-labelledby="aceite-titulo" tabindex="-1" (keydown.tab)="prenderTab($event, false)" (keydown.shift.tab)="prenderTab($event, true)">
     <h2 id="aceite-titulo">{{ situacao === 'mudou' ? ('Os Termos mudaram' | t) : ('Antes de começar' | t) }}</h2>
     <p>
       {{ situacao === 'mudou'

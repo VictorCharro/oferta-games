@@ -21,7 +21,6 @@ const JOGO = { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-rev
 
 const rotasPortugues: ServerRoute[] = [
   { path: 'login', renderMode: RenderMode.Client },
-  { path: 'redefinir-senha', renderMode: RenderMode.Client },
   { path: 'perfil', renderMode: RenderMode.Client },
   { path: 'perfil/blocos', renderMode: RenderMode.Client },
   { path: 'configuracoes', renderMode: RenderMode.Client },

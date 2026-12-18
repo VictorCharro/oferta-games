@@ -18,12 +18,14 @@
   h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
   p { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
   a { color: var(--color-action); }
+  a:focus-visible, input:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
 }
 
 .aviso-cookies-acoes {
   display: flex;
   gap: 8px;
-  button { flex: 1; justify-content: center; padding: 10px 12px; }
+  // Nenhum rotulo quebra em duas linhas ("Aceitar todos" em 390px): a largura segue o texto.
+  button { flex: 1 1 auto; justify-content: center; padding: 10px 12px; white-space: nowrap; }
 }
 
 .aviso-cookies-categorias {
@@ -47,10 +49,18 @@
   small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
 }
 
+// Celular: faixa compacta (titulo so pra leitor de tela, texto menor, botoes baixos). O paragrafo do
+// aviso entra como LCP da pagina na 1a visita; quanto menor a area, menos ele disputa com o conteudo.
 @media (max-width: 620px) {
-  .aviso-cookies { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  .aviso-cookies { left: 8px; right: 8px; bottom: 8px; max-width: none; gap: 8px; padding: 10px 12px; }
+  .aviso-cookies h2 {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .aviso-cookies p { font-size: 12px; line-height: 1.4; }
+  .aviso-cookies-acoes { gap: 6px; button { padding: 8px 6px; font-size: 13px; } }
 }
 
 @media (max-width: 380px) {
-  .aviso-cookies-acoes { flex-direction: column; }
+  .aviso-cookies-acoes button { padding: 8px 2px; font-size: 12px; }
 }

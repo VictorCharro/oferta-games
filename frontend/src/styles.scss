@@ -635,6 +635,7 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
   font-size: 14px;
   transition: background var(--dur-medio);
   &:hover { background: var(--color-action-fundo-hover); }
+  &:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
 }
 
 .btn-outline {
@@ -647,6 +648,7 @@ app-public-profile .cdk-drag-animating { transition: transform var(--dur-medio) 
   font-size: 14px;
   transition: border-color var(--dur-medio);
   &:hover { border-color: var(--color-action); color: var(--color-action); }
+  &:focus-visible { outline: 2px solid var(--color-action); outline-offset: 2px; }
 }
 
 .section-header {
