@@ -12,20 +12,29 @@ Também tem perfil gamer compartilhável, com biblioteca, horas jogadas e conqui
 
 Site: https://ofertagames.com
 
-![Home do Oferta Games](docs/prints/home.png)
+<p align="center"><img src="docs/prints/home.png" alt="Página inicial com a vitrine de ofertas, lançamentos em alta e promoções nos jogos mais populares" width="100%"></p>
 
 <table>
   <tr>
-    <td width="68%"><img src="docs/prints/jogo.png" alt="Página de um jogo com o preço em cada loja e o histórico de 90 dias"></td>
-    <td width="32%"><img src="docs/prints/mobile.png" alt="Página de jogo no celular"></td>
+    <td width="50%"><img src="docs/prints/catalogo.png" alt="Catálogo com filtros de ordem, tipo, plataforma, desconto e faixa de preço"></td>
+    <td width="50%"><img src="docs/prints/mais-vendidos.png" alt="Ranking dos jogos mais vendidos com preço, desconto e menor preço em 90 dias"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Página do jogo: preço em cada loja e histórico de 90 dias</sub></td>
+    <td align="center"><sub>Catálogo com filtros</sub></td>
+    <td align="center"><sub>Mais vendidos</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/prints/jogo.png" alt="Página de um jogo com o preço em cada loja e o histórico de 90 dias"></td>
+    <td width="50%" align="center"><img src="docs/prints/mobile.png" alt="Página de jogo no celular" width="45%"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Página do jogo</sub></td>
     <td align="center"><sub>Versão para celular</sub></td>
   </tr>
 </table>
 
-![Perfil público com biblioteca, horas jogadas, conquistas e platinados](docs/prints/perfil.png)
+<p align="center"><img src="docs/prints/perfil.png" alt="Perfil público com biblioteca, horas jogadas, conquistas e platinados" width="100%"></p>
+<p align="center"><sub>Perfil público</sub></p>
 
 ## Funcionalidades
 
