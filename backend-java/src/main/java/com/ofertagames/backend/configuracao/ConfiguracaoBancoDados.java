@@ -16,8 +16,8 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * Dois bancos desde a migracao do catalogo pra fora do Supabase (cota free de 500MB estourando -
- * ver docs/superpowers/plans, se existir, ou o historico do chat): {@code DATABASE_URL} continua
+ * Dois bancos desde a migracao do catalogo pra fora do Supabase (cota free de 500MB estourando):
+ * {@code DATABASE_URL} continua
  * sendo o Supabase (auth-adjacent: favoritos, perfil, avaliacoes, notificacoes, conexoes) e
  * {@code CATALOG_DATABASE_URL} e o Postgres novo, self-hosted na VM Oracle (games/game_details/
  * game_achievements/offers/price_history/instant_gaming_catalog - dados de catalogo, sem FK com
