@@ -77,7 +77,7 @@ frontend/          Angular (páginas em src/app/pages, serviços em src/app/serv
 backend-java/      Spring Boot (código em português: Controlador*, Servico*, Repositorio*)
   sql/             Migrations do Supabase e do catálogo, aplicadas manualmente, em ordem de data
 deploy/oracle/     compose.yml, Caddyfile, script de backup e guia de restauração
-supabase/          Templates de e-mail do Supabase Auth
+docs/prints/      Imagens usadas neste README
 .github/workflows/ CI, deploy do backend e do front na VM, monitoramento a cada 6 horas
 doc.md             Documentação técnica pública: arquitetura, decisões de produto e regras de negócio (detalhes de operação e segurança ficam num documento privado)
 ```
@@ -154,7 +154,6 @@ Produção é a VM Oracle Always Free (São Paulo), Docker Compose + Caddy, desd
 
 - [`doc.md`](doc.md): referência técnica completa (arquitetura, coletas, regras de catálogo, API, segurança, estado atual e próximos passos).
 - [`deploy/oracle/README-catalogo-db.md`](deploy/oracle/README-catalogo-db.md): banco do catálogo, backups e restauração.
-- [`supabase/email-templates/README.md`](supabase/email-templates/README.md): como aplicar os templates de e-mail.
 - [`backend-java/README.md`](backend-java/README.md): notas do backend.
 
 ## Licença
