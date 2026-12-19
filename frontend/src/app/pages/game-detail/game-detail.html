@@ -26,7 +26,7 @@
           </div>
           <div class="about-media-thumbs" *ngIf="midias.length > 1">
             <button
-              *ngFor="let midia of midias; let i = index"
+              *ngFor="let midia of midias; let i = index; trackBy: chaveDaMidia"
               type="button"
               class="about-media-thumb"
               [class.active]="i === midiaAtiva"

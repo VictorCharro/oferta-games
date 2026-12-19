@@ -20,7 +20,18 @@ import { isPlatformBrowser } from '@angular/common';
 export class FadeImagem implements AfterViewInit, OnDestroy {
   private readonly img: HTMLImageElement = inject(ElementRef<HTMLImageElement>).nativeElement;
   private readonly noNavegador = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly revelar = () => this.img.classList.add('carregada');
+  private timerPronta?: ReturnType<typeof setTimeout>;
+  private readonly revelar = () => {
+    this.img.classList.add('carregada');
+    // `pronta` = fade terminado: so ai o brilho de espera sai de tras da imagem (ver styles.scss).
+    this.img.addEventListener('transitionend', this.finalizar, { once: true });
+    this.timerPronta = setTimeout(this.finalizar, 800); // rede de seguranca (aba em segundo plano, menos movimento)
+  };
+  private readonly finalizar = () => {
+    clearTimeout(this.timerPronta);
+    this.img.removeEventListener('transitionend', this.finalizar);
+    this.img.classList.add('pronta');
+  };
 
   ngAfterViewInit() {
     if (!this.noNavegador || this.img.complete) return;
@@ -32,5 +43,7 @@ export class FadeImagem implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     this.img.removeEventListener('load', this.revelar);
     this.img.removeEventListener('error', this.revelar);
+    this.img.removeEventListener('transitionend', this.finalizar);
+    clearTimeout(this.timerPronta);
   }
 }
