@@ -77,7 +77,7 @@ frontend/          Angular (páginas em src/app/pages, serviços em src/app/serv
 backend-java/      Spring Boot (código em português: Controlador*, Servico*, Repositorio*)
   sql/             Migrations do Supabase e do catálogo, aplicadas manualmente, em ordem de data
 deploy/oracle/     compose.yml, Caddyfile, script de backup e guia de restauração
-docs/prints/      Imagens usadas neste README
+docs/prints/       Imagens usadas neste README
 .github/workflows/ CI, deploy do backend e do front na VM, monitoramento a cada 6 horas
 doc.md             Documentação técnica pública: arquitetura, decisões de produto e regras de negócio (detalhes de operação e segurança ficam num documento privado)
 ```
@@ -133,7 +133,7 @@ Nunca versione os valores. Em produção eles ficam só no `.env` da VM (modelo 
 
 ## Deploy
 
-Produção é a VM Oracle Always Free (São Paulo), Docker Compose + Caddy, desde o corte do DNS em 10/11/2026. A Vercel está pausada: `https://ofertagames.vercel.app` responde 402 e não publica mais nada.
+Produção é a VM Oracle Always Free (São Paulo), Docker Compose + Caddy, desde 10/11/2026.
 
 - **CI:** cada push e cada pull request roda `ci.yml` (testes do backend, testes e build do frontend; no push, também a auditoria OSV).
 - **Publicação:** se a CI de um push na `master` passar, `deploy-oracle.yml` entra por SSH na VM.

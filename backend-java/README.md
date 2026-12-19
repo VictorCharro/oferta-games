@@ -9,7 +9,7 @@ Backend Spring Boot do Oferta Games.
 - Supabase Auth para autenticar.
 - ITAD como fonte principal de ofertas.
 - Steam usado para complementar capa e classificar DLC quando existe oferta da loja Steam.
-- Frontend Angular com SSR no container `oferta-games-frontend` da mesma VM Oracle (desde 10/11/2026; a Vercel esta pausada e nao publica mais).
+- Frontend Angular com SSR no container `oferta-games-frontend` da mesma VM Oracle (desde 10/11/2026).
 - Deploy do backend na VM Oracle via Docker Compose + Caddy, disparado pelo GitHub Actions depois da CI (ver `deploy/oracle/` e `doc.md`). O mesmo workflow publica o frontend, compilado no runner, nao na VM.
 
 ## Padrao de codigo
@@ -55,7 +55,7 @@ O backend roda na VM Oracle (`deploy/oracle/compose.yml`: backend em blue/green,
 catalogo, o SSR do Angular no container `frontend`, Umami e Caddy com HTTPS). Todo push em `master`
 que passa na CI dispara `.github/workflows/deploy-oracle.yml`. O script do backend so reconstroi o
 container quando algo em `backend-java/` ou no `compose.yml` mudou; o mesmo workflow sempre publica
-o frontend compilado no runner. A Vercel nao faz deploy.
+o frontend compilado no runner.
 
 As variaveis ficam em `deploy/oracle/.env` na VM; a lista completa, com a explicacao de cada uma,
 esta em [`deploy/oracle/.env.example`](../deploy/oracle/.env.example). Backup e restauracao:
