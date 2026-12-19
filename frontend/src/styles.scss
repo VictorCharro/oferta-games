@@ -281,11 +281,17 @@ h1, h2,
 
 // Enquanto a capa nao chega (FadeImagem deixa a imagem invisivel), o espaco dela mostra o mesmo brilho
 // dos skeletons, no lugar de uma caixa escura vazia que parecia imagem quebrada.
-:has(> img.capa-fade:not(.carregada)) {
+//
+// O brilho NAO some quando a imagem termina de baixar: ele so para (animation-play-state), parado
+// atras dela, ate a imagem ficar opaca (a diretiva poe `pronta` no fim do fade). Antes o fundo era tirado na hora e a imagem ainda levava
+// ~300 ms pra aparecer, entao a caixa piscava (brilho, depois fundo escuro, depois a capa) na
+// primeira vez que cada capa aparecia ao rolar.
+:has(> img.capa-fade:not(.pronta)) {
   background-image: linear-gradient(100deg, var(--bg-input) 40%, #26324a 50%, var(--bg-input) 60%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
+:has(> img.capa-fade.carregada:not(.pronta)) { animation-play-state: paused; }
 
 // Capa que ainda esta baixando fica invisivel e aparece com fade quando termina (diretiva
 // FadeImagem). A classe so e posta no navegador e so em imagem que ainda nao carregou: capa ja
@@ -367,6 +373,15 @@ img.capa-fade {
 // redimensionando qualquer elemento cujo tamanho dependa dela (ex: a capa do jogo).
 html {
   scrollbar-gutter: stable;
+}
+
+// iPhone/Safari da zoom na pagina inteira ao focar um campo com fonte menor que 16px (a busca da barra
+// tinha 15px) e nao volta sozinho: o site "abre enorme" e so o pinch de zoom out resolve. Em tela de
+// toque os campos ficam com 16px, sem travar o zoom do usuario (nada de maximum-scale no viewport).
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='hidden']),
+  textarea,
+  select { font-size: 16px !important; }
 }
 
 body {

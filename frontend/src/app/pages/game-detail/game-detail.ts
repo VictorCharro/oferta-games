@@ -430,9 +430,17 @@ export class GameDetail implements OnInit, OnDestroy {
     return 'Raro';
   }
 
+  /**
+   * Guarda a lista pronta pra mesma resposta de detalhes: este getter roda a cada deteccao de
+   * mudancas (o celular dispara uma a cada rolagem/barra de endereco que some), e uma lista nova
+   * com objetos novos fazia o `*ngFor` recriar todas as miniaturas, que piscavam ao rolar.
+   */
+  private midiasCache?: { detalhes: unknown; itens: { tipo: 'trailer' | 'imagem'; url: string; thumb: string }[] };
+
   get midias(): { tipo: 'trailer' | 'imagem'; url: string; thumb: string }[] {
     const d = this.detalhes;
     if (!d) return [];
+    if (this.midiasCache?.detalhes === d) return this.midiasCache.itens;
     const itens: { tipo: 'trailer' | 'imagem'; url: string; thumb: string }[] = [];
     if (d.trailerUrl) {
       itens.push({ tipo: 'trailer', url: d.trailerUrl, thumb: d.trailerThumbnail || miniaturaSteam(d.screenshots[0] ?? '', '600x338') });
@@ -441,12 +449,18 @@ export class GameDetail implements OnInit, OnDestroy {
       // A miniatura da fila e exibida a 90x50: a de 116x65 pesa ~6 KB, a original ~600 KB (issue #72).
       itens.push({ tipo: 'imagem', url, thumb: miniaturaSteam(url, '116x65') });
     }
+    this.midiasCache = { detalhes: d, itens };
     return itens;
   }
 
   /** srcset da captura grande: o celular baixa a de 600 px, o desktop a original. */
   srcsetCaptura(url: string): string | null {
     return srcsetCapturaSteam(url);
+  }
+
+  /** Identifica a miniatura pelo tipo e endereco, nao pelo objeto: sobrevive a uma lista refeita. */
+  chaveDaMidia(_indice: number, midia: { tipo: string; url: string }): string {
+    return `${midia.tipo}:${midia.url}`;
   }
 
   get midiaAtual() {

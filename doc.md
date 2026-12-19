@@ -779,6 +779,14 @@ Revisao pra divulgar o site (LinkedIn), pedida pelo dono: "so aceitaremos login 
 - **Pontos de quebra do inicio (24/10/2026):** nao precisaram de ajuste — o banner do `home.scss` ja decide por `@container banner` (largura do proprio banner), nao pela da tela, entao os 220 px do menu lateral que saiu nao pesam. Conferido em 1000 px (inicio e pagina do jogo).
 - **"Criar conta" no celular (24/10/2026):** deslogado, a barra (hamburguer + logo + lupa + bandeira + Entrar + Criar conta) passava ~15 px da borda direita em 375 px. Agora, ate 420 px os botoes tem espaco/preenchimento menor e, ate 400 px, a barra tem margem de 8 px e vao de 4 px. Medido: termina com 8 px de folga em 375 e em 360 px.
 
+### Imagens piscando e zoom no celular (19/12/2026)
+
+Tres relatos do dono no celular, cada um com causa propria:
+
+- **Miniaturas da pagina do jogo piscavam ao rolar.** `GameDetail.midias` e um getter lido a cada deteccao de mudancas, e montava uma lista nova de objetos novos; o `*ngFor` das miniaturas (sem `trackBy`) via itens "diferentes" e recriava todas as `<img loading="lazy">` a cada rolagem (medido no Chromium emulando celular: 224 imgs recriadas em 14 rolagens; depois da correcao, 0). Agora a lista fica em cache enquanto a resposta de detalhes e a mesma e o `*ngFor` usa `trackBy: chaveDaMidia` (tipo + endereco). Regra: getter usado em `*ngFor` nunca devolve objetos novos a cada leitura.
+- **Capas da Home piscavam na primeira vez que apareciam.** O brilho de espera (`:has(> img.capa-fade ...)`) saia no mesmo instante em que a `FadeImagem` marcava `carregada`, mas a capa levava ~300 ms pra ficar opaca: brilho, fundo escuro, capa. Agora o brilho so para (`animation-play-state: paused`) e continua atras da capa ate o fim do fade; a diretiva poe `pronta` no `transitionend` (com rede de seguranca de 800 ms pra aba em segundo plano e "menos movimento") e so ai o fundo sai. Nao muda nenhuma imagem, so o carregamento.
+- **Site abrindo com zoom enorme no celular.** Nao reproduzido no Chromium emulado (sem rolagem horizontal, escala 1,00 em Home, jogo, catalogo, login e termos a 360 e 390 px); a causa provavel e o auto-zoom do iPhone/Safari ao focar campo com fonte menor que 16px (a busca da barra tinha 15px). Em telas de toque (`pointer: coarse`) `input`, `textarea` e `select` agora tem 16px (`styles.scss`); o viewport continua sem `maximum-scale`, pra nao travar o zoom de quem precisa. Se voltar, anotar modelo e navegador do celular.
+
 ### IndexNow e Bing Webmaster (17/10/2026)
 
 - **Bing Webmaster Tools:** cadastro feito importando do Google Search Console (o Bing alimenta tambem DuckDuckGo e Yahoo); o sitemap vem junto na importacao.
@@ -1017,7 +1025,7 @@ Saiu de uma avaliacao do front (tipografia padrao, texto de 9-11px, cinza sem co
 - **Cores por papel:** `--color-purple` (que era azul) virou `--color-action` (so acao); verde = preco/economia; `--color-warn` (ambar) = acima do menor preco.
 - **Fontes:** Barlow Condensed (h1, h2 e precos, numeros tabulares) + Figtree (texto), no lugar da Inter; a condensada parece menor, entao precos de card/carrossel/tabela/rank e titulos de secao ganharam uns px (regras globais em `styles.scss`).
 - **Medidor de preco** (`components/medidor-preco/`, conta em `leitura-medidor.ts` com spec): barra do menor ao maior preco dos 90 dias com a marca no preco de hoje; verde no minimo ou ate 10% acima, ambar acima disso, "Preco estavel" quando variou menos de 1%. Na caixa de compra da pagina do jogo e no destaque da home (no lugar de "Menor em 90 dias"; no celular o destaque nao mostra, como ja nao mostrava o grafico). **Cards do catalogo ficaram de fora:** as listas da API nao trazem min/max de 90 dias; exigiria mudanca no backend.
-- **Capas carregando:** enquanto a `FadeImagem` deixa a capa invisivel, o espaco mostra o brilho de skeleton (`:has(> img.capa-fade:not(.carregada))`).
+- **Capas carregando:** enquanto a `FadeImagem` deixa a capa invisivel, o espaco mostra o brilho de skeleton (`:has(> img.capa-fade:not(.pronta))`). O brilho so sai quando o fade termina (classe `pronta`), ver "Imagens piscando e zoom no celular (19/12/2026)".
 - **Toque:** links do rodape 32px (44px em tela de toque), "Ver mais" 40px e "Atualizar precos" 44px em tela de toque, "Ver oferta" 32px no celular.
 - Verificado local em 375px e 1440px nas paginas publicas: sem rolagem lateral nem texto abaixo de 12px. Os avisos `NG0100` do catalogo e da pagina do jogo em modo de desenvolvimento ja existiam antes (conferido com o codigo original).
 

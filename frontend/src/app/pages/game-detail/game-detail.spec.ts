@@ -83,3 +83,42 @@ describe('GameDetail.modoJogo', () => {
     expect(comCategorias(['Nuvem Steam'])).toBeNull();
   });
 });
+
+describe('GameDetail.midias', () => {
+  const detalhes = {
+    trailerUrl: 'https://cdn/trailer.mp4',
+    trailerThumbnail: 'https://cdn/trailer.jpg',
+    screenshots: ['https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/ss_a.1920x1080.jpg', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/ss_b.1920x1080.jpg'],
+  };
+
+  // A lista e lida a cada deteccao de mudancas (no celular, a cada rolagem): se vier uma lista nova,
+  // o ngFor recria as miniaturas e elas piscam.
+  it('devolve a MESMA lista enquanto os detalhes forem os mesmos', () => {
+    const gd = criarInstanciaParcial(false, 0);
+    Object.assign(gd, { detalhes });
+    const primeira = gd.midias;
+    expect(primeira).toHaveLength(3);
+    expect(gd.midias).toBe(primeira);
+  });
+
+  it('monta de novo quando chegam outros detalhes', () => {
+    const gd = criarInstanciaParcial(false, 0);
+    Object.assign(gd, { detalhes });
+    const primeira = gd.midias;
+    Object.assign(gd, { detalhes: { ...detalhes, screenshots: [] } });
+    expect(gd.midias).not.toBe(primeira);
+    expect(gd.midias).toHaveLength(1);
+  });
+
+  it('sem detalhes, lista vazia', () => {
+    const gd = criarInstanciaParcial(false, 0);
+    Object.assign(gd, { detalhes: null });
+    expect(gd.midias).toEqual([]);
+  });
+
+  it('a chave da miniatura vem do tipo e do endereco, nao do objeto', () => {
+    const gd = criarInstanciaParcial(false, 0);
+    expect(gd.chaveDaMidia(0, { tipo: 'imagem', url: 'u' })).toBe(gd.chaveDaMidia(5, { tipo: 'imagem', url: 'u' }));
+    expect(gd.chaveDaMidia(0, { tipo: 'imagem', url: 'u' })).not.toBe(gd.chaveDaMidia(0, { tipo: 'trailer', url: 'u' }));
+  });
+});
