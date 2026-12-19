@@ -91,7 +91,11 @@ export class AceiteTermos {
     const erro = await this.auth.aceitarTermos(this.versao);
     this.salvando.set(false);
     if (erro) this.erro.set(this.i18n.t('Não foi possível salvar agora. Tente de novo em instantes.'));
-    else this.marcado.set(false);
+    else {
+      this.marcado.set(false);
+      // Depois de aceitar, leva pra home: ficar na tela do login deixava a pessoa sem saber o que fazer.
+      void this.router.navigate(['/']);
+    }
   }
 
   sair() {

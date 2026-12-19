@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '../../services/auth';
 import { CHAVE_CONSENTIMENTO, ConsentimentoService, VERSAO_CONSENTIMENTO } from '../../services/consentimento';
@@ -54,5 +54,24 @@ describe('AceiteTermos', () => {
     caixa.dispatchEvent(shiftTab);
     expect(shiftTab.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(ultimo);
+  });
+
+  it('depois de aceitar, leva pra home', async () => {
+    const fixture = montar('todos');
+    const router = TestBed.inject(Router);
+    const ir = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    fixture.componentInstance.marcado.set(true);
+    await fixture.componentInstance.aceitar();
+    expect(ir).toHaveBeenCalledWith(['/']);
+  });
+
+  it('se salvar falhar, fica na tela e nao navega', async () => {
+    const fixture = montar('todos');
+    const router = TestBed.inject(Router);
+    const ir = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    TestBed.inject(AuthService).aceitarTermos = async () => 'erro';
+    fixture.componentInstance.marcado.set(true);
+    await fixture.componentInstance.aceitar();
+    expect(ir).not.toHaveBeenCalled();
   });
 });
