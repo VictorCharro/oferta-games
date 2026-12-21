@@ -23,15 +23,6 @@ export function gratisDaSemana(lista: readonly GratuitoTemporario[], agora = Dat
 }
 
 /**
- * Fileira "Gratis da semana" da Home: os brindes (Epic primeiro) e, pra completar, os sempre
- * gratuitos populares, sem repetir jogo.
- */
-export function completarFileira(brindes: readonly TopDeal[], populares: readonly TopDeal[]): TopDeal[] {
-  const usados = new Set(brindes.map(jogo => jogo.slug));
-  return [...brindes, ...populares.filter(jogo => !usados.has(jogo.slug))].slice(0, CARTOES_DA_HOME);
-}
-
-/**
  * Divide a aba Gratuitos, so com brinde de verdade desta semana: os da Epic numa secao e os das
  * outras lojas em outra.
  */

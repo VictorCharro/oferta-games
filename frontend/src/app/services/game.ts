@@ -196,11 +196,6 @@ export class GameService {
     return this.http.get<GratuitoTemporario[]>(this.moeda.naUrl(`${this.api}/deals/gratuitos`));
   }
 
-  /** Free-to-play populares (completam a fileira "Gratis da semana"). */
-  getSempreGratis(): Observable<TopDeal[]> {
-    return this.http.get<TopDeal[]>(this.moeda.naUrl(`${this.api}/deals/gratuitos/populares`));
-  }
-
   /** Lancamentos e pre-vendas populares com o menor preco atual, com ou sem desconto. */
   getLancamentos(): Observable<TopDeal[]> {
     return this.http.get<TopDeal[]>(this.moeda.naUrl(`${this.api}/deals/lancamentos`));

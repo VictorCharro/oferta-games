@@ -5,7 +5,7 @@ import { Subscription, catchError, forkJoin, of } from 'rxjs';
 import { GameService, GratuitoTemporario, TopDeal, GameSummary, PontoHistoricoPreco } from '../../services/game';
 import { FavoritesService, FavoriteGame } from '../../services/favorites';
 import { resolveDlc } from '../../services/filters';
-import { completarFileira, gratisDaSemana } from '../../services/gratuitos';
+import { CARTOES_DA_HOME, gratisDaSemana } from '../../services/gratuitos';
 import { PlatformBrand, storeBrand, storePlatforms } from '../../services/store-brand';
 import { PreferencesService, UserPreferences } from '../../services/preferences';
 import { SeoService } from '../../services/seo';
@@ -114,16 +114,13 @@ export class Home implements OnInit, OnDestroy {
       error: () => this.falhaSecao('ofertas'),
     });
 
-    // "Gratis da semana": primeiro os brindes desta semana (Epic na frente) e, pra completar a
-    // fileira, os sempre gratuitos populares. Se so um dos pedidos falhar, mostra o outro.
-    const vazio = () => of([] as TopDeal[]);
-    forkJoin({
-      brindes: this.gameService.getGratuitos().pipe(catchError(vazio)),
-      populares: this.gameService.getSempreGratis().pipe(catchError(vazio)),
-    }).subscribe({
-      next: ({ brindes, populares }) => {
-        const cabe = (d: TopDeal) => !resolveDlc(d.title, d.isDlc) && this.matchesPreferences(d, true);
-        this.freeWeek = completarFileira(gratisDaSemana(brindes as GratuitoTemporario[]).filter(cabe), populares.filter(cabe))
+    // "Gratis da semana": so os brindes dos ultimos dias (Epic na frente). Jogo que e gratis o tempo
+    // todo nao entra aqui (decisao do dono em 21/12/2026, depois de um comentario no LinkedIn).
+    this.gameService.getGratuitos().subscribe({
+      next: (brindes) => {
+        // DLC de graca por tempo limitado tambem e brinde (a pagina Gratuitos mostra), entao nao filtra DLC aqui.
+        const cabe = (d: TopDeal) => this.matchesPreferences(d, true);
+        this.freeWeek = gratisDaSemana(brindes as GratuitoTemporario[]).filter(cabe).slice(0, CARTOES_DA_HOME)
           .map(d => this.fromTopDeal(d));
         this.cdr.detectChanges();
       },
