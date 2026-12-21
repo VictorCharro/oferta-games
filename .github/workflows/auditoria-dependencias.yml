@@ -23,7 +23,7 @@ jobs:
       upload-sarif: false
   inventario:
     if: github.event_name != 'pull_request'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.1
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.0
     with:
       scan-args: |-
         --lockfile=frontend/package-lock.json
