@@ -1179,7 +1179,7 @@ Atualizado em 09/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui 
 - Contas (Supabase Auth), Jogos Monitorados com meta e notificacao, perfis publicos com blocos, colecoes, favoritos e platinados, Steam e Xbox.
 - Recuperacao de senha, exclusao de conta, Privacidade e Termos, denuncia e bloqueio de perfil, Fale conosco com anexos e resposta no site.
 - Admin: coletas, moderacao, mensagens, erros e acessos (Umami).
-- Operacao: VM Oracle unica (blue-green no backend), CI antes do deploy, auditoria OSV, monitoramento com issue de alerta, issue `erro` automatica por erro novo do backend (liga com `GITHUB_ISSUES_TOKEN`), aviso por WhatsApp, backup diario, log de acesso e bloqueio de robos.
+- Operacao: VM Oracle unica (blue-green no backend), CI antes do deploy, auditoria OSV, monitoramento com issue de alerta, issue `erro` automatica por erro novo do backend e do navegador (liga com `GITHUB_ISSUES_TOKEN`; origens em `GITHUB_ISSUES_ORIGENS`, padrao `servidor,navegador`; pedido cancelado, o `AbortError`, nao e reportado), aviso por WhatsApp, backup diario, log de acesso e bloqueio de robos.
 - Migracao concluida: Render e Vercel nao sao mais usados, e so existe o projeto Supabase `oferta-games-sp`.
 
 ### Aberto (issues do GitHub)

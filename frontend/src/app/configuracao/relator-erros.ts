@@ -17,6 +17,14 @@ export function vemDeExtensao(pilha: string | null | undefined): boolean {
 }
 
 /**
+ * Pedido cancelado de proposito (a pessoa saiu da pagina ou trocou o filtro com o pedido em andamento):
+ * o navegador joga AbortError, que nao e bug do site. Visto em /mais-vendidos (21/12/2026).
+ */
+export function ehCancelamento(erro: unknown): boolean {
+  return (erro as { name?: string } | null)?.name === 'AbortError';
+}
+
+/**
  * Manda pro backend os erros nao tratados do navegador (issue #29), que aparecem na aba "Erros" do
  * admin. Antes, uma excecao no navegador de um usuario era invisivel.
  *
@@ -24,7 +32,7 @@ export function vemDeExtensao(pilha: string | null | undefined): boolean {
  * erros fora do Angular (window.onerror, promise rejeitada) tambem chegam aqui.
  *
  * Fica de fora: erro HTTP (o backend registra os proprios 500; 4xx e rede caindo nao sao bug),
- * erro lancado por extensao do navegador (vemDeExtensao), chunk de versao antiga que a recarga
+ * erro lancado por extensao do navegador (vemDeExtensao), pedido cancelado (AbortError, ehCancelamento), chunk de versao antiga que a recarga
  * resolve (versao-nova.ts) e SSR (so roda no navegador). Tambem nao relata em modo de desenvolvimento (`ng serve`): o localhost
  * aponta pra API de producao, e um erro de teste local ia parar na aba Erros do admin como se fosse
  * de um usuario (aconteceu em 26/09/2026). Em dev o erro continua no console. Freios: o mesmo erro vai uma vez por pagina carregada e no maximo 10
@@ -43,6 +51,7 @@ export class RelatorErros implements ErrorHandler {
       const real = (erro as { rejection?: unknown })?.rejection ?? erro;
       if (real instanceof HttpErrorResponse) return;
       if (real instanceof Error && vemDeExtensao(real.stack)) return;
+      if (ehCancelamento(real)) return;
       // Chunk de versao antiga: o App ja recarrega na versao nova. So relata se o erro voltou
       // logo depois dessa recarga, porque ai recarregar nao resolveu (ver versao-nova.ts).
       if (ehChunkDesatualizado(real) && !recarregouHaPouco()) return;
