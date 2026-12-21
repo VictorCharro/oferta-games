@@ -109,7 +109,7 @@ public class NotificadorGithub {
       @Value("${app.alerta.github.token:}") String token,
       @Value("${app.alerta.github.repositorio:VictorCharro/oferta-games}") String repositorio,
       @Value("${app.alerta.github.label:erro}") String label,
-      @Value("${app.alerta.github.origens:servidor}") String origens) {
+      @Value("${app.alerta.github.origens:servidor,navegador}") String origens) {
     this(builder, token, repositorio, label, origens, filaDeUmaThread(), Clock.systemUTC());
   }
 

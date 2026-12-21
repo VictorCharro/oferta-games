@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vemDeExtensao } from './relator-erros';
+import { ehCancelamento, vemDeExtensao } from './relator-erros';
 
 describe('vemDeExtensao', () => {
   // Caso real da aba Erros do admin (26/09/2026).
@@ -25,5 +25,18 @@ describe('vemDeExtensao', () => {
   it('sem pilha nao descarta', () => {
     expect(vemDeExtensao(undefined)).toBe(false);
     expect(vemDeExtensao('')).toBe(false);
+  });
+});
+
+describe('ehCancelamento', () => {
+  it('AbortError (pedido cancelado ao sair da pagina) e ignorado', () => {
+    const erro = new DOMException('signal is aborted without reason', 'AbortError');
+    expect(ehCancelamento(erro)).toBe(true);
+  });
+
+  it('outros erros continuam sendo relatados', () => {
+    expect(ehCancelamento(new TypeError('x'))).toBe(false);
+    expect(ehCancelamento(null)).toBe(false);
+    expect(ehCancelamento('texto')).toBe(false);
   });
 });
