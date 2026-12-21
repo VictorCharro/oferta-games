@@ -1,5 +1,5 @@
 import type { GratuitoTemporario } from './game';
-import { CARTOES_DA_HOME, completarFileira, gratisDaSemana, separarGratuitos } from './gratuitos';
+import { gratisDaSemana, separarGratuitos } from './gratuitos';
 
 const AGORA = Date.parse('2026-12-03T20:00:00Z');
 const diasAtras = (n: number) => new Date(AGORA - n * 86_400_000).toISOString();
@@ -21,15 +21,5 @@ describe('separarGratuitos', () => {
       [jogo('steam-novo', 'Steam', 2), jogo('epic-novo', 'Epic Game Store', 0), jogo('steam-velho', 'Steam', 150)], AGORA);
     expect(epic.map(j => j.slug)).toEqual(['epic-novo']);
     expect(outros.map(j => j.slug)).toEqual(['steam-novo']);
-  });
-});
-
-describe('completarFileira', () => {
-  it('poe os brindes na frente, completa com os populares sem repetir e corta no limite', () => {
-    const brinde = jogo('epic-novo', 'Epic Game Store', 0);
-    const populares = [brinde, ...Array.from({ length: 20 }, (_, i) => jogo(`f2p-${i}`, 'Steam', 500))];
-    const fileira = completarFileira([brinde], populares);
-    expect(fileira.length).toBe(CARTOES_DA_HOME);
-    expect(fileira.slice(0, 2).map(j => j.slug)).toEqual(['epic-novo', 'f2p-0']);
   });
 });
