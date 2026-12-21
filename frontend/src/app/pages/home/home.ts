@@ -118,7 +118,8 @@ export class Home implements OnInit, OnDestroy {
     // todo nao entra aqui (decisao do dono em 21/12/2026, depois de um comentario no LinkedIn).
     this.gameService.getGratuitos().subscribe({
       next: (brindes) => {
-        const cabe = (d: TopDeal) => !resolveDlc(d.title, d.isDlc) && this.matchesPreferences(d, true);
+        // DLC de graca por tempo limitado tambem e brinde (a pagina Gratuitos mostra), entao nao filtra DLC aqui.
+        const cabe = (d: TopDeal) => this.matchesPreferences(d, true);
         this.freeWeek = gratisDaSemana(brindes as GratuitoTemporario[]).filter(cabe).slice(0, CARTOES_DA_HOME)
           .map(d => this.fromTopDeal(d));
         this.cdr.detectChanges();
