@@ -15,7 +15,7 @@ permissions:
 jobs:
   alteracoes:
     if: github.event_name == 'pull_request'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.7.1
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.8.0
     with:
       scan-args: |-
         --lockfile=frontend/package-lock.json
