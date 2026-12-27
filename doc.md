@@ -133,7 +133,7 @@ Ate 10/08/2026 o projeto nao tinha testes de verdade: o backend nao tinha `src/t
   - Rodar localmente: `cd frontend && npm test -- --watch=false`.
 - **CI** (`.github/workflows/ci.yml`, novo, separado do `deploy-oracle.yml`): roda em todo push (qualquer branch) e em pull requests pra `master`. Dois jobs paralelos e independentes — `backend` (`mvn -B test` com JDK 21 via `actions/setup-java`) e `frontend` (`npm ci` + `npm test -- --watch=false` + `npm run build`, com Node 22 via `actions/setup-node`).
 - **Deploy so depois da CI passar (10/08/2026)**: `deploy-oracle.yml` nao dispara mais direto por `push`; agora usa `workflow_run` acionado pela conclusao do workflow `CI` em `master`, com `if: github.event.workflow_run.conclusion == 'success'` — se a CI falhar, o job de deploy nem roda. `workflow_dispatch` continua disponivel pra deploy manual explicito, sem depender da CI. Sempre deploya quando o job roda (sem tentar adivinhar "mudou backend?"): uma primeira versao usava `git diff HEAD^ HEAD` pra pular deploys "irrelevantes", mas isso comparava so o ultimo commit — um push com mudanca real de backend cuja CI falhou, seguido de um push so corrigindo a CI (sem tocar `backend-java/`), fazia o diff do segundo commit sozinho dar "nao relevante" e o deploy real ficava parado sem ninguem notar. `git pull --ff-only` na VM ja e barato/idempotente quando nao ha nada novo, entao sempre deployar nao tem custo real.
-- **Dependencias e auditoria (CI):** a CI barra o deploy em vulnerabilidade high/critical; excecoes e CVEs aceitos (todos de ferramenta de desenvolvimento) estao no doc privado.
+- **Dependencias e auditoria (CI):** a CI barra o deploy em vulnerabilidade high/critical; excecoes e CVEs aceitos (ferramentas de desenvolvimento e recursos do Spring que o projeto nao usa) estao nos `osv-scanner.toml` e no doc privado.
 - **PR do Dependabot com check vermelho da Vercel** ("Account is blocked"): e a integracao Git da Vercel que continua ligada ao repositorio depois da migracao; desligar no painel da Vercel. Os checks que valem sao os do GitHub Actions.
 
 ### SEO (SSR), sitemap e headers de seguranca (10/08/2026)
@@ -1198,7 +1198,7 @@ Atualizado em 09/12/2026. O detalhe de cada recurso esta nas secoes acima; aqui 
 
 - **Jogo sem classificacao (corrigido em 09/12/2026):** `ClassificadorDlc.condicaoDlcSql` usava `is_dlc = true`, que com `is_dlc` nulo da NULL e o `NOT` descartava o jogo; agora `IS TRUE`. Vale pra descontos `type=game`, lancamentos, catalogo e sitemap. Conferir em producao que os ~3.335 jogos voltaram.
 - **Dono:** desligar a integracao Git da Vercel (deixa PR vermelho) e depois revisar `frontend/vercel.json` e `frontend/api/`; ligar a protecao de senha vazada no Supabase; trocar o SMTP e o e-mail de contato provisorios (Gmail) pelos do dominio.
-- **Excecoes do OSV** vencem em 10/01/2027; o `tar` inteiro esta ignorado ate la.
+- **Excecoes do OSV** vencem em 10/01/2027; o `tar` inteiro esta ignorado ate la. As do Spring so tem correcao aberta no Spring 7 / Boot 4: avaliar essa migracao antes do prazo.
 - **SEO:** paginacao do catalogo com links, paginas por genero/plataforma/loja e BreadcrumbList; remedir a indexacao por volta de 21/12/2026.
 - **Perfil:** o modo de edicao na pagina (ajuste de imagem) nao tem layout de celular; levar pro `/perfil/blocos` o recorte, o gradiente e a cor global; avisar de rascunho nao salvo; platinados Xbox nao persistem a ordem.
 - **Dependabot:** PRs #95 (supabase-js), #96 (prettier) e #97 (Angular, grupo de 11) abertos; PR #58 (jsoup) ficou obsoleto.

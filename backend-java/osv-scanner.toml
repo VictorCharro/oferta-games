@@ -13,3 +13,25 @@ reason = "Nao aplicavel ao uso atual: nenhum XsltView, ViewResolver XSLT ou @Con
 id = "GHSA-549f-4rpc-3rw9"
 ignoreUntil = 2027-01-10
 reason = "Nao aplicavel ao uso atual (CVE-2026-59281, XSS via EscapedErrors): exige obter um Errors de data binding com escape HTML e renderizar os erros de campo. Busca no codigo em 03/12/2026: nenhum BindingResult/Errors/FieldError/@ModelAttribute/@Valid, nenhum @Controller de view ou motor de template; a API so devolve JSON. Correcao OSS so no Spring 7.0.9 (6.2.20 e Enterprise). Revisar ate 10/01/2027 ou antes de introduzir formulario renderizado no servidor."
+
+# Quatro avisos conferidos no codigo em 27/12/2026. Spring 6.2.19 e Boot 3.5.16 seguem as ultimas das
+# suas linhas no Maven Central; a correcao aberta so existe no Spring 7 / Boot 4 (salto de major).
+[[IgnoredVulns]]
+id = "GHSA-qrf8-rpgm-gx6r"
+ignoreUntil = 2027-01-10
+reason = "Nao aplicavel ao uso atual (CVE-2026-59414): afeta regras do Spring Security montadas com EndpointRequest/PathRequest. O projeto nao tem Spring Security nem Actuator no pom, e a busca no codigo nao achou nenhum dos dois matchers. Revisar ate 10/01/2027 ou antes de adicionar qualquer um deles."
+
+[[IgnoredVulns]]
+id = "GHSA-cqhh-73qg-8434"
+ignoreUntil = 2027-01-10
+reason = "Nao aplicavel ao uso atual (CVE-2026-59313): afeta SSE no modelo funcional do Spring MVC. Nenhum RouterFunction, ServerResponse, SseEmitter ou text/event-stream no codigo. Revisar ate 10/01/2027 ou antes de introduzir SSE."
+
+[[IgnoredVulns]]
+id = "GHSA-96vf-qc2m-7q49"
+ignoreUntil = 2027-01-10
+reason = "Nao aplicavel ao uso atual (CVE-2026-59282): exige data binding de caminhos de propriedade enviados pelo usuario. Os 91 metodos dos controladores so recebem parametros anotados (RequestParam, PathVariable, RequestBody, RequestHeader, CookieValue); nenhum @ModelAttribute, DataBinder ou BeanWrapper. Revisar ate 10/01/2027 ou antes de receber objeto sem anotacao em controlador."
+
+[[IgnoredVulns]]
+id = "GHSA-53cv-4frm-9p27"
+ignoreUntil = 2027-01-10
+reason = "Nao aplicavel ao uso atual (CVE-2026-47889): so afeta WebFlux sobre o adaptador reativo do Jetty 12. O backend usa Spring MVC com Tomcat, sem WebFlux nem Jetty no pom. Revisar ate 10/01/2027."
